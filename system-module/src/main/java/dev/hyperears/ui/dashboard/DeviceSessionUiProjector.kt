@@ -53,7 +53,10 @@ data class DeviceMetric(
     val label: String,
     val value: String,
     val kind: DeviceMetricKind = DeviceMetricKind.READ_ONLY,
-)
+    val supportingText: String? = null,
+) {
+    val caption: String get() = supportingText?.let { "$label\n$it" } ?: label
+}
 
 enum class DeviceMetricKind {
     READ_ONLY,
@@ -168,7 +171,11 @@ object DeviceSessionUiProjector {
         adapter: AdapterSnapshot?,
     ): List<DeviceMetric> = buildList {
         val battery = session.state.batteryForDisplay
-        val caseLabel = if (session.state.retainedCasePercent != null) "充电盒（上次读取）" else "充电盒"
+        val caseMetric = DeviceMetric(
+            label = "充电盒",
+            value = battery.case.displayValue(),
+            supportingText = "上次读取".takeIf { session.state.retainedCasePercent != null },
+        )
         if (adapter?.formFactor == HeadsetFormFactor.HEADPHONES || battery.overall.available) {
             val aggregate = battery.overall.takeIf(BatteryReading::available)
                 ?: battery.left.takeIf(BatteryReading::available)
@@ -177,12 +184,12 @@ object DeviceSessionUiProjector {
                 ?: battery.overall
             add(DeviceMetric("整机", aggregate.displayValue()))
             if (adapter?.formFactor == HeadsetFormFactor.TWS && battery.case.available) {
-                add(DeviceMetric(caseLabel, battery.case.displayValue()))
+                add(caseMetric)
             }
         } else {
             add(DeviceMetric("左耳", battery.left.displayValue()))
             add(DeviceMetric("右耳", battery.right.displayValue()))
-            add(DeviceMetric(caseLabel, battery.case.displayValue()))
+            add(caseMetric)
         }
         add(
             DeviceMetric(
