@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "dev.hyperears.protocoltest"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "dev.hyperears.protocoltest"
