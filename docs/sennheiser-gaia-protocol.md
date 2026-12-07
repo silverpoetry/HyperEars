@@ -1,6 +1,6 @@
 # Sennheiser MOMENTUM 4 / ACCENTUM GAIA 协议适配
 
-本维护分支为 Sennheiser MOMENTUM 4、ACCENTUM 与 ACCENTUM True Wireless 实现接入 MiLink
+本适配为 Sennheiser MOMENTUM 4、ACCENTUM 与 ACCENTUM True Wireless 实现接入 MiLink
 所需的 Qualcomm GAIA V3 子集：整机电量及三态噪声控制；MOMENTUM 4 另支持抗风噪。
 私有能力均由对应合法状态响应确认。原 PR #122 的 MOMENTUM 4 已有实测，维护版待最终实机复核。
 
@@ -244,8 +244,8 @@ ACCENTUM 与 ACCENTUM True Wireless 不注册专用卡片，使用宿主原生�
 
 2026-11-08 维护版保留原作者提交，修正 OFF → 通透的写入副作用、ACCENTUM 独立开关投影，
 收紧完整名称、厂商与载荷校验，并要求 MOMENTUM 4 的抗风噪选择器确认后才开放四态。
-以上变更已有回归用例；请以最终维护包复核四态互切（尤其关闭后通透）、卡片回读、重连、
-Smart Control 跳转及退避恢复。原 PR 与 Draft 维护 PR 在该复核完成前保持开放。
+以上变更已有回归用例。2026-12-07，维护者授权 #125 按现有证据合入。四态互切（尤其关闭后通透）、
+卡片回读、重连、Smart Control 跳转及退避恢复列为维护版待复核项。后续问题通过新 Issue 跟踪。
 
 ## 10. 参考实现
 

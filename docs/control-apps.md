@@ -31,8 +31,9 @@ Sony | Headphones Connect。
 | ROSESELSA / 弱水时砂 | ROSELINK | `cn.ikaile.ruoshui.client` | 1 |
 | StarRing / 籁特易耳 | LightYear | `cn.lightyeartech.android` | 1 |
 | NiceHCK / YuanDao | 原道 | `com.yuandao.nicehck` | 1 |
-| MOONDROP 家族（Pudding / MIRAGE / ZZZ-ANGELS-OWS） | MOONDROP | `com.moondroplab.moondrop.moondrop_app` | 1 |
+| MOONDROP 家族（Pudding / MIRAGE / ZZZ-ANGELS-OWS / PILL） | MOONDROP | `com.moondroplab.moondrop.moondrop_app` | 1 |
 | TheAstro OpenPro S2 | 流宇 | `com.tytech.theastro.wear` | 1 |
+| SWARMOO MO3 PRO | 轻链智能 | `com.example.tigerlistening` | 1 |
 | QCY | QCY | `com.qcymall.googleearphonesetup` | 1 |
 | QCY | QCY（中国版） | `com.qcymall.earphonesetup` | 2 |
 | Sony | Sony \| Sound Connect | `com.sony.songpal.mdr` | 1 |
@@ -64,7 +65,8 @@ Sony | Headphones Connect。
 | Samsung Galaxy Buds（共享服务回退） | Galaxy Wearable | `com.samsung.android.app.watchmanager` | 1 |
 
 流宇包名由 [PR #90 实机记录](https://github.com/silverpoetry/HyperEars/pull/90#issuecomment-6481315378)
-确认，版本 1.4.3（10）；当前仅为 TheAstro 具体型号登记，导航与退避待最终维护包复核。
+确认，版本 1.4.3（10）；当前仅为 TheAstro 具体型号登记。贡献者于 2026-11-05 确认最终维护包
+`2f804558` 的导航与退避恢复正常。
 Dreame 变体的候选包名未获安装验证，暂不登记。
 
 三星新增控制器包名与显示名已于 2026-10-03 核对 Samsung 发布的
@@ -205,7 +207,9 @@ adb shell pm path com.vivo.vivotws
 相同，不应把未登记的重打包版本或第三方客户端加入 LSPosed 作用域。
 
 运行看板显示“专有控制 App 运行中”时，表示 Bluetooth 进程已经收到该 App 的有效 Binder
-登记并进入退避，不表示厂商 App 已经连接耳机。若状态不出现或退出后不恢复，按
+登记并进入退避，不表示厂商 App 已经连接耳机。主页模式显示“已退避”，控制说明显示
+当前厂商 App。切到后台或被系统冻结不等于进程退出；需停止该 App 的所有进程才会恢复
+模块控制。若状态不出现或停止 App 后不恢复，按
 [问题排查](troubleshooting.md)采集 Bluetooth 进程和对应厂商 App 的模块日志。
 
 ## 7. 维护规则

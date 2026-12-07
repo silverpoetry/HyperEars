@@ -50,6 +50,13 @@ abstract class EarbudAdapter(
     /** Evidence required before a transport candidate becomes the session's active channel. */
     open val transportReadiness: TransportReadiness = TransportReadiness.PROTOCOL_HANDSHAKE
 
+    /**
+     * Opt-in firmware exception for an acknowledged GATT error. This does not confirm state or
+     * delivery; the model must use DEVICE_REPORT and validate subsequent protocol responses.
+     * Submission errors, timeouts and connection errors never pass through this policy.
+     */
+    open fun permitsUnconfirmedGattWrite(command: ByteArray, route: String?, status: Int): Boolean = false
+
     /** Vendor applications that must own the private channel while their process is alive. */
     open val controlApps: List<ControlAppSpec> = emptyList()
 
@@ -151,12 +158,13 @@ abstract class EarbudAdapter(
     /**
      * Consumes one transport read. Protocol events remain private to the adapter aggregate.
      */
-    fun receive(bytes: ByteArray): AdapterIoResult {
+    fun receive(bytes: ByteArray, route: String? = null): AdapterIoResult {
         val previousSnapshot = snapshot()
-        val events = protocolSession.offer(bytes)
+        val events = protocolSession.offer(bytes, route)
         var changed = false
         var handshake: HandshakeResult? = null
         val unknown = mutableListOf<ProtocolEvent.UnknownFrame>()
+        val batteryObservations = mutableListOf<EarbudBattery>()
         val eventScope = RecordingAdapterEventScope()
 
         // Apply telemetry first so a replacement Adapter receives the complete runtime snapshot
@@ -168,6 +176,7 @@ abstract class EarbudAdapter(
                     when (onFeatureReported(event.state, eventScope)) {
                         FeatureReportDecision.ACCEPT -> {
                             if (event.state is BatteryFeatureState) {
+                                event.observedBattery?.let(batteryObservations::add)
                                 batterySourceAfterProtocolEvidence()?.let {
                                     confirmedBatterySource = it
                                 }
@@ -230,6 +239,7 @@ abstract class EarbudAdapter(
             stateChanged = changed,
             unknownFrames = unknown,
             effects = eventScope.effects(),
+            batteryObservations = batteryObservations,
         )
     }
 
@@ -613,6 +623,7 @@ object EarbudAdapterRegistry {
     private val sonyGroup = GroupMetadata("sony", "Sony")
     private val qcyGroup = GroupMetadata("qcy", "QCY")
     private val flos2Group = GroupMetadata("flos2", "Dreame / TheAstro")
+    private val swarmooGroup = GroupMetadata("swarmoo", "SWARMOO / 贝壳王子")
     private val technicsGroup = GroupMetadata("technics", "Technics")
     private val sennheiserGroup = GroupMetadata("sennheiser", "Sennheiser")
     private val samsungGroup = GroupMetadata("samsung", "Samsung Galaxy Buds")
@@ -653,6 +664,7 @@ object EarbudAdapterRegistry {
         add(Registration(moondropGroup, ::MoondropRobinAdapter))
         add(Registration(moondropGroup, ::MoondropMirageAdapter))
         add(Registration(moondropGroup, ::MoondropZzzAngelsAdapter))
+        add(Registration(moondropGroup, ::MoondropPillAdapter))
         add(Registration(moondropGroup, ::MoondropEarbudAdapter))
         add(Registration(honorGroup, ::HonorX5sProAdapter))
         add(Registration(huaweiGroup, ::HuaweiFreebuds5iAdapter))
@@ -664,6 +676,8 @@ object EarbudAdapterRegistry {
         add(Registration(qcyGroup, ::QcyStandardGattAdapter))
         add(Registration(flos2Group, ::TheAstroOpenProS2Adapter))
         add(Registration(flos2Group, ::FloS2SportGattAdapter))
+        add(Registration(swarmooGroup, ::SwarmooMo3ProAdapter))
+        add(Registration(swarmooGroup, ::SwarmooEarbudAdapter))
         add(Registration(technicsGroup, ::TechnicsEarbudAdapter))
         dev.hyperears.protocol.samsung.SamsungBudsCodec.Model.entries.forEach { model ->
             add(Registration(samsungGroup) { SamsungBuds2ProAdapter(model) })

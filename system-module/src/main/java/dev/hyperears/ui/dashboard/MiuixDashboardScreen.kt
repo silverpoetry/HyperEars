@@ -549,7 +549,7 @@ private fun MiuixMetricStrip(
                     modifier = Modifier.weight(1f),
                 )
             } else {
-                MiuixCompactMetric(metric.label, metric.value, Modifier.weight(1f))
+                MiuixCompactMetric(metric, Modifier.weight(1f))
             }
         }
     }
@@ -614,8 +614,7 @@ private fun MiuixNoiseModeMetric(
 
 @Composable
 private fun MiuixCompactMetric(
-    label: String,
-    value: String,
+    metric: DeviceMetric,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -623,17 +622,16 @@ private fun MiuixCompactMetric(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
-            text = value,
-            style = MiuixTheme.textStyles.headline2,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+        DashboardMetricValue(
+            metric = metric,
+            style = MiuixTheme.textStyles.headline2.copy(color = MiuixTheme.colorScheme.onSurface),
+            suffixColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         Text(
-            text = label,
+            text = metric.label,
             style = MiuixTheme.textStyles.footnote2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
         )
     }
 }

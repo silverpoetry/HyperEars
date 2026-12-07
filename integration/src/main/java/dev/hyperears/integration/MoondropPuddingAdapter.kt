@@ -232,6 +232,7 @@ internal class MoondropPuddingProtocolSession(
                 add(
                     ProtocolEvent.FeatureStateChanged(
                         BatteryFeatureState(this@MoondropPuddingProtocolSession.battery),
+                        observedBattery = EarbudBattery().merge(battery),
                     ),
                 )
             }

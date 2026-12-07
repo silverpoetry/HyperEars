@@ -4,49 +4,87 @@
 
 ## [Unreleased]
 
-### Dreame / TheAstro（FloS2 运动耳机）
+- 新增森海塞尔 MOMENTUM 4、ACCENTUM 和 ACCENTUM True Wireless 适配。合法 GAIA 响应分别确认整机
+  电量和噪声模式。MOMENTUM 4 提供降噪、关闭、通透与抗风噪，ACCENTUM 两款提供降噪、关闭与通透。
+  MOMENTUM 4 已有原版实测，维护版与 ACCENTUM 两款的实机复核继续跟踪。
 
-- 新增 OpenPro S2 具体型号与 Dreame Flo S2 家族候选，确认协议后提供整机电量、充电位及
-  标准/游泳/人声/增强四档音效，复用原生模式卡片。
-- OpenPro S2 维护包已通过电量、充电、音效、重开卡片、重连、流宇导航与退避恢复复核。
-  感谢 [Conastin](https://github.com/Conastin) 的协议资料、适配和验证。
+## [3.4.1] - 2026-12-07
 
-### OnePlus OPO 家族
+本版新增充电盒电量保留和低电量提醒，并修正厂商 App 接管时的主页显示。
+更新范围为 v3.3.0 至本版。
 
-- 新增 Buds 4 自动名称候选，以及 Buds / Buds Pro 数字代际的经典 OPO 家族入口，复用 OPPO
-  电量与三态控制；控制仍由合法协议响应确认后开放。
-- Buds 4 维护包已通过自动识别、三态、弹窗与连接提示复核；其他代际按家族外推记录，
-  未纳入的产品线保持标准回退。感谢 zyanvan 提供日志与实机验证。
+### 电量
 
-### 项目范围
+- 设置新增“电量”一组。开启“保留充电盒电量”后，本次连接中可继续看到最后读到的盒电量。
+  主页在保留的读数旁标注“（缓存）”，断开耳机后清除记录。
+- 耳机和充电盒可分别设置 10%、20% 或 30% 的低电量提醒。提醒依据实际读数，点击按
+  卡片“更多设置”的选择打开对应设置。需要允许 HyperEars 发送通知。
+- 三项功能默认关闭，均可独立设置。连接弹窗、超级岛和系统电量通知继续使用原有设置。
 
-- 明确核心系统集成与厂商详细设置的职责，统一贡献指南、架构说明、代理指引和 PR 模板。
+### 运行时退避
 
-### MOONDROP Pudding
+- 厂商 App 接管期间，主页模式显示“已退避”，控制说明显示当前厂商 App。
+  Material 3 与 Miuix 使用同一显示规则。
 
-- 标准“降噪”改为设备的自适应降噪档；设备回报基础降噪时仍正确显示为降噪。
-- 增加原生抗风噪开关，在协议确认后开放；MIRAGE 保持原有基础三态和模式编码。
-- 维护包已获作者实机确认。感谢 [Fuuuuya](https://github.com/Fuuuuya) 的档位资料、适配与复核。
+### 构建
 
-### 兼容性清单
+- 更新 Gradle、Android Gradle Plugin、Kotlin 序列化、DexKit 和 CI 的 Java 配置动作。
 
-- 补录 MIRAGE（初音未来）的应用内支持条目，同步维护版协议复核记录。
-  感谢 [Te-River](https://github.com/Te-River) 补充资料和验证。
+## [3.3.0] - 2026-11-13
 
-### Sennheiser MOMENTUM 4 / ACCENTUM
+本版补充 Android 15 的原生弹窗、超级岛与电量通知兼容，新增 OnePlus、FloS2、贝壳王子和
+PILL 适配，并完善 Pudding 的降噪与抗风噪控制。更新范围为 v3.2.1 至本版。
 
-- 新增 Qualcomm GAIA V3 适配：MOMENTUM 4 支持降噪、关闭、通透、抗风噪四态，
-  ACCENTUM 与 ACCENTUM True Wireless 支持降噪、关闭、通透三态。
-- 噪声控制改用 GAIA 的两个主开关（`0x1A04` ANC、`0x1804` 通透）。`0x1A00` 只是叠加在主开关
-  之上的子模式表，单写它无法离开直通态；MOMENTUM 4 的「关闭」因此是单独关 ANC 主开关。
-- 噪声写入按已观测状态做差异计算，只发真正会改变设备的命令，避免每次切换都重发相同值而多响
-  提示音；写入后乐观发布请求模式，并对过渡期报告启用有界延迟抑制，避免界面闪出中间态。
-- 私有整机电量与噪声控制均在合法 GAIA 响应确认后开放；未确认时保持系统整机电量。
-- MOMENTUM 4 增加 MiLink 抗风噪卡片开关；两主开关及抗风噪选择器确认后才开放四态。
-- 维护版修正关闭后切通透的写入顺序、ACCENTUM 通透回读及非法帧确认，完整名称匹配防止误用其他型号方言。
-- 协议细节见 [docs/sennheiser-gaia-protocol.md](docs/sennheiser-gaia-protocol.md)。
-  MOMENTUM 4 原 PR 已有实机验证，最终维护版待复核；
-  ACCENTUM 与 ACCENTUM True Wireless 仍为参考协议，待对应设备复核。
+### Android 15 连接展示
+
+- 修复已核对的旧系统蓝牙扩展缺少现有展示入口，导致提示“系统耳机登记检查不可用”、连接后
+  没有弹窗或超级岛的问题。新增旧小米原生展示路径，智能模式仍按系统桌面状态选择展示方式。
+- 弹窗使用当前耳机的电量与图片；从整机电量补齐为左右耳、充电盒时更新已有窗口，保留关闭
+  和设置跳转。未知盒电量隐藏，真实 0% 保留，不把未知值显示成 100%。
+- 兼容旧系统的电量通知发布方式，继续支持原地更新、清除，以及按用户选择打开对应设置。
+- 此次新增路径已在 Android 15 / OS3.0.5.0.VMNCNXM 的 BluetoothExtension 15/35 上得到
+  维护包反馈，按已核对构建启用；不代表所有 Android 15 系统包均已验证。其他入口差异继续
+  在详细日志中记录，系统已支持的耳机保留原生处理。
+
+### 新增耳机适配
+
+- **OnePlus Buds 4**：支持自动识别、协议确认后的组件电量及降噪、关闭、通透。维护包已通过
+  自动识别、三态控制、弹窗与连接提示复核；其他已登记 Buds / Buds Pro 数字代际使用家族探测，
+  仍需各自的有效响应才能开放能力。
+- **TheAstro OpenPro S2 / Dreame Flo S2**：新增整机电量、充电状态，以及标准、游泳、人声、
+  增强四档音效的原生卡片控制。OpenPro S2 已通过电量、音效、卡片重开、重连和流宇 App
+  导航及退避恢复复核；Dreame Flo S2 保留家族外推标识。
+- **SWARMOO MO3 PRO（贝壳王子）**：新增左右耳、充电盒电量，以及降噪、关闭、通透和抗风噪；
+  卡片采用原生三态与抗风噪开关，支持打开轻链智能及运行时退避。双耳使用下电量、四态控制和
+  重连已获维护包确认；单耳连接时模式未开放的问题继续跟踪。
+- **MOONDROP PILL**：新增精确名称识别和私有左右耳电量，贡献者已验证首次连接、重连及
+  厂商 App 导航与退避恢复。该型号无降噪控制；充电盒与充电标志没有有效回报。单耳入盒期间
+  读数可能暂时不变，出盒后查询更新，与官方 App 的已观测行为一致。
+
+### 现有适配与说明
+
+- **MOONDROP Pudding**：标准“降噪”切换为设备的自适应档，基础降噪回报仍正确显示；新增
+  原生抗风噪开关。维护包已由作者确认，MIRAGE 保持基础三态及原有模式编码。
+- 补齐 MIRAGE、PILL 和贝壳王子的应用兼容性条目，更新维护版实测范围与厂商 App 目录。
+- 固化项目范围：提供系统设备接入、电量和核心控制；完整 EQ、手势、固件、双设备管理等详细
+  配置交给厂商 App，通过现有设置跳转与运行时退避协作。
+
+### 构建维护
+
+- 更新 Gradle 9.8.2、Android Gradle Plugin 9.5.0、Kotlin 2.4.21、Kotlin serialization 1.12.0、
+  AndroidX Core 1.19.1 和 setup-java 6.1.0；固定 Gradle 发行包校验值，完善 Windows 启动脚本。
+
+### 更新后
+
+- 覆盖安装后重启设备，或在 HyperEars 设置中分别执行“重启蓝牙”和“重启 MiLink”，让作用域
+  加载新模块。仅重新打开 HyperEars 不会更新已运行的系统进程。
+- 使用弹窗、超级岛或电量通知时，需在 LSPosed 勾选 `com.xiaomi.bluetooth`，并保留
+  `com.android.bluetooth`、`com.milink.service` 两个核心作用域。
+
+感谢 [NotWayOut](https://github.com/NotWayOut)、[zyanvan](https://github.com/zyanvan)、
+[Conastin](https://github.com/Conastin)、[ZaneZhang111](https://github.com/ZaneZhang111)、
+[kiyonoRin](https://github.com/kiyonoRin)、[Fuuuuya](https://github.com/Fuuuuya) 和
+[Te-River](https://github.com/Te-River) 提供协议资料、实现与实机反馈。
 
 ## [3.2.1] - 2026-10-31
 

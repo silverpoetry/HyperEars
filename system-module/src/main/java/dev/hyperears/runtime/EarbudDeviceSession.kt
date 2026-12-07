@@ -22,6 +22,7 @@ import dev.hyperears.integration.AdapterSnapshot
 import dev.hyperears.integration.DeviceLifecycle
 import dev.hyperears.integration.DeviceFeatureSnapshot
 import dev.hyperears.integration.EarbudAdapter
+import dev.hyperears.integration.EarbudBattery
 import dev.hyperears.integration.HandshakeResult
 import dev.hyperears.integration.InitialProtocolFailureResolution
 import dev.hyperears.integration.PrivateTransportState
@@ -69,7 +70,11 @@ internal class EarbudDeviceSession(
     initialExternalControlEnabled: Boolean = true,
 ) : Closeable {
     fun interface Listener {
-        fun onSnapshotChanged(session: EarbudDeviceSession, snapshot: Snapshot)
+        fun onSnapshotChanged(
+            session: EarbudDeviceSession,
+            snapshot: Snapshot,
+            batteryObservations: List<EarbudBattery>,
+        )
     }
 
     data class Snapshot(
@@ -188,7 +193,12 @@ internal class EarbudDeviceSession(
             return
         }
         if (adapter.effectiveBatterySource() != BatterySource.SYSTEM_AGGREGATE) return
-        if (adapter.onSystemBatteryChanged(percent)) publishSnapshot()
+        val changed = adapter.onSystemBatteryChanged(percent)
+        if (normalized != null) {
+            publishSnapshot(listOf(EarbudBattery.fromSystemAggregate(normalized)))
+        } else if (changed) {
+            publishSnapshot()
+        }
     }
 
     /** Applies one process-wide control-app presence snapshot to this device session. */
@@ -548,9 +558,8 @@ internal class EarbudDeviceSession(
     ) {
         val buffer = ByteArray(READ_BUFFER_SIZE)
         while (true) {
-            val count = read(buffer)
-            if (count < 0) throw IOException("vendor channel ended before protocol handshake")
-            offerAdapterBytes(candidate, buffer.copyOf(count))
+            val packet = read(buffer) ?: throw IOException("vendor channel ended before protocol handshake")
+            offerAdapterBytes(candidate, packet.bytes, packet.route)
             if (lifecycle.protocolReady) return@withIoDeadline
         }
     }
@@ -560,21 +569,21 @@ internal class EarbudDeviceSession(
     ) {
         val buffer = ByteArray(READ_BUFFER_SIZE)
         while (currentCoroutineContext().isActive && !closed.get()) {
-            val count = activeChannel.read(buffer)
-            if (count < 0) return
-            offerAdapterBytes(activeChannel, buffer.copyOf(count))
+            val packet = activeChannel.read(buffer) ?: return
+            offerAdapterBytes(activeChannel, packet.bytes, packet.route)
         }
     }
 
     private suspend fun offerAdapterBytes(
         activeChannel: EarbudChannel,
         bytes: ByteArray,
+        route: String? = null,
     ): AdapterIoResult = transactionMutex.withLock {
         ModuleLog.debug(COMPONENT) {
-            "received endpoint=${activeChannel.endpointId} bytes=${bytes.toHex()}"
+            "received endpoint=${activeChannel.endpointId} route=${route ?: "primary"} bytes=${bytes.toHex()}"
         }
         val receivingAdapter = adapter
-        val result = receivingAdapter.receive(bytes)
+        val result = receivingAdapter.receive(bytes, route)
         if (result.commands.isNotEmpty()) {
             sendCommands(
                 activeChannel = activeChannel,
@@ -654,7 +663,10 @@ internal class EarbudDeviceSession(
                 effects = result.effects,
             )
         }
-        if (publishRequired) publishSnapshot()
+        val observations = result.batteryObservations.takeIf {
+            channel === activeChannel && lifecycle.protocolReady && externalControlApp == null
+        }.orEmpty()
+        if (publishRequired || observations.isNotEmpty()) publishSnapshot(observations)
         result
     }
 
@@ -742,8 +754,8 @@ internal class EarbudDeviceSession(
         return true
     }
 
-    private fun publishSnapshot() {
-        listener.onSnapshotChanged(this, snapshot())
+    private fun publishSnapshot(batteryObservations: List<EarbudBattery> = emptyList()) {
+        listener.onSnapshotChanged(this, snapshot(), batteryObservations)
     }
 
     private suspend fun sendCommands(
@@ -752,7 +764,9 @@ internal class EarbudDeviceSession(
         gapMs: Long,
         description: String,
     ) {
-        writeCommandSequence(commands, gapMs) { command ->
+        val writes = adapter.routeCommands(commands)
+        writeCommandSequence(writes, gapMs) { packet ->
+            val (command, route) = packet
             currentCoroutineContext().ensureActive()
             if (closed.get() || channel !== activeChannel) {
                 throw CancellationException("stale vendor-channel writer")
@@ -760,10 +774,18 @@ internal class EarbudDeviceSession(
             if (externalControlApp != null) {
                 throw CancellationException("vendor control owned by external app")
             }
-            activeChannel.write(command)
+            val unconfirmed = writeAdapterCommand(adapter, activeChannel, packet)
+            if (unconfirmed != null) {
+                ModuleLog.debug(
+                    COMPONENT,
+                    "$description unconfirmed GATT status=${unconfirmed.status} route=${route ?: "primary"} " +
+                        "bytes=${command.toHex()}; awaiting protocol report",
+                )
+                return@writeCommandSequence
+            }
             ModuleLog.debug(
                 COMPONENT,
-                "$description wrote bytes=${command.toHex()}",
+                "$description wrote route=${route ?: "primary"} bytes=${command.toHex()}",
             )
         }
     }

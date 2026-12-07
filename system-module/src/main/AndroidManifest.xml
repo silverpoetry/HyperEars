@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <queries>
         <package android:name="com.android.bluetooth" />
@@ -28,6 +29,7 @@
         <package android:name="com.huawei.smarthome" />
         <package android:name="com.moondroplab.moondrop.moondrop_app" />
         <package android:name="com.tytech.theastro.wear" />
+        <package android:name="com.example.tigerlistening" />
         <package android:name="com.samsung.android.app.watchmanager" />
         <package android:name="com.samsung.accessory.zenithmgr" />
         <package android:name="com.samsung.accessory.berrymgr" />
@@ -65,6 +67,16 @@
                 <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".presentation.BatteryReminderSettingsActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <receiver
+            android:name=".presentation.BatteryReminderReceiver"
+            android:exported="true"
+            android:permission="android.permission.BLUETOOTH_PRIVILEGED" />
 
         <meta-data
             android:name="xposedmodule"

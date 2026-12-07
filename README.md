@@ -10,7 +10,7 @@
 
 HyperEars 是面向 Xiaomi HyperOS 的第三方蓝牙耳机系统集成模块。它让受支持的
 vivo / iQOO、OPPO Enco、OnePlus、Technics、Sennheiser、Bose、Edifier、StarRing、ROSESELSA、NiceHCK、
-水月雨、荣耀、华为、QCY、Dreame / TheAstro、Sony 和 Samsung 耳机
+水月雨、荣耀、华为、QCY、Dreame / TheAstro、SWARMOO、Sony 和 Samsung 耳机
 进入 MiLink 融合设备中心，并在不接管 Android 音频路由的前提下补充电量、降噪状态和
 设备流转所需的兼容信息。
 
@@ -37,6 +37,8 @@ vivo / iQOO、OPPO Enco、OnePlus、Technics、Sennheiser、Bose、Edifier、Sta
 ### 设备能力
 
 - 按耳机形态和已确认的协议提供电量：左右耳与充电盒、头戴式整机，或 Android 系统整机。
+- 可保留本次连接最后一次读到的充电盒电量，并分别设置耳机与充电盒低电量提醒。
+  两类提醒由 HyperEars 发送，需要通知权限。
 - 仅在私有协议确认成功后发布降噪、关闭、通透和型号专属模式；未确认时不发布对应的私有控制。
 - 支持旧版 HyperOS 与 HyperOS 4 的原生三态耳机卡片；抗风噪按型号使用降噪分支开关，
   或复用该型号不适用的原生模式槽位。
@@ -82,13 +84,14 @@ GATT、RFCOMM 或 BR/EDR L2CAP 控制通道只为需要协议遥测的适配器�
 | Edifier / 漫步者 | W860NB PRO、花再 Evo Pro、FitClip Ultra、FitBuds Turbo 实机验证；其余家族外推 | 头戴整机、TWS 组件或聚合电量 | 按型号提供降噪、关闭、通透、抗风噪；FitClip Ultra 仅游戏模式，Turbo 另有游戏模式 |
 | ROSESELSA / 弱水时砂 | Furina Endless Solo of Solitude、ROSE Ceramics Ultra 实机验证；两个型号公开实现；产品线家族外推；其余标准回退 | 协议确认后私有组件电量；回退设备使用系统整机电量 | 协议确认后支持降噪、关闭、通透、抗风噪 |
 | NiceHCK / YuanDao | OriG in 公开实现；其他标准回退 | 协议确认后私有组件电量；回退设备使用系统整机电量 | OriG in 支持降噪、关闭、通透、抗风噪 |
-| MOONDROP / 水月雨 | Robin 公开协议；Pudding 实机验证；ZZZ-ANGELS-OWS 维护版实机复核通过；MIRAGE 维护版实机复核通过；其他标准回退 | Robin、ZZZ-ANGELS-OWS 私有左右耳电量；Pudding / MIRAGE 私有左右耳与充电盒电量；均由有效响应确认，回退设备使用系统整机电量 | 降噪、关闭、通透；MIRAGE 新档位待确认；ZZZ-ANGELS-OWS 无降噪功能 |
+| MOONDROP / 水月雨 | Robin 公开协议；Pudding、MIRAGE、ZZZ-ANGELS-OWS 维护版实机复核通过；PILL 贡献者实测；其他标准回退 | Robin、ZZZ-ANGELS-OWS、PILL 左右耳；Pudding / MIRAGE 左右耳与盒；按有效响应开放，回退使用系统整机电量 | Robin / MIRAGE 三态；Pudding 增加抗风噪；ZZZ-ANGELS-OWS / PILL 无降噪 |
 | 荣耀 | X5s Pro 实机验证；其他标准回退 | X5s Pro 协议确认后提供私有组件电量；回退设备使用系统整机电量 | X5s Pro 协议确认后支持降噪、关闭、通透 |
 | 华为 | FreeBuds 5i、FreeBuds Pro 3 实机验证；FreeBuds 4 公开实现；FreeBuds / FreeClip / FreeLace 家族探测；其余标准回退 | 合法协议响应后提供私有组件或整机电量；回退设备使用系统整机电量 | 5i、Pro 3 支持三态；Pro 3 另有型号专属档位；FreeBuds 4 支持降噪、关闭；家族候选在协议确认后支持三态，不开放档位 |
 | QCY | Crossky C50S 公开协议；同协议家族探测；其余标准回退 | 协议确认后提供私有组件电量；回退设备使用系统整机电量 | 协议确认后支持降噪、关闭、通透 |
 | Dreame / TheAstro（FloS2 运动耳机） | OpenPro S2 维护版实机复核通过；Dreame Flo S2 家族外推 | 协议确认后提供私有整机电量（10% 一档量化）；未确认时使用系统整机电量 | 无；音效切换为型号专属控制 |
+| SWARMOO / 贝壳王子 | MO3 PRO 双耳使用实机复核通过；其他标准回退 | 协议确认后提供左右耳与已知盒电量 | 降噪、关闭、通透、抗风噪；单耳控制继续跟踪 |
 | Technics EAH-AZ TWS | AZ80 实机验证；其他型号采用公开实现，参考实现由贡献者在 AZ60、AZ80、AZ100 等型号验证 | 协议确认后提供私有组件电量 | 合法模式状态响应后支持降噪、关闭、通透；AZ80 已完成三态写入和设备回读实测 |
-| Sennheiser MOMENTUM 4 / ACCENTUM | MOMENTUM 4 实机验证；ACCENTUM 与 ACCENTUM True Wireless 参考协议，待实机验证 | 合法 GAIA 电量响应后提供私有整机电量；未确认时使用系统整机电量 | MOMENTUM 4 支持降噪、关闭、通透、抗风噪；ACCENTUM 与 ACCENTUM True Wireless 支持降噪、关闭、通透 |
+| Sennheiser MOMENTUM 4 / ACCENTUM | MOMENTUM 4 原版实测，维护版待复核。ACCENTUM 与 ACCENTUM True Wireless 按参考协议适配 | 合法 GAIA 电量响应后提供私有整机电量；未确认时使用系统整机电量 | MOMENTUM 4 支持降噪、关闭、通透、抗风噪；ACCENTUM 与 ACCENTUM True Wireless 支持降噪、关闭、通透 |
 | Sony | 公开实现、家族外推、标准回退 | 按设备形态提供私有整机、私有组件或系统整机电量 | 按具体型号开放表中明确列出的模式 |
 | Samsung Galaxy Buds | Buds2 Pro 原版实测、维护版待复核；其他型号参考实现或家族外推 | 有效响应确认后提供私有组件电量；未确认时使用系统整机电量 | 按型号及有效回报提供降噪、关闭、环境声；Live、Buds3、Buds4 为降噪与关闭 |
 | 其他标准 A2DP/HFP 耳机 | 标准回退 | 系统整机电量 | 无 |

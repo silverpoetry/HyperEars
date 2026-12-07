@@ -238,10 +238,20 @@ data class EarbudState(
     val lifecycle: DeviceLifecycle = DeviceLifecycle(),
     val features: DeviceFeatureSnapshot = DeviceFeatureSnapshot(),
     val revision: Long = 0,
+    /** Last valid case level for this connection. Display consumers must not treat it as telemetry. */
+    val retainedCasePercent: Int? = null,
 ) {
     /** Read-only standard feature projections used by platform bridges and generic UI. */
     val battery: EarbudBattery
         get() = features.get<BatteryFeatureState>()?.battery ?: EarbudBattery()
+
+    val batteryForDisplay: EarbudBattery
+        get() {
+            val current = battery
+            val retained = retainedCasePercent ?: return current
+            return if (current.case.available) current
+            else current.copy(case = BatteryReading(retained, charging = false))
+        }
 
     val noiseMode: NoiseMode?
         get() = features.get<NoiseModeFeatureState>()?.mode
@@ -286,7 +296,12 @@ sealed interface ProtocolEvent {
         val noiseModes: Set<NoiseMode> = emptySet(),
     ) : ProtocolEvent
 
-    data class FeatureStateChanged(val state: DeviceFeatureState) : ProtocolEvent
+    data class FeatureStateChanged(
+        val state: DeviceFeatureState,
+        // Incremental protocols may publish a merged feature snapshot. Only the readings in
+        // the current response count as observations for connection-scoped battery policy.
+        val observedBattery: EarbudBattery? = (state as? BatteryFeatureState)?.battery,
+    ) : ProtocolEvent
 
     data class UnknownFrame(
         val version: Int,
@@ -477,12 +492,26 @@ data class GattTransportSpec(
     val writeMode: GattWriteMode = GattWriteMode.WITH_RESPONSE,
     val notificationsRequired: Boolean = false,
     val peerSelection: GattPeerSelection = GattPeerSelection.SessionDevice,
+    /** Opt-in routes in the same service; existing single-characteristic transports are unchanged. */
+    val additionalRoutes: List<GattRouteSpec> = emptyList(),
+    /** Require this negotiated MTU before probing. Null preserves the platform default. */
+    val minimumMtu: Int? = null,
+    /** Minimum interval between write submissions, including separate query/control batches. */
+    val minimumWriteIntervalMs: Long = 0L,
     override val id: String,
 ) : EarbudTransportSpec {
     init {
         require(serviceUuid == null || serviceUuid.isNotBlank())
         require(writeCharacteristicUuid.isNotBlank())
         require(notifyCharacteristicUuid.isNotBlank())
+        require(additionalRoutes.map { it.id }.distinct().size == additionalRoutes.size)
+        require(additionalRoutes.isEmpty() || serviceUuid != null) { "Additional GATT routes require a service boundary" }
+        val notificationUuids = listOf(notifyCharacteristicUuid) + additionalRoutes.map { it.notifyCharacteristicUuid }
+        require(notificationUuids.map(String::lowercase).distinct().size == notificationUuids.size) {
+            "GATT notification routes must be unambiguous"
+        }
+        require(minimumMtu == null || minimumMtu in 23..517)
+        require(minimumWriteIntervalMs >= 0L)
     }
 }
 
@@ -588,6 +617,7 @@ data class AdapterIoResult(
     val stateChanged: Boolean = false,
     val unknownFrames: List<ProtocolEvent.UnknownFrame> = emptyList(),
     val effects: List<AdapterEffect> = emptyList(),
+    val batteryObservations: List<EarbudBattery> = emptyList(),
 )
 
 data class AdapterControlResult(
@@ -660,5 +690,13 @@ interface ProtocolSession {
     fun readback(request: ControlRequest): List<ByteArray> = emptyList()
 
     fun offer(bytes: ByteArray): List<ProtocolEvent>
+
+    /** Logical destinations for a command. All existing sessions use the primary route only. */
+    fun commandRoutes(command: ByteArray): List<String?> = listOf(null)
+
+    /** Routed GATT datagrams retain their boundary; stream protocols keep the original decoder. */
+    fun offer(bytes: ByteArray, route: String?): List<ProtocolEvent> =
+        if (route == null) offer(bytes) else emptyList()
+
     fun reset()
 }
