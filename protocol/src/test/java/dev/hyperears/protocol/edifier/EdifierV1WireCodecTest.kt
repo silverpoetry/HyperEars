@@ -11,10 +11,9 @@ class EdifierV1WireCodecTest {
     // -- Verified against a live W820NB session (device push) and the Edifier Connect trace --
 
     @Test
-    fun `query packets match the verified V1 bytes`() {
+    fun `query packets match the V1 framing`() {
         assertArrayEquals(hex("AA 01 D0 21 94"), EdifierV1WireCodec.queryBattery)
         assertArrayEquals(hex("AA 01 CC 21 90"), EdifierV1WireCodec.queryAnc)
-        assertArrayEquals(hex("AA 01 D8 21 9C"), EdifierV1WireCodec.queryFunction)
     }
 
     @Test
@@ -37,7 +36,7 @@ class EdifierV1WireCodecTest {
         assertEquals(6, anc?.level)
     }
 
-    /** The captured `BB 02 C3 03 21 9C` push proves the receive layout and the CRC seed. */
+    /** The captured `BB 02 C3 03 21 9C` push proves the receive layout and checksum seed. */
     @Test
     fun `device A2DP push is accepted as a V1 frame`() {
         val frame = EdifierV1WireCodec.Decoder()
@@ -53,14 +52,11 @@ class EdifierV1WireCodecTest {
 
 
     @Test
-    fun `anc write echo is accepted as noise state`() {
+    fun `anc write echo does not report noise state`() {
         val frame = EdifierV1WireCodec.Decoder()
             .offer(hex("BB 03 C1 02 06 21 A0"))
             .single()
-        val anc = EdifierV1WireCodec.parseAnc(frame)
-
-        assertEquals(EdifierV1WireCodec.ANC_MODE_NOISE_CANCELLATION, anc?.mode)
-        assertEquals(6, anc?.level)
+        assertNull(EdifierV1WireCodec.parseAnc(frame))
     }
 
     @Test
@@ -111,10 +107,10 @@ class EdifierV1WireCodecTest {
     }
 
     @Test
-    fun `crc uses the 8217 seed over every preceding byte`() {
-        assertEquals(0x2194, EdifierV1WireCodec.crc16(hex("AA 01 D0")))
-        assertEquals(0x219C, EdifierV1WireCodec.crc16(hex("BB 02 C3 03")))
-        assertEquals(0x21DB, EdifierV1WireCodec.crc16(hex("BB 02 D0 35")))
+    fun `checksum sums the 8217 seed and every preceding byte`() {
+        assertEquals(0x2194, EdifierV1WireCodec.checksum(hex("AA 01 D0")))
+        assertEquals(0x219C, EdifierV1WireCodec.checksum(hex("BB 02 C3 03")))
+        assertEquals(0x21DB, EdifierV1WireCodec.checksum(hex("BB 02 D0 35")))
     }
 
     private fun hex(value: String): ByteArray = value

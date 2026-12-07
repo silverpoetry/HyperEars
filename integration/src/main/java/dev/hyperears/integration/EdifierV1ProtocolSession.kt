@@ -5,10 +5,8 @@ import dev.hyperears.protocol.edifier.EdifierV1WireCodec
 /**
  * Edifier V1 (`bleVersion = 1`) session, used by W820NB headphones.
  *
- * The private channel opens from a valid `0xD0` battery report; noise modes open from a valid
- * `0xCC` report whose dialect is verified (`1 = 标准`, `2 = 降噪`, `3 = 通透`). A `0xD8`
- * capability reply only proves that the V1 transport is alive and lands the handshake without
- * claiming a capability the headset has not demonstrated.
+ * A valid `0xD0` report confirms the private battery capability. A valid `0xCC` state
+ * response confirms the three-state dialect.
  */
 internal class EdifierV1ProtocolSession : ProtocolSession {
     private val decoder = EdifierV1WireCodec.Decoder()
@@ -17,7 +15,6 @@ internal class EdifierV1ProtocolSession : ProtocolSession {
     override fun initialReadCommands(): List<ByteArray> = listOf(
         EdifierV1WireCodec.queryBattery,
         EdifierV1WireCodec.queryAnc,
-        EdifierV1WireCodec.queryFunction,
     )
 
     override fun encode(request: ControlRequest): List<ByteArray> = when (request) {
@@ -58,16 +55,14 @@ internal class EdifierV1ProtocolSession : ProtocolSession {
             }
 
             EdifierV1WireCodec.parseAnc(frame)?.let { anc ->
-                val mode = anc.mode.toNoiseMode()
-                if (mode != null) {
-                    add(
-                        ProtocolEvent.CapabilitiesIdentified(
-                            battery = false,
-                            noiseModes = SUPPORTED_NOISE_MODES,
-                        ),
-                    )
-                    add(ProtocolEvent.FeatureStateChanged(NoiseModeFeatureState(mode)))
-                }
+                val mode = anc.mode.toNoiseMode() ?: return@forEach
+                add(
+                    ProtocolEvent.CapabilitiesIdentified(
+                        battery = false,
+                        noiseModes = SUPPORTED_NOISE_MODES,
+                    ),
+                )
+                add(ProtocolEvent.FeatureStateChanged(NoiseModeFeatureState(mode)))
                 publishHandshakeIfNeeded()
                 return@forEach
             }
@@ -76,11 +71,6 @@ internal class EdifierV1ProtocolSession : ProtocolSession {
             // telemetry this adapter projects and must not count as unknown traffic.
             if (frame.commandIndex == EdifierV1WireCodec.CMD_A2DP_STATE) return@forEach
 
-            // Capability reply: proves the V1 transport only.
-            if (frame.commandIndex == EdifierV1WireCodec.CMD_FUNCTION_QUERY) {
-                publishHandshakeIfNeeded()
-                return@forEach
-            }
 
             add(
                 ProtocolEvent.UnknownFrame(

@@ -21,7 +21,7 @@ class EdifierW820NBAdapterTest {
 
     @Test
     fun `later revisions stay on the BES v2 family adapter`() {
-        listOf("EDIFIER W820NB Plus", "EDIFIER W820NB Pro").forEach { name ->
+        listOf("EDIFIER W820NB Plus", "EDIFIER W820NB Pro", "EDIFIER W820NB X").forEach { name ->
             val adapter = requireNotNull(EarbudAdapterRegistry.resolve(identity(name)))
             assertEquals(name, EdifierHeadphonesAdapter.ID, adapter.id)
         }
@@ -36,7 +36,6 @@ class EdifierW820NBAdapterTest {
             listOf(
                 EdifierV1WireCodec.queryBattery,
                 EdifierV1WireCodec.queryAnc,
-                EdifierV1WireCodec.queryFunction,
             ).toTypedArray(),
             handshake.commands.toTypedArray(),
         )
@@ -75,6 +74,16 @@ class EdifierW820NBAdapterTest {
             adapter.snapshot().supportedNoiseModes,
         )
         assertEquals(NoiseMode.ANC, adapter.runtimeState().noiseMode)
+    }
+
+    @Test
+    fun `write echoes and unrelated reports cannot confirm noise capability`() {
+        val adapter = EdifierW820NBAdapter()
+        listOf("BB 02 C3 03 21 9C", "BB 03 C1 02 06 21 A0", "BB 02 D8 00 21 AE",
+            "BB 02 CC 00 21 A2").forEach { bytes ->
+            assertEquals(null, adapter.receive(hex(bytes)).handshake)
+            assertFalse(adapter.snapshot().capabilities.noiseControl)
+        }
     }
 
     @Test

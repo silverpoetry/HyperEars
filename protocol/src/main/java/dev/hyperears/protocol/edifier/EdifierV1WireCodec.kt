@@ -13,7 +13,7 @@ package dev.hyperears.protocol.edifier
  *
  * - `LEN` counts the command byte: `payload.size + 1`.
  * - Payloads are plaintext; there is no XOR obfuscation step.
- * - `CRC16 = (8217 + sum of every preceding byte) & 0xFFFF`, big-endian.
+ * - The two-byte checksum is `(8217 + sum of every preceding byte) & 0xFFFF`, big-endian.
  *
  * The receive layout is confirmed by a device-originated frame captured on a retail W820NB:
  * `BB 02 C3 03 21 9C` (A2DP state push) where `8217 + 0xBB + 0x02 + 0xC3 + 0x03 = 0x219C`.
@@ -26,23 +26,20 @@ object EdifierV1WireCodec {
     const val RECEIVE_HEADER_OLD = 0xCC
 
     /** `BleV1CRCCode` seed used by Edifier Connect's command manager (0x2019). */
-    const val CRC_SEED = 8217
+    private const val CHECKSUM_SEED = 8217
 
     // Command indices shared with the EC family.
     const val CMD_BATTERY_QUERY = 0xD0 // 208 - battery, response payload[0] = percent
     const val CMD_ANC_QUERY = 0xCC // 204 - noise state: [mode][level]
     const val CMD_ANC_SET = 0xC1 // 193 - set noise state: [mode] or [mode][level]
     const val CMD_A2DP_STATE = 0xC3 // 195 - device-originated A2DP state push
-    const val CMD_VERSION_QUERY = 0xC6 // 198 - firmware version
-    const val CMD_NAME_QUERY = 0xC9 // 201 - device name
-    const val CMD_FUNCTION_QUERY = 0xD8 // 216 - device capability list
 
-    /** Verified W820NB noise-mode dialect reported by `0xCC` and accepted by `0xC1`. */
+    /** Noise-mode values expected in the V1 `0xCC` response. */
     const val ANC_MODE_STANDARD = 1 // 标准 (passive / noise control off)
     const val ANC_MODE_NOISE_CANCELLATION = 2 // 降噪
     const val ANC_MODE_TRANSPARENCY = 3 // 通透; the optional second byte is the level
 
-    /** Longest accepted `LEN` field; the capability response carries 21 payload bytes. */
+    /** Upper bound for the V1 stream decoder. */
     private const val MAX_LENGTH_FIELD = 64
 
     data class Frame(
@@ -57,10 +54,9 @@ object EdifierV1WireCodec {
         val level: Int?,
     )
 
-    // Pre-built query packets, byte-for-byte identical to the verified captures.
+    // Read commands based on the V1 command layout.
     val queryBattery: ByteArray = packet(CMD_BATTERY_QUERY) // AA 01 D0 21 94
     val queryAnc: ByteArray = packet(CMD_ANC_QUERY) // AA 01 CC 21 90
-    val queryFunction: ByteArray = packet(CMD_FUNCTION_QUERY) // AA 01 D8 21 9C
 
     /**
      * Noise-mode write. A level is only attached for modes that accept one (通透 on W820NB):
@@ -84,11 +80,12 @@ object EdifierV1WireCodec {
         return frame.payload.singleOrNull()?.unsigned()?.takeIf { it in 0..100 }
     }
 
-    /** `BB 03 CC 02 06 21 AB` -> mode 2 (降噪), level 6. Also accepts the `0xC1` write echo. */
+    /** `BB 03 CC 02 06 21 AB` -> mode 2 (降噪), level 6. */
     fun parseAnc(frame: Frame): AncState? {
         if (!isResponse(frame)) return null
-        if (frame.commandIndex != CMD_ANC_QUERY && frame.commandIndex != CMD_ANC_SET) return null
-        val mode = frame.payload.firstOrNull()?.unsigned() ?: return null
+        if (frame.commandIndex != CMD_ANC_QUERY || frame.payload.size !in 1..2) return null
+        val mode = frame.payload[0].unsigned().takeIf { it in ANC_MODE_STANDARD..ANC_MODE_TRANSPARENCY }
+            ?: return null
         return AncState(mode = mode, level = frame.payload.getOrNull(1)?.unsigned())
     }
 
@@ -107,18 +104,18 @@ object EdifierV1WireCodec {
             this[2] = commandIndex.toByte()
             payload.copyInto(this, destinationOffset = 3)
         }
-        return body + crcBytes(body)
+        return body + checksumBytes(body)
     }
 
-    /** CRC16 over the first [length] bytes, big-endian on the wire. */
-    fun crc16(data: ByteArray, length: Int = data.size): Int {
-        var sum = CRC_SEED
+    /** Additive checksum over the first [length] bytes. */
+    fun checksum(data: ByteArray, length: Int = data.size): Int {
+        var sum = CHECKSUM_SEED
         for (index in 0 until length) sum += data[index].unsigned()
         return sum and 0xFFFF
     }
 
-    private fun crcBytes(data: ByteArray): ByteArray {
-        val crc = crc16(data)
+    private fun checksumBytes(data: ByteArray): ByteArray {
+        val crc = checksum(data)
         return byteArrayOf((crc shr 8 and 0xFF).toByte(), (crc and 0xFF).toByte())
     }
 
@@ -150,7 +147,7 @@ object EdifierV1WireCodec {
                 val candidate = bytes.copyOfRange(0, frameLength)
                 val declared = (candidate[frameLength - 2].unsigned() shl 8) or
                     candidate[frameLength - 1].unsigned()
-                if (declared != crc16(candidate, frameLength - 2)) {
+                if (declared != checksum(candidate, frameLength - 2)) {
                     discard(1)
                     continue
                 }
