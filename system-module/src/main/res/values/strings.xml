@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">HyperEars</string>
+    <string name="app_name" translatable="false">HyperEars</string>
     <string name="xposed_description">Third-party headset integration for Xiaomi HyperOS and MiLink.</string>
     <string name="low_battery_channel">Headset low battery</string>
     <string name="low_battery_title">%1$s low battery</string>
