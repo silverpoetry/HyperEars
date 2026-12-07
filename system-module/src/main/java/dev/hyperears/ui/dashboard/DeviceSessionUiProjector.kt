@@ -167,7 +167,8 @@ object DeviceSessionUiProjector {
         session: DeviceSessionSnapshot,
         adapter: AdapterSnapshot?,
     ): List<DeviceMetric> = buildList {
-        val battery = session.state.battery
+        val battery = session.state.batteryForDisplay
+        val caseLabel = if (session.state.retainedCasePercent != null) "充电盒（上次读取）" else "充电盒"
         if (adapter?.formFactor == HeadsetFormFactor.HEADPHONES || battery.overall.available) {
             val aggregate = battery.overall.takeIf(BatteryReading::available)
                 ?: battery.left.takeIf(BatteryReading::available)
@@ -175,10 +176,13 @@ object DeviceSessionUiProjector {
                 ?: battery.case.takeIf(BatteryReading::available)
                 ?: battery.overall
             add(DeviceMetric("整机", aggregate.displayValue()))
+            if (adapter?.formFactor == HeadsetFormFactor.TWS && battery.case.available) {
+                add(DeviceMetric(caseLabel, battery.case.displayValue()))
+            }
         } else {
             add(DeviceMetric("左耳", battery.left.displayValue()))
             add(DeviceMetric("右耳", battery.right.displayValue()))
-            add(DeviceMetric("充电盒", battery.case.displayValue()))
+            add(DeviceMetric(caseLabel, battery.case.displayValue()))
         }
         add(
             DeviceMetric(

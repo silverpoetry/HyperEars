@@ -27,7 +27,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
@@ -36,7 +35,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,15 +52,14 @@ import dev.hyperears.integration.EarbudAdapterGroup
 import dev.hyperears.integration.EarbudAdapterKind
 import dev.hyperears.root.RootAction
 import dev.hyperears.root.RootActionState
-import dev.hyperears.settings.CaseBatteryAlarmMode
 import dev.hyperears.settings.ModuleSettings
+import dev.hyperears.settings.BatteryReminderThreshold
 import dev.hyperears.settings.HeadsetConnectionPresentation
 import dev.hyperears.settings.MoreSettingsTarget
 import dev.hyperears.ui.components.HyperEarsPage
 import dev.hyperears.ui.components.rememberSwitchHaptics
 import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiStyle
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,6 +77,8 @@ fun SettingsScreen(
     onOpenDebug: () -> Unit,
     bottomContentPadding: Dp = 0.dp,
 ) {
+    val battery = settings.batteryPresentation
+    val notificationPermission = rememberBatteryNotificationPermission()
     HyperEarsPage(title = "设置") { pagePadding, scrollBehavior ->
         val listState = rememberLazyListState()
 
@@ -136,20 +135,40 @@ fun SettingsScreen(
                         checked = settings.headsetDetailNotification,
                         onCheckedChange = { onSettingsChanged(settings.copy(headsetDetailNotification = it)) },
                     )
-                    PreferenceDivider()
-                    CaseBatteryAlarmModePreference(
-                        selected = settings.caseBatteryAlarmMode,
-                        onSelected = { mode ->
-                            onSettingsChanged(settings.copy(caseBatteryAlarmMode = mode))
-                        },
+                }
+            }
+            item(key = "battery-header") {
+                PreferenceSectionTitle("电量")
+            }
+            item(key = "battery-preferences") {
+                SettingsGroupCard {
+                    TogglePreference(
+                        title = "保留充电盒电量",
+                        detail = "保留本次连接中最后读取的充电盒电量。",
+                        checked = battery.retainCase,
+                        onCheckedChange = { onSettingsChanged(settings.copy(
+                            batteryPresentation = battery.copy(retainCase = it),
+                        )) },
                     )
-                    if (settings.caseBatteryAlarmMode != CaseBatteryAlarmMode.OFF) {
+                    BatteryReminderPreference.entries.forEach { reminder ->
                         PreferenceDivider()
-                        CaseBatteryThresholdPreference(
-                            lowPercent = settings.caseBatteryLowPercent,
-                            onPercentChanged = { percent ->
-                                onSettingsChanged(settings.copy(caseBatteryLowPercent = percent))
-                            },
+                        SelectionPreference(
+                            title = reminder.title,
+                            selected = reminder.selected(battery),
+                            choices = BatteryReminderThreshold.entries,
+                            label = BatteryReminderThreshold::title,
+                        ) { choice ->
+                            val next = reminder.change(battery, choice)
+                            onSettingsChanged(settings.copy(batteryPresentation = next))
+                            if (!battery.remindersEnabled && next.remindersEnabled) notificationPermission.request()
+                        }
+                    }
+                    if (battery.remindersEnabled && !notificationPermission.granted) {
+                        PreferenceDivider()
+                        NavigationPreference(
+                            title = "通知权限",
+                            detail = "允许 HyperEars 发送低电量提醒。",
+                            onClick = notificationPermission.openSettings,
                         )
                     }
                 }
@@ -247,53 +266,41 @@ private fun HeadsetPresentationPreference(
     selected: HeadsetConnectionPresentation,
     onSelected: (HeadsetConnectionPresentation) -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        ListItem(
-            headlineContent = { Text("连接时显示", fontWeight = FontWeight.Medium) },
-            supportingContent = { Text("智能：桌面弹窗，应用内超级岛。需勾选 com.xiaomi.bluetooth 作用域。") },
-            trailingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(selected.title)
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "选择连接提示")
-                }
-            },
-            modifier = Modifier.clickable { expanded = true },
-        )
-        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-            HeadsetConnectionPresentation.entries.forEach { choice ->
-                DropdownMenuItem(text = { Text(choice.title) }, onClick = {
-                    expanded = false
-                    onSelected(choice)
-                })
-            }
-        }
-    }
+    SelectionPreference(
+        title = "连接时显示",
+        detail = "智能：桌面弹窗，应用内超级岛。需勾选 com.xiaomi.bluetooth 作用域。",
+        selected = selected,
+        choices = HeadsetConnectionPresentation.entries,
+        label = HeadsetConnectionPresentation::title,
+        onSelected = onSelected,
+    )
 }
 
 @Composable
-private fun CaseBatteryAlarmModePreference(
-    selected: CaseBatteryAlarmMode,
-    onSelected: (CaseBatteryAlarmMode) -> Unit,
+private fun <T> SelectionPreference(
+    title: String,
+    selected: T,
+    choices: List<T>,
+    label: (T) -> String,
+    detail: String? = null,
+    onSelected: (T) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth()) {
         ListItem(
-            headlineContent = { Text("仓电量告警", fontWeight = FontWeight.Medium) },
-            supportingContent = {
-                Text("仓电量不高于阈值时告警。需勾选 com.milink.service 作用域。")
-            },
+            headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
+            supportingContent = if (detail == null) null else {{ Text(detail) }},
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(selected.title)
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "选择仓电量告警方式")
+                    Text(label(selected))
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                 }
             },
             modifier = Modifier.clickable { expanded = true },
         )
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-            CaseBatteryAlarmMode.entries.forEach { choice ->
-                DropdownMenuItem(text = { Text(choice.title) }, onClick = {
+            choices.forEach { choice ->
+                DropdownMenuItem(text = { Text(label(choice)) }, onClick = {
                     expanded = false
                     onSelected(choice)
                 })
@@ -729,6 +736,7 @@ private fun AdapterListSurface(
 private val AdapterListPosition.endsGroup: Boolean
     get() = this == AdapterListPosition.SINGLE || this == AdapterListPosition.BOTTOM
 
+
 @Composable
 private fun AdapterGroupHeader(
     title: String,
@@ -798,40 +806,6 @@ private fun PreferenceDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 16.dp),
         color = MaterialTheme.colorScheme.outlineVariant,
-    )
-}
-
-@Composable
-private fun CaseBatteryThresholdPreference(
-    lowPercent: Int,
-    onPercentChanged: (Int) -> Unit,
-) {
-    var value by rememberSaveable(lowPercent) { mutableFloatStateOf(lowPercent.toFloat()) }
-    ListItem(
-        headlineContent = {
-            Text(
-                text = "仓电量告警阈值",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-            )
-        },
-        supportingContent = {
-            Column {
-                Text(
-                    text = "仓电量不高于该百分比时告警。当前 ${value.roundToInt()}%。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Slider(
-                    value = value,
-                    onValueChange = { value = it.roundToInt().toFloat() },
-                    onValueChangeFinished = { onPercentChanged(value.roundToInt()) },
-                    valueRange = 1f..99f,
-                    steps = 97,
-                )
-            }
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
 }
 

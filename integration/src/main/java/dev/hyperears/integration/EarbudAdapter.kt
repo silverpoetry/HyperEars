@@ -164,6 +164,7 @@ abstract class EarbudAdapter(
         var changed = false
         var handshake: HandshakeResult? = null
         val unknown = mutableListOf<ProtocolEvent.UnknownFrame>()
+        val batteryObservations = mutableListOf<EarbudBattery>()
         val eventScope = RecordingAdapterEventScope()
 
         // Apply telemetry first so a replacement Adapter receives the complete runtime snapshot
@@ -175,6 +176,7 @@ abstract class EarbudAdapter(
                     when (onFeatureReported(event.state, eventScope)) {
                         FeatureReportDecision.ACCEPT -> {
                             if (event.state is BatteryFeatureState) {
+                                event.observedBattery?.let(batteryObservations::add)
                                 batterySourceAfterProtocolEvidence()?.let {
                                     confirmedBatterySource = it
                                 }
@@ -237,6 +239,7 @@ abstract class EarbudAdapter(
             stateChanged = changed,
             unknownFrames = unknown,
             effects = eventScope.effects(),
+            batteryObservations = batteryObservations,
         )
     }
 

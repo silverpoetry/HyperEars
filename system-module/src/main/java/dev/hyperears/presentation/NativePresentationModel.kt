@@ -31,6 +31,7 @@ data class NativeHeadsetProjection(
     val left: BatteryReading,
     val right: BatteryReading,
     val chargingCase: BatteryReading,
+    val hasLiveBattery: Boolean = left.available || right.available || chargingCase.available,
 ) {
     val hasBattery: Boolean get() = left.available || right.available || chargingCase.available
 
@@ -50,7 +51,8 @@ data class NativeHeadsetProjection(
             val adapter = state.adapter ?: return null
             val address = state.address ?: return null
             if (!state.sessionActive) return null
-            val battery = state.battery
+            val live = state.battery
+            val battery = state.batteryForDisplay
             val single = adapter.batterySource == BatterySource.SYSTEM_AGGREGATE ||
                 battery.overall.available || adapter.formFactor == HeadsetFormFactor.HEADPHONES
             val unknown = BatteryReading(null, false)
@@ -63,6 +65,8 @@ data class NativeHeadsetProjection(
                 left = if (single) battery.overall else battery.left,
                 right = if (single) unknown else battery.right,
                 chargingCase = if (single) unknown else battery.case,
+                hasLiveBattery = if (single) live.overall.available
+                else live.left.available || live.right.available || live.case.available,
             )
         }
     }

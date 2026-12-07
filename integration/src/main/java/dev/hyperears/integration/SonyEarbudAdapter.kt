@@ -353,11 +353,10 @@ private class SonyHeadphonesProtocolSession(
         }
 
         val activeVersion = version ?: return emptyList()
-        parseBattery(activeVersion, payload)?.let { updated ->
-            battery = updated
+        parseBattery(activeVersion, payload)?.let { event ->
             return listOf(
                 ProtocolEvent.CapabilitiesIdentified(battery = true),
-                ProtocolEvent.FeatureStateChanged(BatteryFeatureState(updated)),
+                event,
             )
         }
         parseNoiseMode(activeVersion, payload)?.let { mode ->
@@ -438,7 +437,7 @@ private class SonyHeadphonesProtocolSession(
 
     private fun initCommand(): ByteArray = command(byteArrayOf(0x00, 0x00))
 
-    private fun parseBattery(version: Version, payload: ByteArray): EarbudBattery? {
+    private fun parseBattery(version: Version, payload: ByteArray): ProtocolEvent.FeatureStateChanged? {
         val code = payload[0].toInt() and 0xFF
         val validCode = if (version == Version.V1) {
             code == BATTERY_REPLY_V1 || code == BATTERY_NOTIFY_V1
@@ -447,20 +446,29 @@ private class SonyHeadphonesProtocolSession(
         }
         if (!validCode || payload.size < 4) return null
         val kind = decodeBatteryKind(version, payload[1].toInt() and 0xFF) ?: return null
-        return when (kind) {
-            SonyBatteryKind.SINGLE -> battery.copy(overall = payload.readingAt(2))
-            SonyBatteryKind.CASE -> battery.copy(case = payload.readingAt(2))
+        val observation = when (kind) {
+            SonyBatteryKind.SINGLE -> EarbudBattery(overall = payload.readingAt(2))
+            SonyBatteryKind.CASE -> EarbudBattery(case = payload.readingAt(2))
             SonyBatteryKind.DUAL,
             SonyBatteryKind.DUAL2,
             -> if (payload.size >= 6) {
-                battery.copy(
+                EarbudBattery(
                     left = payload.readingAt(2, zeroMeansUnavailable = true),
                     right = payload.readingAt(4, zeroMeansUnavailable = true),
                 )
             } else {
-                null
+                return null
             }
         }
+        battery = when (kind) {
+            SonyBatteryKind.SINGLE -> battery.copy(overall = observation.overall)
+            SonyBatteryKind.CASE -> battery.copy(case = observation.case)
+            SonyBatteryKind.DUAL, SonyBatteryKind.DUAL2 -> battery.copy(
+                left = observation.left,
+                right = observation.right,
+            )
+        }
+        return ProtocolEvent.FeatureStateChanged(BatteryFeatureState(battery), observation)
     }
 
     private fun parseNoiseMode(version: Version, payload: ByteArray): NoiseMode? {

@@ -1,6 +1,13 @@
 <resources>
     <string name="app_name">HyperEars</string>
     <string name="xposed_description">Third-party headset integration for Xiaomi HyperOS and MiLink.</string>
+    <string name="low_battery_channel">Headset low battery</string>
+    <string name="low_battery_title">%1$s low battery</string>
+    <string name="low_battery_level">%1$s %2$d%%</string>
+    <string name="low_battery_headset">Headset</string>
+    <string name="low_battery_left">Left</string>
+    <string name="low_battery_right">Right</string>
+    <string name="low_battery_case">Case</string>
     <string-array name="xposed_scope">
         <item>com.android.bluetooth</item>
         <item>com.milink.service</item>
@@ -38,11 +45,4 @@
         <item>com.samsung.accessory.gemstonemgr</item>
         <item>com.samsung.accessory.budsunitemgr</item>
     </string-array>
-
-    <!-- Case battery alarm. Posted from the MiLink host process via createPackageContext,
-         so the IDs must resolve inside the module APK, not the host. -->
-    <string name="case_battery_low_title">Charging case battery low</string>
-    <string name="case_battery_low_title_named">%1$s charging case battery low</string>
-    <string name="case_battery_text">Case battery %1$d%%</string>
-    <string name="case_battery_channel_alert">Case battery alerts</string>
 </resources>

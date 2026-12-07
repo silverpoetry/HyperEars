@@ -233,6 +233,7 @@ internal object EarbudSessionService {
             connectionManager.setModulePaused(settings.modulePaused)
             connectionManager.updateExternalControlEnabled(settings.yieldToVendorControlApp)
             connectionManager.updateAdapterSelection(settings.disabledAdapterIds, settings.forcedAdapterIds)
+            connectionManager.updateBatteryPresentation(settings.batteryPresentation)
         }
     }
 
