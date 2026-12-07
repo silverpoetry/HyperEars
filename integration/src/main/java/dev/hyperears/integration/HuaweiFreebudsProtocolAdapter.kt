@@ -103,8 +103,8 @@ internal class HuaweiFreeBuds4Adapter : HuaweiFreebudsProtocolAdapter(
 /**
  * HUAWEI FreeClip (first generation): open-ear clip TWS without noise control.
  *
- * Verified from on-device logs (Xiaomi 25019PNF3C, HyperOS 4.0, 2026-11-20): the device
- * answers on RFCOMM Channel 1 and reports component battery through `01 27` / `01 08`.
+ * On-device logs with the FreeClip 2 battery profile forced show RFCOMM Channel 1 and
+ * component battery through `01 27` / `01 08`. Automatic matching requires revalidation.
  * Its firmware also mirrors `2B 04` / `2B 2A` mode state even though this model has no
  * cancellation or transparency hardware. The battery-only profile therefore never queries,
  * publishes, nor accepts noise modes; the firmware echo is not capability evidence.

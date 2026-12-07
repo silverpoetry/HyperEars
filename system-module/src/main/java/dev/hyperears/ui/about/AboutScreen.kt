@@ -388,7 +388,7 @@ internal val supportBrands = listOf(
             ),
             SupportEntry(
                 name = "HUAWEI FreeClip",
-                evidence = EvidenceLevel.VERIFIED,
+                evidence = EvidenceLevel.REFERENCE_PROTOCOL,
                 battery = BatteryCapability.COMPONENT,
                 noiseControl = "无",
             ),
