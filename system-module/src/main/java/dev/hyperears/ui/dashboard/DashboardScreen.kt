@@ -408,7 +408,7 @@ private fun MetricStrip(
                     modifier = Modifier.weight(1f),
                 )
             } else {
-                CompactMetric(metric.label, metric.value, Modifier.weight(1f))
+                CompactMetric(metric, Modifier.weight(1f))
             }
         }
     }
@@ -572,8 +572,7 @@ private fun LifecycleStrip(stages: List<DeviceLifecycleStage>) {
 
 @Composable
 private fun CompactMetric(
-    label: String,
-    value: String,
+    metric: DeviceMetric,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -582,16 +581,16 @@ private fun CompactMetric(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
-            text = value,
+            text = metric.value,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
         Text(
-            text = label,
+            text = metric.caption,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
         )
     }
 }

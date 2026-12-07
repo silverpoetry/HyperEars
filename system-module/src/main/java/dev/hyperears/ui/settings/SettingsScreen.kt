@@ -53,6 +53,7 @@ import dev.hyperears.integration.EarbudAdapterKind
 import dev.hyperears.root.RootAction
 import dev.hyperears.root.RootActionState
 import dev.hyperears.settings.ModuleSettings
+import dev.hyperears.settings.BatteryReminderThreshold
 import dev.hyperears.settings.HeadsetConnectionPresentation
 import dev.hyperears.settings.MoreSettingsTarget
 import dev.hyperears.ui.components.HyperEarsPage
@@ -76,6 +77,8 @@ fun SettingsScreen(
     onOpenDebug: () -> Unit,
     bottomContentPadding: Dp = 0.dp,
 ) {
+    val battery = settings.batteryPresentation
+    val notificationPermission = rememberBatteryNotificationPermission()
     HyperEarsPage(title = "设置") { pagePadding, scrollBehavior ->
         val listState = rememberLazyListState()
 
@@ -132,6 +135,42 @@ fun SettingsScreen(
                         checked = settings.headsetDetailNotification,
                         onCheckedChange = { onSettingsChanged(settings.copy(headsetDetailNotification = it)) },
                     )
+                }
+            }
+            item(key = "battery-header") {
+                PreferenceSectionTitle("电量")
+            }
+            item(key = "battery-preferences") {
+                SettingsGroupCard {
+                    TogglePreference(
+                        title = "保留充电盒电量",
+                        detail = "保留本次连接中最后读取的充电盒电量。",
+                        checked = battery.retainCase,
+                        onCheckedChange = { onSettingsChanged(settings.copy(
+                            batteryPresentation = battery.copy(retainCase = it),
+                        )) },
+                    )
+                    BatteryReminderPreference.entries.forEach { reminder ->
+                        PreferenceDivider()
+                        SelectionPreference(
+                            title = reminder.title,
+                            selected = reminder.selected(battery),
+                            choices = BatteryReminderThreshold.entries,
+                            label = BatteryReminderThreshold::title,
+                        ) { choice ->
+                            val next = reminder.change(battery, choice)
+                            onSettingsChanged(settings.copy(batteryPresentation = next))
+                            if (!battery.remindersEnabled && next.remindersEnabled) notificationPermission.request()
+                        }
+                    }
+                    if (battery.remindersEnabled && !notificationPermission.granted) {
+                        PreferenceDivider()
+                        NavigationPreference(
+                            title = "通知权限",
+                            detail = "允许 HyperEars 发送低电量提醒。",
+                            onClick = notificationPermission.openSettings,
+                        )
+                    }
                 }
             }
             item(key = "application-header") {
@@ -227,22 +266,41 @@ private fun HeadsetPresentationPreference(
     selected: HeadsetConnectionPresentation,
     onSelected: (HeadsetConnectionPresentation) -> Unit,
 ) {
+    SelectionPreference(
+        title = "连接时显示",
+        detail = "智能：桌面弹窗，应用内超级岛。需勾选 com.xiaomi.bluetooth 作用域。",
+        selected = selected,
+        choices = HeadsetConnectionPresentation.entries,
+        label = HeadsetConnectionPresentation::title,
+        onSelected = onSelected,
+    )
+}
+
+@Composable
+private fun <T> SelectionPreference(
+    title: String,
+    selected: T,
+    choices: List<T>,
+    label: (T) -> String,
+    detail: String? = null,
+    onSelected: (T) -> Unit,
+) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth()) {
         ListItem(
-            headlineContent = { Text("连接时显示", fontWeight = FontWeight.Medium) },
-            supportingContent = { Text("智能：桌面弹窗，应用内超级岛。需勾选 com.xiaomi.bluetooth 作用域。") },
+            headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
+            supportingContent = if (detail == null) null else {{ Text(detail) }},
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(selected.title)
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "选择连接提示")
+                    Text(label(selected))
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                 }
             },
             modifier = Modifier.clickable { expanded = true },
         )
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-            HeadsetConnectionPresentation.entries.forEach { choice ->
-                DropdownMenuItem(text = { Text(choice.title) }, onClick = {
+            choices.forEach { choice ->
+                DropdownMenuItem(text = { Text(label(choice)) }, onClick = {
                     expanded = false
                     onSelected(choice)
                 })

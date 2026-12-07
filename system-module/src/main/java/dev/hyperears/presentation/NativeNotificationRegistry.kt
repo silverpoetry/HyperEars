@@ -23,6 +23,9 @@ internal class NativeNotificationRegistry(private val newToken: () -> String = {
     ): Publication? {
         if (!projection.hasBattery || (visible != null && visible.token == null)) return null
         val previous = entries[projection.address]
+        if (!projection.hasLiveBattery && (visible == null || previous == null || visible.token != previous.token ||
+                previous.connection != connection)
+        ) return null
         if (visible != null && visible.token == previous?.token &&
             previous?.projection == projection && previous.connection == connection) return null
         // All reports for this physical connection share the click identity, including aggregate

@@ -1050,7 +1050,7 @@ internal class MiLinkServiceHook : HookContext() {
         val connectionChanged = identityChanged || previous.connected != snapshot.connected
         val batteryChanged =
             capabilities.battery &&
-                (identityChanged || adapterChanged || previous.battery != snapshot.battery)
+                (identityChanged || adapterChanged || previous.batteryForDisplay != snapshot.batteryForDisplay)
         val previousAncSurface = previousAdapter?.let(::supportsNativeAncSurface) == true
         val currentAncSurface = supportsNativeAncSurface(adapter)
         val previousAncState = previousAdapter

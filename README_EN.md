@@ -40,6 +40,8 @@ yielding. New integrations follow the [project scope and contribution boundaries
 ### Device capabilities
 
 - Publishes battery according to the headset form and confirmed protocol: left/right and case, headphone aggregate, or Android system battery.
+- Can show the last case battery reading for the current connection and send separate low-battery
+  reminders for the headset and case. Reminders use HyperEars notification permission.
 - Publishes noise cancellation, off, transparency and model-specific modes only after private-protocol confirmation; unconfirmed private controls remain unavailable.
 - Supports the stock three-state headset cards used by earlier HyperOS releases and HyperOS 4. Depending on the model, wind-noise control uses an ANC-branch switch or replaces an unsupported native mode slot.
 - Devices with confirmed noise control can select the existing Mode metric on the HyperEars home-page session card and switch modes from its drop-down list.

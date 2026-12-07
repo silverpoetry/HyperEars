@@ -100,6 +100,18 @@ class DashboardUiStateTest {
     }
 
     @Test
+    fun retainedChargeCaseValueHasASeparateCaptionLine() {
+        val state = activeState(FIRST_ADDRESS, "TWS").copy(
+            adapter = VivoEarbudAdapter().snapshot(),
+            retainedCasePercent = 84,
+        )
+        val card = DeviceSessionUiProjector.project(DeviceSessionSnapshot(state, "token"))
+        val chargeCase = card.metrics.single { it.label == "充电盒" }
+        assertEquals("84%", chargeCase.value)
+        assertEquals("充电盒\n上次读取", chargeCase.caption)
+    }
+
+    @Test
     fun projectorExposesOnlyConfirmedGenericNoiseControl() {
         val base = VivoEarbudAdapter().snapshot()
         val state = EarbudState(

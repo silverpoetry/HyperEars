@@ -22,6 +22,7 @@ import dev.hyperears.integration.AdapterSnapshot
 import dev.hyperears.integration.DeviceLifecycle
 import dev.hyperears.integration.DeviceFeatureSnapshot
 import dev.hyperears.integration.EarbudAdapter
+import dev.hyperears.integration.EarbudBattery
 import dev.hyperears.integration.HandshakeResult
 import dev.hyperears.integration.InitialProtocolFailureResolution
 import dev.hyperears.integration.PrivateTransportState
@@ -69,7 +70,11 @@ internal class EarbudDeviceSession(
     initialExternalControlEnabled: Boolean = true,
 ) : Closeable {
     fun interface Listener {
-        fun onSnapshotChanged(session: EarbudDeviceSession, snapshot: Snapshot)
+        fun onSnapshotChanged(
+            session: EarbudDeviceSession,
+            snapshot: Snapshot,
+            batteryObservations: List<EarbudBattery>,
+        )
     }
 
     data class Snapshot(
@@ -188,7 +193,12 @@ internal class EarbudDeviceSession(
             return
         }
         if (adapter.effectiveBatterySource() != BatterySource.SYSTEM_AGGREGATE) return
-        if (adapter.onSystemBatteryChanged(percent)) publishSnapshot()
+        val changed = adapter.onSystemBatteryChanged(percent)
+        if (normalized != null) {
+            publishSnapshot(listOf(EarbudBattery.fromSystemAggregate(normalized)))
+        } else if (changed) {
+            publishSnapshot()
+        }
     }
 
     /** Applies one process-wide control-app presence snapshot to this device session. */
@@ -653,7 +663,10 @@ internal class EarbudDeviceSession(
                 effects = result.effects,
             )
         }
-        if (publishRequired) publishSnapshot()
+        val observations = result.batteryObservations.takeIf {
+            channel === activeChannel && lifecycle.protocolReady && externalControlApp == null
+        }.orEmpty()
+        if (publishRequired || observations.isNotEmpty()) publishSnapshot(observations)
         result
     }
 
@@ -741,8 +754,8 @@ internal class EarbudDeviceSession(
         return true
     }
 
-    private fun publishSnapshot() {
-        listener.onSnapshotChanged(this, snapshot())
+    private fun publishSnapshot(batteryObservations: List<EarbudBattery> = emptyList()) {
+        listener.onSnapshotChanged(this, snapshot(), batteryObservations)
     }
 
     private suspend fun sendCommands(
