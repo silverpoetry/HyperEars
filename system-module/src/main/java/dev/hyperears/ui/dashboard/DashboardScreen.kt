@@ -580,14 +580,13 @@ private fun CompactMetric(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
-            text = metric.value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+        DashboardMetricValue(
+            metric = metric,
+            style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+            suffixColor = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = metric.caption,
+            text = metric.label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

@@ -100,7 +100,7 @@ class DashboardUiStateTest {
     }
 
     @Test
-    fun retainedChargeCaseValueHasASeparateCaptionLine() {
+    fun retainedChargeCaseValueHasAnInlineCacheIndicator() {
         val state = activeState(FIRST_ADDRESS, "TWS").copy(
             adapter = VivoEarbudAdapter().snapshot(),
             retainedCasePercent = 84,
@@ -108,7 +108,7 @@ class DashboardUiStateTest {
         val card = DeviceSessionUiProjector.project(DeviceSessionSnapshot(state, "token"))
         val chargeCase = card.metrics.single { it.label == "充电盒" }
         assertEquals("84%", chargeCase.value)
-        assertEquals("充电盒\n上次读取", chargeCase.caption)
+        assertEquals("（缓存）", chargeCase.valueSuffix)
     }
 
     @Test

@@ -622,14 +622,13 @@ private fun MiuixCompactMetric(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
-            text = metric.value,
-            style = MiuixTheme.textStyles.headline2,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+        DashboardMetricValue(
+            metric = metric,
+            style = MiuixTheme.textStyles.headline2.copy(color = MiuixTheme.colorScheme.onSurface),
+            suffixColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         Text(
-            text = metric.caption,
+            text = metric.label,
             style = MiuixTheme.textStyles.footnote2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             textAlign = TextAlign.Center,
