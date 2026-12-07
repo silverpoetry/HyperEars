@@ -16,11 +16,12 @@ internal enum class BatteryComponent {
 internal class BatteryReminderPolicy {
     data class Notice(val levels: Map<BatteryComponent, Int>, val canPost: Boolean)
 
-    var lastCasePercent: Int? = null
-        private set
-
+    private var lastCasePercent: Int? = null
     private val alerted = mutableSetOf<BatteryComponent>()
     private val lowLevels = linkedMapOf<BatteryComponent, Int>()
+
+    fun retainedCasePercent(settings: BatteryPresentationSettings): Int? =
+        lastCasePercent.takeIf { settings.retainCase }
 
     fun observe(
         observations: List<EarbudBattery>,
@@ -28,6 +29,13 @@ internal class BatteryReminderPolicy {
         settings: BatteryPresentationSettings,
         allowReminders: Boolean = true,
     ): Notice? {
+        if (form == HeadsetFormFactor.TWS) {
+            observations.forEach { battery ->
+                battery.case.percent?.let { lastCasePercent = it }
+            }
+        }
+        if (!settings.remindersEnabled || !allowReminders) return null
+
         val previous = lowLevels.toMap()
         val newWarnings = mutableSetOf<BatteryComponent>()
         fun update(component: BatteryComponent, reading: BatteryReading) {
@@ -44,10 +52,6 @@ internal class BatteryReminderPolicy {
             }
         }
         observations.forEach { battery ->
-            if (form == HeadsetFormFactor.TWS && settings.retainCase) {
-                battery.case.percent?.let { lastCasePercent = it }
-            }
-            if (!settings.remindersEnabled || !allowReminders) return@forEach
             if (form == HeadsetFormFactor.HEADPHONES || battery.overall.available) {
                 val overall = battery.overall.takeIf(BatteryReading::available)
                     ?: battery.left.takeIf(BatteryReading::available) ?: battery.right
@@ -84,7 +88,6 @@ internal class BatteryReminderPolicy {
     }
 
     fun configure(settings: BatteryPresentationSettings): Notice? {
-        if (!settings.retainCase) lastCasePercent = null
         val changed = lowLevels.entries.removeAll { (component, percent) ->
             component.threshold(settings)?.let { percent > it } ?: true
         }

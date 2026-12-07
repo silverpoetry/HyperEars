@@ -456,8 +456,7 @@ internal class EarbudConnectionManager(
             val notice = when {
                 !projected.sessionActive || update.lifecycle.externalControlApp != null ->
                     record.batteryPolicy.suppress()
-                batteryObservations.isNotEmpty() &&
-                    (batterySettings.retainCase || batterySettings.remindersEnabled) ->
+                batteryObservations.isNotEmpty() ->
                     record.batteryPolicy.observe(
                         batteryObservations, update.adapter.formFactor, batterySettings,
                         allowReminders = batterySettings.remindersEnabled && BatteryReminderReceiver.canNotify(appContext),
@@ -473,7 +472,7 @@ internal class EarbudConnectionManager(
     }
 
     private fun retainedCaseFor(record: SessionRecord, state: EarbudState): Int? =
-        record.batteryPolicy.lastCasePercent.takeIf {
+        record.batteryPolicy.retainedCasePercent(batterySettings).takeIf {
             state.sessionActive && state.adapter?.formFactor == HeadsetFormFactor.TWS && !state.battery.case.available
         }
 

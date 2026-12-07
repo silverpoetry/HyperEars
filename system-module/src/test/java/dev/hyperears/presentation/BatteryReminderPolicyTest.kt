@@ -28,13 +28,29 @@ class BatteryReminderPolicyTest {
         )
         assertNull(first)
         assertNull(session.observe(listOf(EarbudBattery()), HeadsetFormFactor.TWS, settings))
-        val display = EarbudState(retainedCasePercent = session.lastCasePercent)
+        val display = EarbudState(retainedCasePercent = session.retainedCasePercent(settings))
         assertNull(display.battery.case.percent)
         assertEquals(BatteryReading(0, false), display.batteryForDisplay.case)
         assertEquals(listOf(0, -1, -1, 0, 0, 0), MiLinkStateCodec.batteryLevels(display))
-        assertNull(BatteryReminderPolicy().lastCasePercent)
-        session.configure(settings.copy(retainCase = false))
-        assertNull(session.lastCasePercent)
+        assertNull(BatteryReminderPolicy().retainedCasePercent(settings))
+        assertNull(session.retainedCasePercent(settings.copy(retainCase = false)))
+    }
+
+    @Test
+    fun enablingRetentionUsesTheLastValidReadingFromTheCurrentConnection() {
+        val session = BatteryReminderPolicy()
+        val off = BatteryPresentationSettings()
+        val on = off.copy(retainCase = true)
+
+        assertNull(session.observe(
+            listOf(EarbudBattery(case = BatteryReading(64, false))), HeadsetFormFactor.TWS, off,
+        ))
+        assertNull(session.observe(listOf(EarbudBattery()), HeadsetFormFactor.TWS, off))
+        assertNull(session.retainedCasePercent(off))
+        assertNull(session.configure(on))
+        assertEquals(64, session.retainedCasePercent(on))
+        assertNull(session.retainedCasePercent(off))
+        assertNull(BatteryReminderPolicy().retainedCasePercent(on))
     }
 
     @Test
@@ -80,7 +96,7 @@ class BatteryReminderPolicyTest {
         val session = BatteryReminderPolicy()
         val reading = listOf(EarbudBattery(case = BatteryReading(8, false)))
         assertNull(session.observe(reading, HeadsetFormFactor.TWS, settings, allowReminders = false))
-        assertEquals(8, session.lastCasePercent)
+        assertEquals(8, session.retainedCasePercent(settings))
         assertTrue(session.observe(reading, HeadsetFormFactor.TWS, settings)!!.canPost)
     }
 }
