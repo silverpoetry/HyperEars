@@ -76,7 +76,11 @@ object DeviceSessionUiProjector {
             adapterName = adapter?.displayName ?: "未解析",
             adapterId = adapter?.id ?: "—",
             adapterSummary = adapter?.adapterSummary() ?: "尚未建立 Adapter 快照",
-            controlSummary = adapter?.controlSummary() ?: "能力未知",
+            controlSummary = if (state.lifecycle.controlOwnership == ControlOwnership.EXTERNAL_APP) {
+                "由${state.lifecycle.externalControlApp?.displayName ?: "厂商 App"}控制"
+            } else {
+                adapter?.controlSummary() ?: "能力未知"
+            },
             adapterResolved = adapter != null,
             phase = session.phase,
             headsetLifecycle = headsetLifecycle(session),
@@ -92,6 +96,7 @@ object DeviceSessionUiProjector {
         adapter: AdapterSnapshot?,
     ): NoiseControlUiModel? {
         adapter ?: return null
+        if (session.state.lifecycle.controlOwnership == ControlOwnership.EXTERNAL_APP) return null
         if (!adapter.capabilities.noiseControl || adapter.supportedNoiseModes.isEmpty()) return null
         val state = session.state
         return NoiseControlUiModel(
@@ -183,10 +188,10 @@ object DeviceSessionUiProjector {
         add(
             DeviceMetric(
                 label = "模式",
-                value = if (adapter?.capabilities?.noiseControl == false) {
-                    "不支持"
-                } else {
-                    session.state.noiseMode.displayNameOrUnknown()
+                value = when {
+                    session.state.lifecycle.controlOwnership == ControlOwnership.EXTERNAL_APP -> "已退避"
+                    adapter?.capabilities?.noiseControl == false -> "不支持"
+                    else -> session.state.noiseMode.displayNameOrUnknown()
                 },
                 kind = DeviceMetricKind.NOISE_MODE,
             ),
