@@ -4,9 +4,24 @@
 
 ## [Unreleased]
 
-- 新增森海塞尔 MOMENTUM 4、ACCENTUM 和 ACCENTUM True Wireless 适配。合法 GAIA 响应分别确认整机
-  电量和噪声模式。MOMENTUM 4 提供降噪、关闭、通透与抗风噪，ACCENTUM 两款提供降噪、关闭与通透。
-  MOMENTUM 4 已有原版实测，维护版与 ACCENTUM 两款的实机复核继续跟踪。
+## [3.5.0] - 2026-12-07
+
+本版新增三款森海塞尔耳机适配。更新范围为 v3.4.1 至本版。
+
+### 设备适配
+
+- **MOMENTUM 4 Wireless**：支持整机电量、降噪、关闭、通透和抗风噪。抗风噪使用原生卡片上的
+  独立开关。原版已通过实机验证，维护版的模式切换与状态回读待复核。
+- **ACCENTUM Wireless、ACCENTUM True Wireless**：支持整机电量、降噪、关闭和通透，依据参考协议适配，
+  待实机验证。
+- 三款耳机在读取到对应的有效协议响应后开放私有能力，并接入 Sennheiser Smart Control 设置跳转和
+  运行时退避。使用退避功能需在 LSPosed 勾选 Smart Control 作用域。
+
+### 构建
+
+- 更新 AndroidX Compose BOM 至 `2026.11.01`，使用 Android SDK 37.1 编译。
+
+感谢 [ErodeNine](https://github.com/ErodeNine) 提供协议实现和 MOMENTUM 4 实机验证。
 
 ## [3.4.1] - 2026-12-07
 
