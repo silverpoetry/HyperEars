@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+- 新增森海塞尔 MOMENTUM 4、ACCENTUM 和 ACCENTUM True Wireless 适配。合法 GAIA 响应分别确认整机
+  电量和噪声模式。MOMENTUM 4 提供降噪、关闭、通透与抗风噪，ACCENTUM 两款提供降噪、关闭与通透。
+  MOMENTUM 4 已有原版实测，维护版与 ACCENTUM 两款的实机复核继续跟踪。
+
 ## [3.4.1] - 2026-12-07
 
 本版新增充电盒电量保留和低电量提醒，并修正厂商 App 接管时的主页显示。
