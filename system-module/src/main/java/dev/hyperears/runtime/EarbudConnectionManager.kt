@@ -456,11 +456,21 @@ internal class EarbudConnectionManager(
             val notice = when {
                 !projected.sessionActive || update.lifecycle.externalControlApp != null ->
                     record.batteryPolicy.suppress()
-                batteryObservations.isNotEmpty() ->
-                    record.batteryPolicy.observe(
+                batteryObservations.isNotEmpty() -> {
+                    val simulate = update.adapter.id == "vivo-tws-air3-pro" &&
+                        batteryObservations.any { it.left.available || it.right.available }
+                    val notice = record.batteryPolicy.observe(
                         batteryObservations, update.adapter.formFactor, batterySettings,
                         allowReminders = batterySettings.remindersEnabled && BatteryReminderReceiver.canNotify(appContext),
+                        simulateLowBattery = simulate,
                     )
+                    if (update.adapter.id == "vivo-tws-air3-pro") {
+                        android.util.Log.i("HyperEarsBatteryTest", "reading=" + batteryObservations.map { it.case.percent } +
+                            " live=${projected.battery.case.percent} retained=${retainedCaseFor(record, projected)}" +
+                            " alarms=$notice simulated=$simulate")
+                    }
+                    notice
+                }
                 else -> null
             }
             dispatchReminder(record, projected, notice)

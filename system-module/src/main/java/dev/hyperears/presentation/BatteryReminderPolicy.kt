@@ -28,6 +28,7 @@ internal class BatteryReminderPolicy {
         form: HeadsetFormFactor,
         settings: BatteryPresentationSettings,
         allowReminders: Boolean = true,
+        simulateLowBattery: Boolean = false,
     ): Notice? {
         if (form == HeadsetFormFactor.TWS) {
             observations.forEach { battery ->
@@ -40,9 +41,16 @@ internal class BatteryReminderPolicy {
         val newWarnings = mutableSetOf<BatteryComponent>()
         fun update(component: BatteryComponent, reading: BatteryReading) {
             val threshold = component.threshold(settings) ?: return
-            val percent = reading.percent ?: return
+            val percent = if (simulateLowBattery) {
+                when (component) {
+                    BatteryComponent.HEADSET, BatteryComponent.LEFT -> reading.percent?.let { 12 }
+                    BatteryComponent.RIGHT -> reading.percent?.let { 19 }
+                    BatteryComponent.CASE -> 8
+                }
+            } else reading.percent
+            percent ?: return
             if (percent >= threshold + RECOVERY_GAP) alerted.remove(component)
-            if (reading.charging || percent > threshold) {
+            if ((!simulateLowBattery && reading.charging) || percent > threshold) {
                 lowLevels.remove(component)
             } else if (alerted.add(component)) {
                 lowLevels[component] = percent
