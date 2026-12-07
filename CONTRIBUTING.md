@@ -16,7 +16,7 @@
 ## 开发环境
 
 - JDK 17；
-- Android SDK 37；
+- Android SDK 37.1（SDK Manager 中的 `platforms;android-37.1`）；
 - Git；
 - 用于实机验证的 Android 15+ HyperOS 设备和 LSPosed API 101+。
 
