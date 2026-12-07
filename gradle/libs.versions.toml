@@ -1,7 +1,7 @@
 [versions]
 agp = "9.5.3"
 kotlin = "2.4.21"
-compose-bom = "2026.06.00"
+compose-bom = "2026.11.01"
 activity = "1.13.0"
 core = "1.19.1"
 lifecycle = "2.11.0"
