@@ -100,6 +100,22 @@ open class EdifierHeadphonesAdapter : EdifierEarbudAdapter() {
     }
 }
 
+/** The retail EDIFIER W820NB name selects the V1 framing observed in its RFCOMM capture. */
+class EdifierW820NBAdapter : EdifierHeadphonesAdapter() {
+    override val id: String = ID
+    override val displayName: String = "Edifier W820NB"
+    override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
+    override fun createProtocolSession(): ProtocolSession = EdifierV1ProtocolSession()
+
+    override fun matches(identity: EarbudIdentity): Boolean =
+        super.matches(identity) && normalizeDeviceName(identity.deviceName.orEmpty()) == W820NB_NAME
+
+    companion object {
+        const val ID = "edifier-w820nb"
+        private const val W820NB_NAME = "edifierw820nb"
+    }
+}
+
 /**
  * Concrete model adapter for Edifier W860NB PRO.
  *

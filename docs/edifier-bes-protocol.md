@@ -220,3 +220,39 @@ display uses a dash for missing readings and includes readable case telemetry.
     evidence is confirmed, HyperEars exposes WIND as a switch beside that native section. The same
     CardAdapter recognizes both the original ANC row and HyperOS 4's select-card row; the switch is
     rendered from authoritative Adapter state and keeps no duplicate UI state.
+
+## W820NB V1 dialect (bleVersion = 1, confirmed by RFCOMM capture)
+
+The W820NB headphone line is not a BES v2 device. It answers the older V1 framing:
+
+```text
+Send:    [0xAA][LEN][CMD_INDEX][PAYLOAD...][CHECKSUM_H][CHECKSUM_L]
+Receive: [0xBB][LEN][CMD_INDEX][PAYLOAD...][CHECKSUM_H][CHECKSUM_L]
+```
+
+- `LEN` = `payload.size + 1`; the command byte is counted and no separate length field follows.
+- Payloads are plaintext; there is no XOR `0xA5` step.
+- The 16-bit checksum is `(8217 + sum of all preceding bytes) & 0xFFFF`, transmitted big-endian.
+
+A retail `EDIFIER W820NB` session captured while HyperEars 3.3.0 was connected shows the mismatch
+directly: every BES v2 query (`AA EC D0 00 00 66`, `AA EC CC 00 00 62`, `AA EC D8 00 00 6E`) on
+the `EDF00000-…` RFCOMM channel is ignored, while the headset pushes a V1 frame on its own:
+
+```text
+BB 02 C3 03 21 9C      A2DP state push, 8217 + BB + 02 + C3 + 03 = 0x219C
+```
+
+| Command | Index | Wire example |
+|---|---|---|
+| battery_query | `0xD0` | `AA 01 D0 21 94` → `BB 02 D0 35 21 DB`, payload `0x35` = 53% |
+| anc_query | `0xCC` | `AA 01 CC 21 90` → `BB 03 CC 02 06 21 AB`, payload `[mode][level]` |
+| anc_set | `0xC1` | `AA 02 C1 02 21 88` (mode) or `AA 03 C1 03 06 21 90` (mode + level) |
+| a2dp_state (device) | `0xC3` | `BB 02 C3 03 21 9C` |
+
+The retail capture confirms the A2DP state frame. Battery and ANC examples are reference
+vectors that still need hardware verification. The private battery requires a valid `0xD0`
+response. The three-state controls require a valid `0xCC` response with `1 = 标准` (OFF),
+`2 = 降噪` (ANC), or `3 = 通透` (TRANSPARENCY). Confirmation and state readback use queries.
+
+The V1 candidate requires the complete normalized `EDIFIER W820NB` name. Other revisions
+continue through existing Edifier matching.
