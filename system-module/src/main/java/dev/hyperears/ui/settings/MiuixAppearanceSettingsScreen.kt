@@ -52,7 +52,6 @@ fun MiuixAppearanceSettingsScreen(
                 AppearancePreview(
                     preferences = preferences,
                     backgroundColor = MiuixTheme.colorScheme.background,
-                    surfaceColor = MiuixTheme.colorScheme.surface,
                     cardColor = MiuixTheme.colorScheme.surfaceVariant,
                     accentColor = MiuixTheme.colorScheme.primary,
                     contentColor = MiuixTheme.colorScheme.onBackground,

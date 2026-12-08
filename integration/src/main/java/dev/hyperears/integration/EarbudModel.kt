@@ -618,6 +618,8 @@ data class AdapterIoResult(
     val unknownFrames: List<ProtocolEvent.UnknownFrame> = emptyList(),
     val effects: List<AdapterEffect> = emptyList(),
     val batteryObservations: List<EarbudBattery> = emptyList(),
+    /** Protocol reports admitted by the Adapter, including values equal to an optimistic projection. */
+    val acceptedFeatureReports: List<DeviceFeatureState> = emptyList(),
 )
 
 data class AdapterControlResult(

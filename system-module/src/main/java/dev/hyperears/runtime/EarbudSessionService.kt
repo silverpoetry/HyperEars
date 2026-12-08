@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import dev.hyperears.bridge.ModuleContract
+import dev.hyperears.bridge.SessionHistoryContract
 import dev.hyperears.bridge.StateBroadcaster
 import dev.hyperears.bridge.BroadcastIdentity
 import dev.hyperears.bridge.NativePresentationContract
@@ -112,6 +113,14 @@ internal object EarbudSessionService {
                         }
                     }
 
+                    SessionHistoryContract.ACTION_REQUEST -> {
+                        if (!BroadcastIdentity.accepts(context, sentFromPackage, sentFromUid,
+                                ModuleContract.MODULE_PACKAGE)) return
+                        val request = SessionHistoryContract.readRequest(intent) ?: return
+                        val history = connectionManager.sessionHistory(request.address, request.sessionToken) ?: return
+                        BroadcastIdentity.send(context, SessionHistoryContract.response(history))
+                    }
+
                     ModuleContract.ACTION_CONTROL -> {
                         val request = with(ModuleContract) { intent.readControl() } ?: return
                         val token = with(ModuleContract) {
@@ -204,6 +213,7 @@ internal object EarbudSessionService {
         init {
             val filter = IntentFilter().apply {
                 addAction(ModuleContract.ACTION_REQUEST_STATE)
+                addAction(SessionHistoryContract.ACTION_REQUEST)
                 addAction(ModuleContract.ACTION_CONTROL)
                 addAction(ModuleContract.ACTION_CONTROL_APP_REGISTER)
                 addAction(ModuleContract.ACTION_SYSTEM_OWNERSHIP_CLAIMED)

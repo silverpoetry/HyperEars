@@ -292,11 +292,12 @@ private fun <T> SelectionPreference(
             supportingContent = if (detail == null) null else {{ Text(detail) }},
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(label(selected))
+                    Text(label(selected), style = MaterialTheme.typography.bodyMedium)
                     Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                 }
             },
             modifier = Modifier.clickable { expanded = true },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             choices.forEach { choice ->
@@ -329,6 +330,7 @@ private fun UiStylePreference(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = selected.displayName,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Icon(Icons.Default.ArrowDropDown, contentDescription = "选择界面风格")

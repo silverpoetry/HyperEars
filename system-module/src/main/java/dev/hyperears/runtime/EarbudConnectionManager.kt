@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Binder
 import android.os.SystemClock
 import dev.hyperears.bridge.StateBroadcaster
+import dev.hyperears.diagnostics.SessionHistorySnapshot
 import dev.hyperears.hook.ModuleLog
 import dev.hyperears.hook.maskBluetoothAddress
 import dev.hyperears.integration.ControlRequest
@@ -144,6 +145,12 @@ internal class EarbudConnectionManager(
 
     fun snapshots(): List<Snapshot> = synchronized(lifecycleLock) {
         knownDevices.values.toList()
+    }
+
+    fun sessionHistory(address: String, token: String): SessionHistorySnapshot? = synchronized(lifecycleLock) {
+        val record = sessions[normalizeAddress(address)] ?: return@synchronized null
+        if (closed || record.token != token || !record.state.sessionActive) return@synchronized null
+        SessionHistorySnapshot(record.session.address, record.token, record.session.history())
     }
 
     @SuppressLint("MissingPermission")

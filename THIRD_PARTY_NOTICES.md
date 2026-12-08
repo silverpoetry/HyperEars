@@ -266,11 +266,12 @@ Core / Buds3 FE 的参考布局仍有 TODO，不把家族外推记为实测，�
 ## Miuix
 
 - compose-miuix-ui/miuix: <https://github.com/compose-miuix-ui/miuix>
-- Reviewed release: `v0.9.3` (`c36fab72391801d1e3ea5a00f966bf16bac28d4c`)
-- Version used by HyperEars: `0.9.3`
+- Reviewed release: `v0.9.5-rc05` (`a5e9370f2d553ff5c5c2c559df088a4312b0eced`)
+- Version used by HyperEars: `0.9.5-rc05`
 - Upstream license: Apache License 2.0
 
-用于提供 Miuix 应用界面、菜单栏背景捕获与模糊能力。应用状态、导航、设置、耳机会话及
+用于提供 Miuix 应用界面、菜单栏背景捕获、模糊及 HyperOS 4 风格的 `GlassNavigationBar`。
+悬浮底栏直接使用上游组件，未复制其手势或材质实现。应用状态、导航、设置、耳机会话及
 MiLink 集成仍由 HyperEars 自身的共享层维护。
 
 ## KernelSU UI reference
@@ -278,10 +279,9 @@ MiLink 集成仍由 HyperEars 自身的共享层维护。
 - tiann/KernelSU: <https://github.com/tiann/KernelSU/tree/4521784328352c54334beb29e05c74360b60d7cb>
 - Upstream license: GNU GPL-3.0
 
-界面设置的独立页面、实时预览和界面缩放参考 KernelSU Manager。Miuix 悬浮底栏基于上述
-固定提交中的 `FloatingBottomBar`、动画和手势结构适配，统一维护图标、文字、选中胶囊与
-拖动交互。HyperEars 仅接入自身三个顶层页面，未引入 KernelSU 的 Root 管理业务、品牌资源
-或应用状态代码。
+界面设置的独立页面、界面缩放与普通菜单栏模糊参考 KernelSU Manager。
+早期从上述提交适配的悬浮底栏、动画和手势代码已移除，由 Miuix 原生组件替代。
+HyperEars 仅接入自身三个顶层页面，未引入 KernelSU 的 Root 管理业务、品牌资源或应用状态代码。
 
 ## DexKit
 
