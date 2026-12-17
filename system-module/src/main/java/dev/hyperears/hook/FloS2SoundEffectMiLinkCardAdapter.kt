@@ -1,5 +1,7 @@
 package dev.hyperears.hook
 
+import dev.hyperears.localization.localizedText
+
 import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import android.view.View
@@ -229,12 +231,12 @@ internal object FloS2SoundEffectMiLinkCardAdapter : MiLinkCardAdapter {
     }
 
     private val COMPONENT = "MiLinkUi"
-    private val SOUND_EFFECT_LABEL = "音效"
+    private val SOUND_EFFECT_LABEL: String get() = localizedText("sound_effect")
     private val EFFECT_LABELS = mapOf(
-        FloS2SoundEffect.STANDARD to "标准",
-        FloS2SoundEffect.SWIMMING to "游泳",
-        FloS2SoundEffect.VOCALS to "人声",
-        FloS2SoundEffect.ENHANCED to "增强",
+        FloS2SoundEffect.STANDARD to localizedText("standard"),
+        FloS2SoundEffect.SWIMMING to localizedText("swimming"),
+        FloS2SoundEffect.VOCALS to localizedText("voice"),
+        FloS2SoundEffect.ENHANCED to localizedText("enhanced"),
     )
     private val EFFECT_ICONS = mapOf(
         FloS2SoundEffect.STANDARD to R.drawable.ic_flos2_effect_standard,

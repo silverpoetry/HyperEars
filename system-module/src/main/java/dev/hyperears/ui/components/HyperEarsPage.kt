@@ -1,5 +1,7 @@
 package dev.hyperears.ui.components
 
+import dev.hyperears.localization.localizedText
+
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,7 +46,7 @@ fun HyperEarsPage(
                         IconButton(onClick = navigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "返回",
+                                contentDescription = localizedText("back"),
                             )
                         }
                     }

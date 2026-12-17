@@ -1,5 +1,7 @@
 package dev.hyperears.ui.settings
 
+import dev.hyperears.localization.localizedText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,7 +38,7 @@ fun MiuixAppearanceSettingsScreen(
     onNavigateBack: () -> Unit,
 ) {
     MiuixHyperEarsPage(
-        title = "界面设置",
+        title = localizedText("interface_settings"),
         onNavigateBack = onNavigateBack,
     ) { padding, behavior ->
         LazyColumn(
@@ -58,7 +60,7 @@ fun MiuixAppearanceSettingsScreen(
                 )
             }
             item(key = "theme-header") {
-                MiuixAppearanceSectionTitle("主题")
+                MiuixAppearanceSectionTitle(localizedText("theme"))
             }
             item(key = "theme-mode") {
                 TabRow(
@@ -74,21 +76,21 @@ fun MiuixAppearanceSettingsScreen(
                 )
             }
             item(key = "navigation-header") {
-                MiuixAppearanceSectionTitle("菜单栏")
+                MiuixAppearanceSectionTitle(localizedText("navigation_bar"))
             }
             item(key = "navigation") {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     MiuixAppearanceSwitch(
-                        title = "模糊",
-                        summary = "为底部菜单栏启用背景模糊。",
+                        title = localizedText("blur"),
+                        summary = localizedText("enable_background_blur_for_the_bottom_navigation_b"),
                         checked = preferences.navigationBlur,
                         onCheckedChange = { enabled ->
                             onPreferencesChanged(preferences.copy(navigationBlur = enabled))
                         },
                     )
                     MiuixAppearanceSwitch(
-                        title = "悬浮底栏",
-                        summary = "使用与屏幕边缘分离的悬浮底栏。",
+                        title = localizedText("floating_bottom_bar"),
+                        summary = localizedText("use_a_floating_bottom_bar_separated_from_the_scree"),
                         checked = preferences.floatingNavigationBar,
                         onCheckedChange = { enabled ->
                             onPreferencesChanged(
@@ -99,7 +101,7 @@ fun MiuixAppearanceSettingsScreen(
                 }
             }
             item(key = "display-header") {
-                MiuixAppearanceSectionTitle("显示")
+                MiuixAppearanceSectionTitle(localizedText("display"))
             }
             item(key = "display") {
                 MiuixScalePreference(
@@ -121,8 +123,8 @@ private fun MiuixScalePreference(
     }
     Card(modifier = Modifier.fillMaxWidth()) {
         BasicComponent(
-            title = "界面缩放",
-            summary = "调整应用内容与控件的整体大小。",
+            title = localizedText("interface_scale"),
+            summary = localizedText("adjust_the_overall_size_of_app_content_and_control"),
             endActions = {
                 Text(
                     text = "${(value * 100).toInt()}%",

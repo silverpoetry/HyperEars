@@ -1,5 +1,7 @@
 package dev.hyperears.ui.settings
 
+import dev.hyperears.localization.localizedText
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,7 +81,7 @@ fun SettingsScreen(
 ) {
     val battery = settings.batteryPresentation
     val notificationPermission = rememberBatteryNotificationPermission()
-    HyperEarsPage(title = "设置") { pagePadding, scrollBehavior ->
+    HyperEarsPage(title = localizedText("settings")) { pagePadding, scrollBehavior ->
         val listState = rememberLazyListState()
 
         LazyColumn(
@@ -97,13 +99,13 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "module-header") {
-                PreferenceSectionTitle("模块")
+                PreferenceSectionTitle(localizedText("module"))
             }
             item(key = "module-preferences") {
                 SettingsGroupCard {
                     TogglePreference(
-                        title = "暂停模块",
-                        detail = "停用第三方耳机集成。",
+                        title = localizedText("pause_module"),
+                        detail = localizedText("disable_third_party_headset_integration"),
                         checked = settings.modulePaused,
                         onCheckedChange = {
                             onSettingsChanged(settings.copy(modulePaused = it))
@@ -111,8 +113,8 @@ fun SettingsScreen(
                     )
                     PreferenceDivider()
                     TogglePreference(
-                        title = "运行时退避",
-                        detail = "厂商控制 App 运行时自动让出耳机私有控制通道，需勾选对应作用域。",
+                        title = localizedText("yield_control_at_runtime"),
+                        detail = localizedText("automatically_yield_the_private_control_channel_wh"),
                         checked = settings.yieldToVendorControlApp,
                         onCheckedChange = {
                             onSettingsChanged(settings.copy(yieldToVendorControlApp = it))
@@ -121,7 +123,7 @@ fun SettingsScreen(
                 }
             }
             item(key = "native-presentation-header") {
-                PreferenceSectionTitle("系统提示")
+                PreferenceSectionTitle(localizedText("system_presentation"))
             }
             item(key = "native-presentation-preferences") {
                 SettingsGroupCard {
@@ -130,21 +132,21 @@ fun SettingsScreen(
                     }
                     PreferenceDivider()
                     TogglePreference(
-                        title = "耳机电量通知",
-                        detail = "在通知栏显示已连接耳机的电量。需勾选 com.xiaomi.bluetooth 作用域。",
+                        title = localizedText("headset_battery_notification"),
+                        detail = localizedText("show_connected_headset_battery_levels_in_notificat"),
                         checked = settings.headsetDetailNotification,
                         onCheckedChange = { onSettingsChanged(settings.copy(headsetDetailNotification = it)) },
                     )
                 }
             }
             item(key = "battery-header") {
-                PreferenceSectionTitle("电量")
+                PreferenceSectionTitle(localizedText("battery"))
             }
             item(key = "battery-preferences") {
                 SettingsGroupCard {
                     TogglePreference(
-                        title = "保留充电盒电量",
-                        detail = "保留本次连接中最后读取的充电盒电量。",
+                        title = localizedText("retain_charging_case_battery"),
+                        detail = localizedText("keep_the_last_case_battery_reading_from_this_conne"),
                         checked = battery.retainCase,
                         onCheckedChange = { onSettingsChanged(settings.copy(
                             batteryPresentation = battery.copy(retainCase = it),
@@ -166,15 +168,15 @@ fun SettingsScreen(
                     if (battery.remindersEnabled && !notificationPermission.granted) {
                         PreferenceDivider()
                         NavigationPreference(
-                            title = "通知权限",
-                            detail = "允许 HyperEars 发送低电量提醒。",
+                            title = localizedText("notification_permission"),
+                            detail = localizedText("allow_hyperears_to_send_low_battery_reminders"),
                             onClick = notificationPermission.openSettings,
                         )
                     }
                 }
             }
             item(key = "application-header") {
-                PreferenceSectionTitle("界面")
+                PreferenceSectionTitle(localizedText("interface"))
             }
             item(key = "application-preferences") {
                 SettingsGroupCard {
@@ -186,18 +188,18 @@ fun SettingsScreen(
                     )
                     PreferenceDivider()
                     NavigationPreference(
-                        title = "界面设置",
+                        title = localizedText("interface_settings"),
                         detail = if (uiPreferences.style == UiStyle.MIUIX) {
-                            "主题、菜单栏与界面缩放。"
+                            localizedText("theme_navigation_bar_and_interface_scale")
                         } else {
-                            "主题与界面缩放。"
+                            localizedText("theme_and_interface_scale")
                         },
                         onClick = onOpenAppearance,
                     )
                 }
             }
             item(key = "behavior-header") {
-                PreferenceSectionTitle("行为")
+                PreferenceSectionTitle(localizedText("behavior"))
             }
             item(key = "behavior-preferences") {
                 SettingsGroupCard {
@@ -209,30 +211,30 @@ fun SettingsScreen(
                     )
                     PreferenceDivider()
                     TogglePreference(
-                        title = "自动检查更新",
-                        detail = "打开应用时检查 GitHub Release，每天最多一次。",
+                        title = localizedText("automatically_check_for_updates"),
+                        detail = localizedText("check_github_releases_when_opening_the_app_at_most"),
                         checked = autoCheckUpdates,
                         onCheckedChange = onAutoCheckUpdatesChanged,
                     )
                     PreferenceDivider()
                     NavigationPreference(
-                        title = "调试",
-                        detail = "适配器、详细日志与日志导出。",
+                        title = localizedText("debug"),
+                        detail = localizedText("adapters_detailed_logs_and_log_export"),
                         onClick = onOpenDebug,
                     )
                 }
             }
             item(key = "quick-actions-header") {
-                PreferenceSectionTitle("快捷控制")
+                PreferenceSectionTitle(localizedText("quick_controls"))
             }
             item(key = "quick-actions") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (rootAvailable != true) {
                         Text(
                             text = if (rootAvailable == false) {
-                                "需要 Root 权限"
+                                localizedText("root_permission_required")
                             } else {
-                                "正在检查 Root 权限"
+                                localizedText("checking_root_permission")
                             },
                             modifier = Modifier.padding(horizontal = 4.dp),
                             style = MaterialTheme.typography.bodySmall,
@@ -267,8 +269,8 @@ private fun HeadsetPresentationPreference(
     onSelected: (HeadsetConnectionPresentation) -> Unit,
 ) {
     SelectionPreference(
-        title = "连接时显示",
-        detail = "智能：桌面弹窗，应用内超级岛。需勾选 com.xiaomi.bluetooth 作用域。",
+        title = localizedText("show_on_connection"),
+        detail = localizedText("smart_popup_on_the_home_screen_super_island_in_app"),
         selected = selected,
         choices = HeadsetConnectionPresentation.entries,
         label = HeadsetConnectionPresentation::title,
@@ -320,7 +322,7 @@ private fun UiStylePreference(
         ListItem(
             headlineContent = {
                 Text(
-                    text = "界面风格",
+                    text = localizedText("interface_style"),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                 )
@@ -333,7 +335,7 @@ private fun UiStylePreference(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = "选择界面风格")
+                        Icon(Icons.Default.ArrowDropDown, contentDescription = localizedText("select_interface_style"))
                     }
                     DropdownMenu(
                         expanded = expanded,
@@ -350,7 +352,7 @@ private fun UiStylePreference(
                                     {
                                         Icon(
                                             Icons.Default.Check,
-                                            contentDescription = "当前选项",
+                                            contentDescription = localizedText("current_selection"),
                                         )
                                     }
                                 } else {
@@ -387,7 +389,7 @@ private fun MoreSettingsTargetPreference(
         ListItem(
             headlineContent = {
                 Text(
-                    text = "点击卡片“更多设置”",
+                    text = localizedText("tap_more_settings_on_the_card"),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                 )
@@ -402,7 +404,7 @@ private fun MoreSettingsTargetPreference(
                         )
                         Icon(
                             imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = "选择打开方式",
+                            contentDescription = localizedText("select_how_to_open"),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -421,7 +423,7 @@ private fun MoreSettingsTargetPreference(
                                     {
                                         Icon(
                                             imageVector = Icons.Default.Check,
-                                            contentDescription = "当前选项",
+                                            contentDescription = localizedText("current_selection"),
                                         )
                                     }
                                 } else {
@@ -452,7 +454,7 @@ fun DebugSettingsScreen(
     onNavigateBack: () -> Unit,
 ) {
     val preview = rememberNativePreviewAction()
-    HyperEarsPage(title = "调试", onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
+    HyperEarsPage(title = localizedText("debug"), onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
         val listState = rememberLazyListState()
         LazyColumn(
             state = listState,
@@ -474,9 +476,9 @@ fun DebugSettingsScreen(
                     if (rootAvailable != true) {
                         Text(
                             text = if (rootAvailable == false) {
-                                "导出 LSPosed 日志需要 Root 权限"
+                                localizedText("root_is_required_to_export_lsposed_logs")
                             } else {
-                                "正在检查 Root 权限"
+                                localizedText("checking_root_permission")
                             },
                             modifier = Modifier.padding(horizontal = 4.dp),
                             style = MaterialTheme.typography.bodySmall,
@@ -485,20 +487,20 @@ fun DebugSettingsScreen(
                     }
                     SettingsGroupCard {
                         NavigationPreference(
-                            title = "适配器",
-                            detail = "按品牌管理具体型号与家族回退。",
+                            title = localizedText("adapter"),
+                            detail = localizedText("manage_model_and_family_fallback_settings_by_brand"),
                             onClick = onOpenAdapters,
                         )
                         PreferenceDivider()
                         NavigationPreference(
-                            title = "强制适配器",
-                            detail = "为指定设备选择协议探测入口。",
+                            title = localizedText("force_adapter"),
+                            detail = localizedText("select_a_protocol_probe_entry_for_the_device"),
                             onClick = onOpenForcedAdapters,
                         )
                         PreferenceDivider()
                         TogglePreference(
-                            title = "详细日志",
-                            detail = "记录模块生命周期、协议与退避状态；需在 LSPosed 中允许详细日志并输出到守护进程。",
+                            title = localizedText("detailed_logging"),
+                            detail = localizedText("record_module_lifecycle_protocol_and_yielding_stat"),
                             checked = settings.diagnosticLogging,
                             onCheckedChange = {
                                 onSettingsChanged(settings.copy(diagnosticLogging = it))
@@ -506,21 +508,21 @@ fun DebugSettingsScreen(
                         )
                         PreferenceDivider()
                         ActionPreference(
-                            title = "导出日志",
-                            detail = "导出 LSPosed 模块日志与应用操作日志。",
+                            title = localizedText("export_logs"),
+                            detail = localizedText("export_lsposed_module_logs_and_app_activity_logs"),
                             available = rootAvailable == true,
                             running = false,
                             onClick = onExportLogs,
                         )
                         PreferenceDivider()
                         ActionPreference(
-                            title = "预览超级岛", detail = "显示当前耳机的连接提示。",
+                            title = localizedText("preview_super_island"), detail = localizedText("show_the_connection_presentation_for_the_current_h"),
                             available = !settings.modulePaused, running = false,
                             onClick = { preview("hint") },
                         )
                         PreferenceDivider()
                         ActionPreference(
-                            title = "预览电量弹窗", detail = "查看当前耳机的原生电量窗口。",
+                            title = localizedText("preview_battery_popup"), detail = localizedText("view_the_native_battery_window_for_the_current_hea"),
                             available = !settings.modulePaused, running = false,
                             onClick = { preview("popup") },
                         )
@@ -539,7 +541,7 @@ fun AdapterSettingsScreen(
     onSettingsChanged: (ModuleSettings) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    HyperEarsPage(title = "适配器", onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
+    HyperEarsPage(title = localizedText("adapter"), onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
         val listState = rememberLazyListState()
         var expandedGroupId by rememberSaveable { mutableStateOf<String?>(null) }
         val presentations = remember(groups) { groups.toAdapterGroupPresentations() }
@@ -760,7 +762,7 @@ private fun AdapterGroupHeader(
         },
         supportingContent = {
             Text(
-                text = "$enabledCount / $totalCount 已启用",
+                text = localizedText("enabled", enabledCount, totalCount),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -777,7 +779,7 @@ private fun AdapterGroupHeader(
                 Spacer(Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = if (expanded) "收起" else "展开",
+                    contentDescription = if (expanded) localizedText("collapse") else localizedText("expand"),
                     modifier = Modifier.rotate(if (expanded) 90f else 0f),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -906,7 +908,7 @@ private fun ActionPreference(
         },
         supportingContent = {
             Text(
-                text = if (running) "$detail\n正在执行" else detail,
+                text = if (running) localizedText("running", detail) else detail,
                 style = MaterialTheme.typography.bodyMedium,
                 color = contentColor,
             )

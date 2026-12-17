@@ -1,5 +1,7 @@
 package dev.hyperears.ui.components
 
+import dev.hyperears.localization.localizedText
+
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material.icons.Icons
@@ -43,7 +45,7 @@ fun MiuixHyperEarsPage(
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "返回",
+                                contentDescription = localizedText("back"),
                             )
                         }
                     },

@@ -1,0 +1,10 @@
+<resources>
+    <string name="xposed_description">타사 이어폰을 Xiaomi HyperOS 및 MiLink에 연동합니다.</string>
+    <string name="low_battery_channel">이어폰 배터리 부족 알림</string>
+    <string name="low_battery_title">%1$s 배터리 부족</string>
+    <string name="low_battery_level">%1$s %2$d%%</string>
+    <string name="low_battery_headset">이어폰</string>
+    <string name="low_battery_left">왼쪽</string>
+    <string name="low_battery_right">오른쪽</string>
+    <string name="low_battery_case">충전 케이스</string>
+</resources>

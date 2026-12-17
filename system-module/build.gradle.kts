@@ -108,3 +108,9 @@ dependencies {
 
     testImplementation(libs.junit)
 }
+
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    // Existing UI tests assert the original Chinese copy.
+    systemProperty("user.language", "zh")
+    systemProperty("user.country", "CN")
+}

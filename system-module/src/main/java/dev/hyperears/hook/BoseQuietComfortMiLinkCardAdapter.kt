@@ -1,5 +1,7 @@
 package dev.hyperears.hook
 
+import dev.hyperears.localization.localizedText
+
 import android.view.View
 import android.view.ViewGroup
 import dev.hyperears.integration.BoseMiLinkPresentationIds
@@ -197,6 +199,6 @@ private class UnbindingCardBinding(
 private fun MiLinkCardBinding.withUnbind(block: () -> Unit): MiLinkCardBinding =
     UnbindingCardBinding(renderBlock = ::render, unbindBlock = block)
 
-private const val WIND_LABEL = "抗风噪"
+private val WIND_LABEL: String get() = localizedText("wind_noise_reduction")
 private const val ENABLED_ALPHA = 1.0f
 private const val DISABLED_ALPHA = 0.45f

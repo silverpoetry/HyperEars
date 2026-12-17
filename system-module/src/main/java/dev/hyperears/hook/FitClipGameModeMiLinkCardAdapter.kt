@@ -1,5 +1,7 @@
 package dev.hyperears.hook
 
+import dev.hyperears.localization.localizedText
+
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -212,8 +214,8 @@ internal object FitClipUltraGameModeMiLinkCardAdapter : MiLinkCardAdapter {
     }
 
     private const val COMPONENT = "MiLinkUi"
-    private const val GAME_MODE_LABEL = "游戏模式"
-    private const val STANDARD_MODE_LABEL = "标准模式"
+    private val GAME_MODE_LABEL: String get() = localizedText("game_mode")
+    private val STANDARD_MODE_LABEL: String get() = localizedText("standard_mode")
     private const val ENABLED_ALPHA = 1.0f
     private const val DISABLED_ALPHA = 0.45f
 }

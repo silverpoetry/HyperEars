@@ -17,6 +17,13 @@ vivo / iQOO、OPPO Enco、OnePlus、Technics、Sennheiser、Bose、Edifier、Sta
 项目聚焦系统核心能力。EQ、手势分配、固件等详细设置交给厂商控制 App，HyperEars 提供
 统一的设置跳转和运行时退避。新增适配遵循[项目范围与贡献边界](docs/project-scope.md)。
 
+## 语言
+
+应用根据进程语言显示韩文、英文或中文，其他语言默认使用英文。系统进程中的耳机卡片
+使用宿主进程语言。兼容性搜索支持这三种语言的关键词。翻译位于
+`system-module/src/main/resources/hyperears/i18n/`，使用 UTF-8 properties 文件。
+修改时请保持三个文件的键和编号格式参数一致。
+
 > [!WARNING]
 > HyperEars 依赖 root、LSPosed 和 HyperOS 私有接口。安装前请确认能够恢复系统；ROM
 > 更新可能暂时破坏兼容性。本项目与 Xiaomi、vivo、iQOO、OPPO、Bose、Edifier、

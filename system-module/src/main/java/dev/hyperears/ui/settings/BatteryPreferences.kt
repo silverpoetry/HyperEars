@@ -1,5 +1,7 @@
 package dev.hyperears.ui.settings
 
+import dev.hyperears.localization.localizedText
+
 import android.Manifest
 import android.content.Intent
 import android.provider.Settings
@@ -17,11 +19,12 @@ import dev.hyperears.presentation.BatteryReminderReceiver
 import dev.hyperears.settings.BatteryPresentationSettings
 import dev.hyperears.settings.BatteryReminderThreshold
 
-internal enum class BatteryReminderPreference(val title: String) {
-    HEADSET("耳机低电量提醒"),
-    CASE("充电盒低电量提醒"),
+internal enum class BatteryReminderPreference(private val titleKey: String) {
+    HEADSET("headset_low_battery_reminder"),
+    CASE("charging_case_low_battery_reminder"),
     ;
 
+    val title: String get() = localizedText(titleKey)
     fun selected(settings: BatteryPresentationSettings): BatteryReminderThreshold = when (this) {
         HEADSET -> settings.headsetLow
         CASE -> settings.caseLow

@@ -1,5 +1,7 @@
 package dev.hyperears.ui.navigation
 
+import dev.hyperears.localization.localizedText
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -322,15 +324,15 @@ private fun MaterialUpdateDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("发现新版本 ${available.release.version}") },
-        text = { Text("可前往 GitHub Releases 下载更新。") },
+        title = { Text(localizedText("new_version_found", available.release.version)) },
+        text = { Text(localizedText("download_the_update_from_github_releases")) },
         confirmButton = {
             TextButton(onClick = { onOpenRelease(available.release) }) {
-                Text("查看 Release")
+                Text(localizedText("view_release"))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("稍后") }
+            TextButton(onClick = onDismiss) { Text(localizedText("later")) }
         },
     )
 }
@@ -343,18 +345,18 @@ private fun MiuixUpdateDialog(
 ) {
     WindowDialog(
         show = true,
-        title = "发现新版本 ${available.release.version}",
-        summary = "可前往 GitHub Releases 下载更新。",
+        title = localizedText("new_version_found", available.release.version),
+        summary = localizedText("download_the_update_from_github_releases"),
         onDismissRequest = onDismiss,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MiuixTextButton(
-                text = "稍后",
+                text = localizedText("later"),
                 onClick = onDismiss,
                 modifier = Modifier.weight(1f),
             )
             MiuixTextButton(
-                text = "查看 Release",
+                text = localizedText("view_release"),
                 onClick = { onOpenRelease(available.release) },
                 modifier = Modifier.weight(1f),
                 colors = MiuixButtonDefaults.textButtonColorsPrimary(),

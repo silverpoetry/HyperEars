@@ -1,5 +1,7 @@
 package dev.hyperears.diagnostics
 
+import dev.hyperears.localization.localizedText
+
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -76,16 +78,16 @@ internal object DiagnosticLogExporter {
                 } else {
                     ""
                 },
-                lsposedError = if (lsposedResult.success) null else lsposedResult.describe("读取"),
+                lsposedError = if (lsposedResult.success) null else lsposedResult.describe(localizedText("read")),
                 appLog = AppDiagnosticLog.read(context),
             )
             val output = requireNotNull(context.contentResolver.openOutputStream(destination, "w")) {
-                "无法打开导出位置"
+                localizedText("unable_to_open_the_export_location")
             }
             output.bufferedWriter(Charsets.UTF_8).use { writer ->
                 writer.write(report.render())
             }
-            DiagnosticExportResult(true, "日志已导出")
+            DiagnosticExportResult(true, localizedText("logs_exported"))
         }.getOrElse { error ->
             DiagnosticExportResult(false, error.message ?: error.javaClass.simpleName)
         }

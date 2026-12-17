@@ -1,5 +1,7 @@
 package dev.hyperears.ui.dashboard
 
+import dev.hyperears.localization.localizedText
+
 import dev.hyperears.bridge.BridgeStage
 import dev.hyperears.bridge.BridgeReceipt
 import dev.hyperears.diagnostics.SessionEvent
@@ -41,10 +43,10 @@ data class DeviceObservationUiModel(
 }
 
 enum class DeviceObservationKind(val label: String, val event: String) {
-    STATE_RECEIVED("耳机状态", "MiLink 接收耳机状态"),
-    DEVICE_INFO_READ("设备信息", "MiLink 查询设备资料"),
-    CARD_FEATURES_READ("卡片功能", "MiLink 查询卡片功能"),
-    UPDATE_DISPATCHED("卡片更新", "模块发起卡片更新"),
+    STATE_RECEIVED(localizedText("headset_status"), localizedText("milink_received_headset_state")),
+    DEVICE_INFO_READ(localizedText("device_information"), localizedText("milink_queried_device_information")),
+    CARD_FEATURES_READ(localizedText("card_capabilities"), localizedText("milink_queried_card_capabilities")),
+    UPDATE_DISPATCHED(localizedText("card_update"), localizedText("module_requested_card_update")),
 }
 
 data class DeviceIntegrationNodeUiModel(val kind: DeviceObservationKind, val observed: Boolean)
@@ -78,9 +80,9 @@ object DeviceSessionUiProjector {
         val adapter = state.adapter
         val observations = observations(session)
         return DeviceSessionUiModel(
-            deviceName = state.deviceName ?: "未命名耳机",
+            deviceName = state.deviceName ?: localizedText("unnamed_headset"),
             address = state.address ?: "—",
-            adapterName = adapter?.displayName ?: "未解析",
+            adapterName = adapter?.displayName ?: localizedText("unresolved"),
             sessionToken = session.sessionToken,
             connection = connection(session),
             batteries = batteries(session),
@@ -125,24 +127,24 @@ object DeviceSessionUiProjector {
         val lifecycle = session.state.lifecycle
         return when {
             lifecycle.systemProfile == SystemProfileState.DISCONNECTED ->
-                DeviceConnectionUiModel("耳机断开连接", DashboardStatusTone.ERROR, "已断开")
+                DeviceConnectionUiModel(localizedText("headset_disconnected"), DashboardStatusTone.ERROR, localizedText("disconnected"))
             lifecycle.controlOwnership == ControlOwnership.EXTERNAL_APP ->
-                DeviceConnectionUiModel("等待 ${lifecycle.externalControlApp?.displayName ?: "厂商 App"} 退出", DashboardStatusTone.WAITING, "退避中")
+                DeviceConnectionUiModel(localizedText("waiting_for_to_exit", lifecycle.externalControlApp?.displayName ?: localizedText("vendor_app")), DashboardStatusTone.WAITING, localizedText("yielding_control"))
             !lifecycle.privateTransportRequired ->
-                DeviceConnectionUiModel("HyperEars 接管中", DashboardStatusTone.NORMAL, "接管中")
+                DeviceConnectionUiModel(localizedText("hyperears_is_in_control"), DashboardStatusTone.NORMAL, localizedText("in_control"))
             lifecycle.privateTransport == PrivateTransportState.DORMANT ->
-                DeviceConnectionUiModel("耳机控制暂不可用", DashboardStatusTone.WAITING, "暂不可用")
+                DeviceConnectionUiModel(localizedText("headset_control_temporarily_unavailable"), DashboardStatusTone.WAITING, localizedText("temporarily_unavailable"))
             lifecycle.privateTransport == PrivateTransportState.RECOVERING ->
-                DeviceConnectionUiModel("正在恢复耳机控制", DashboardStatusTone.WAITING, "恢复中")
+                DeviceConnectionUiModel(localizedText("restoring_headset_control"), DashboardStatusTone.WAITING, localizedText("restoring"))
             lifecycle.privateTransport == PrivateTransportState.CONNECTING ->
-                DeviceConnectionUiModel("正在准备耳机控制", DashboardStatusTone.WAITING, "连接中")
+                DeviceConnectionUiModel(localizedText("preparing_headset_control"), DashboardStatusTone.WAITING, localizedText("connecting"))
             lifecycle.privateTransport == PrivateTransportState.IDLE ->
-                DeviceConnectionUiModel("等待建立控制连接", DashboardStatusTone.WAITING, "等待连接")
+                DeviceConnectionUiModel(localizedText("waiting_for_control_connection"), DashboardStatusTone.WAITING, localizedText("waiting_for_connection"))
             lifecycle.protocolHandshake == ProtocolHandshakeState.REJECTED ->
-                DeviceConnectionUiModel("暂时无法控制耳机", DashboardStatusTone.ERROR, "无法控制")
+                DeviceConnectionUiModel(localizedText("unable_to_control_headset_right_now"), DashboardStatusTone.ERROR, localizedText("control_unavailable"))
             lifecycle.protocolHandshake == ProtocolHandshakeState.PENDING ->
-                DeviceConnectionUiModel("正在确认耳机功能", DashboardStatusTone.WAITING, "探测中")
-            else -> DeviceConnectionUiModel("HyperEars 接管中", DashboardStatusTone.NORMAL, "接管中")
+                DeviceConnectionUiModel(localizedText("confirming_headset_capabilities"), DashboardStatusTone.WAITING, localizedText("probing"))
+            else -> DeviceConnectionUiModel(localizedText("hyperears_is_in_control"), DashboardStatusTone.NORMAL, localizedText("in_control"))
         }
     }
 
@@ -157,13 +159,13 @@ object DeviceSessionUiProjector {
             !adapter.privateProtocolRequired || lifecycle.privateTransportConnected && lifecycle.protocolReady
         )
         val value = when {
-            enabled -> selected?.displayName() ?: "未读取"
-            lifecycle.systemProfile == SystemProfileState.DISCONNECTED -> "已断开"
-            lifecycle.privateTransport == PrivateTransportState.RECOVERING -> "恢复中"
-            lifecycle.privateTransport == PrivateTransportState.DORMANT -> "已休眠"
-            lifecycle.protocolHandshake == ProtocolHandshakeState.REJECTED -> "不可用"
-            lifecycle.privateTransport != PrivateTransportState.CONNECTED -> "连接中"
-            else -> "确认中"
+            enabled -> selected?.displayName() ?: localizedText("not_read")
+            lifecycle.systemProfile == SystemProfileState.DISCONNECTED -> localizedText("disconnected")
+            lifecycle.privateTransport == PrivateTransportState.RECOVERING -> localizedText("restoring")
+            lifecycle.privateTransport == PrivateTransportState.DORMANT -> localizedText("dormant")
+            lifecycle.protocolHandshake == ProtocolHandshakeState.REJECTED -> localizedText("unavailable")
+            lifecycle.privateTransport != PrivateTransportState.CONNECTED -> localizedText("connecting")
+            else -> localizedText("confirming")
         }
         return NoiseControlUiModel(
             supportedModes = adapter.supportedNoiseModes.sortedBy(NoiseMode::controlOrder),
@@ -178,7 +180,7 @@ object DeviceSessionUiProjector {
         val adapter = state.adapter
         val battery = state.batteryForDisplay
         val cachedCase = !state.battery.case.available && state.retainedCasePercent != null
-        val caseMetric = battery.case.metric("充电盒", cached = cachedCase)
+        val caseMetric = battery.case.metric(localizedText("charging_case"), cached = cachedCase)
         val headphones = adapter?.formFactor == HeadsetFormFactor.HEADPHONES
         // Aggregate values may be mirrored into left/right for MiLink. They are still one reading.
         val aggregate = headphones || battery.overall.available ||
@@ -193,11 +195,11 @@ object DeviceSessionUiProjector {
                 } else {
                     battery.overall
                 }
-            add(reading.metric("整机"))
+            add(reading.metric(localizedText("device")))
             if (!headphones && battery.case.available) add(caseMetric)
         } else {
-            add(battery.left.metric("左耳"))
-            add(battery.right.metric("右耳"))
+            add(battery.left.metric(localizedText("left_earbud")))
+            add(battery.right.metric(localizedText("right_earbud")))
             add(caseMetric)
         }
     }
@@ -206,30 +208,30 @@ object DeviceSessionUiProjector {
         val state = session.state
         val adapter = state.adapter
         val lifecycle = state.lifecycle
-        add(DashboardInfoField("设备名称", state.deviceName ?: "未命名耳机"))
-        add(DashboardInfoField("接管状态", connection(session).text))
-        add(DashboardInfoField("适配器", adapter?.displayName ?: "未解析"))
+        add(DashboardInfoField(localizedText("device_name"), state.deviceName ?: localizedText("unnamed_headset")))
+        add(DashboardInfoField(localizedText("control_status"), connection(session).text))
+        add(DashboardInfoField(localizedText("adapter"), adapter?.displayName ?: localizedText("unresolved")))
         add(DashboardInfoField("Adapter ID", adapter?.id ?: "—"))
-        add(DashboardInfoField("蓝牙地址", state.address ?: "—"))
-        add(DashboardInfoField("判型依据", adapter?.resolution?.displayName() ?: "尚无 Adapter 快照"))
-        add(DashboardInfoField("设备形态", adapter?.formFactor?.displayName() ?: "未知"))
-        add(DashboardInfoField("电量来源", adapter?.batterySource?.displayName() ?: "未知"))
+        add(DashboardInfoField(localizedText("bluetooth_address"), state.address ?: "—"))
+        add(DashboardInfoField(localizedText("identification_evidence"), adapter?.resolution?.displayName() ?: localizedText("no_adapter_snapshot_yet")))
+        add(DashboardInfoField(localizedText("form_factor"), adapter?.formFactor?.displayName() ?: localizedText("unknown")))
+        add(DashboardInfoField(localizedText("battery_source"), adapter?.batterySource?.displayName() ?: localizedText("unknown")))
         if (!state.battery.case.available && state.retainedCasePercent != null) {
-            add(DashboardInfoField("充电盒", "使用本次连接的缓存读数"))
+            add(DashboardInfoField(localizedText("charging_case"), localizedText("using_cached_readings_from_this_connection")))
         }
-        add(DashboardInfoField("可选模式", when {
-            lifecycle.controlOwnership == ControlOwnership.EXTERNAL_APP -> "已退避"
-            adapter == null -> "尚未确认"
-            !adapter.capabilities.noiseControl || adapter.supportedNoiseModes.isEmpty() -> "本次未开放"
+        add(DashboardInfoField(localizedText("available_modes"), when {
+            lifecycle.controlOwnership == ControlOwnership.EXTERNAL_APP -> localizedText("control_yielded")
+            adapter == null -> localizedText("not_confirmed_yet")
+            !adapter.capabilities.noiseControl || adapter.supportedNoiseModes.isEmpty() -> localizedText("not_available_for_this_connection")
             else -> adapter.supportedNoiseModes.sortedBy(NoiseMode::controlOrder).joinToString(" / ") { it.displayName() }
         }))
-        add(DashboardInfoField("系统连接", if (lifecycle.active) "已连接" else "已断开"))
-        add(DashboardInfoField("候选通道", adapter?.transportSummary() ?: "未声明"))
-        add(DashboardInfoField("通道状态", lifecycle.privateTransport.displayName()))
-        add(DashboardInfoField("协议确认", lifecycle.protocolHandshake.displayName()))
-        add(DashboardInfoField("控制归属", lifecycle.externalControlApp?.displayName ?: "HyperEars"))
-        add(DashboardInfoField("状态修订", state.revision.toString()))
-        add(DashboardInfoField("会话令牌", session.sessionToken))
+        add(DashboardInfoField(localizedText("system_connection"), if (lifecycle.active) localizedText("connected") else localizedText("disconnected")))
+        add(DashboardInfoField(localizedText("candidate_channel"), adapter?.transportSummary() ?: localizedText("undeclared")))
+        add(DashboardInfoField(localizedText("channel_status"), lifecycle.privateTransport.displayName()))
+        add(DashboardInfoField(localizedText("protocol_confirmation"), lifecycle.protocolHandshake.displayName()))
+        add(DashboardInfoField(localizedText("control_owner"), lifecycle.externalControlApp?.displayName ?: "HyperEars"))
+        add(DashboardInfoField(localizedText("state_revision"), state.revision.toString()))
+        add(DashboardInfoField(localizedText("session_token"), session.sessionToken))
     }
 }
 
@@ -241,39 +243,39 @@ private fun BatteryReading.metric(label: String, cached: Boolean = false) = Devi
 )
 
 private fun AdapterSnapshot.transportSummary(): String = if (!privateProtocolRequired) {
-    "标准 A2DP / HFP"
+    localizedText("standard_a2dp_hfp")
 } else {
-    transportKinds.sortedBy(TransportKind::ordinal).joinToString(" / ") { it.name }.ifEmpty { "私有通道" }
+    transportKinds.sortedBy(TransportKind::ordinal).joinToString(" / ") { it.name }.ifEmpty { localizedText("private_channel") }
 }
 
 private fun AdapterResolution.displayName(): String = when (this) {
-    AdapterResolution.STANDARD -> "标准蓝牙回退"
-    AdapterResolution.EXACT_MATCH -> "精确匹配"
-    AdapterResolution.FAMILY_MATCH -> "家族匹配"
-    AdapterResolution.PROTOCOL_CONFIRMED -> "协议身份确认"
+    AdapterResolution.STANDARD -> localizedText("standard_bluetooth_fallback")
+    AdapterResolution.EXACT_MATCH -> localizedText("exact_match")
+    AdapterResolution.FAMILY_MATCH -> localizedText("family_match")
+    AdapterResolution.PROTOCOL_CONFIRMED -> localizedText("protocol_identity_confirmation")
 }
 
 private fun PrivateTransportState.displayName(): String = when (this) {
-    PrivateTransportState.NOT_REQUIRED -> "无需建立"
-    PrivateTransportState.IDLE -> "等待连接"
-    PrivateTransportState.CONNECTING -> "连接中"
-    PrivateTransportState.CONNECTED -> "已连接"
-    PrivateTransportState.RECOVERING -> "恢复中"
-    PrivateTransportState.DORMANT -> "暂时休眠"
+    PrivateTransportState.NOT_REQUIRED -> localizedText("no_connection_needed")
+    PrivateTransportState.IDLE -> localizedText("waiting_for_connection")
+    PrivateTransportState.CONNECTING -> localizedText("connecting")
+    PrivateTransportState.CONNECTED -> localizedText("connected")
+    PrivateTransportState.RECOVERING -> localizedText("restoring")
+    PrivateTransportState.DORMANT -> localizedText("temporarily_dormant")
 }
 
 private fun ProtocolHandshakeState.displayName(): String = when (this) {
-    ProtocolHandshakeState.NOT_REQUIRED -> "无需确认"
-    ProtocolHandshakeState.PENDING -> "等待响应"
-    ProtocolHandshakeState.CONFIRMED -> "已确认"
-    ProtocolHandshakeState.REJECTED -> "已拒绝"
+    ProtocolHandshakeState.NOT_REQUIRED -> localizedText("no_confirmation_needed")
+    ProtocolHandshakeState.PENDING -> localizedText("waiting_for_response")
+    ProtocolHandshakeState.CONFIRMED -> localizedText("confirmed")
+    ProtocolHandshakeState.REJECTED -> localizedText("rejected")
 }
 
 internal fun NoiseMode.displayName(): String = when (this) {
-    NoiseMode.ANC -> "降噪"
-    NoiseMode.OFF -> "关闭"
-    NoiseMode.TRANSPARENCY -> "通透"
-    NoiseMode.WIND -> "抗风噪"
+    NoiseMode.ANC -> localizedText("noise_cancellation")
+    NoiseMode.OFF -> localizedText("off")
+    NoiseMode.TRANSPARENCY -> localizedText("ambient")
+    NoiseMode.WIND -> localizedText("wind_noise_reduction")
 }
 
 private fun NoiseMode.controlOrder(): Int = when (this) {
@@ -284,12 +286,12 @@ private fun NoiseMode.controlOrder(): Int = when (this) {
 }
 
 private fun HeadsetFormFactor.displayName(): String = when (this) {
-    HeadsetFormFactor.TWS -> "分体耳机"
-    HeadsetFormFactor.HEADPHONES -> "头戴式"
+    HeadsetFormFactor.TWS -> localizedText("separate_earbuds")
+    HeadsetFormFactor.HEADPHONES -> localizedText("headphones")
 }
 
 private fun BatterySource.displayName(): String = when (this) {
-    BatterySource.NONE -> "尚未确认"
-    BatterySource.SYSTEM_AGGREGATE -> "Android 整机电量"
-    BatterySource.PRIVATE_PROTOCOL -> "私有协议"
+    BatterySource.NONE -> localizedText("not_confirmed_yet")
+    BatterySource.SYSTEM_AGGREGATE -> localizedText("android_device_battery")
+    BatterySource.PRIVATE_PROTOCOL -> localizedText("private_protocol")
 }

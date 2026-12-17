@@ -1,5 +1,7 @@
 package dev.hyperears.hook
 
+import dev.hyperears.localization.localizedText
+
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.MiLinkCardPresentationId
 import dev.hyperears.integration.NoiseMode
@@ -12,7 +14,7 @@ internal open class WindNoiseToggleMiLinkCardAdapter(
 ) : NativeAncToggleMiLinkCardAdapter(presentationId, modelLabel, listOf(WindNoiseToggleSpec))
 
 internal object WindNoiseToggleSpec : MiLinkToggleSpec {
-    override val label = "抗风噪"
+    override val label: String get() = localizedText("wind_noise_reduction")
 
     override fun render(state: EarbudState): MiLinkToggleState {
         val value = WindNoiseToggleControlPolicy.render(state)

@@ -1,5 +1,7 @@
 package dev.hyperears.ui.dashboard
 
+import dev.hyperears.localization.localizedText
+
 import dev.hyperears.bridge.BridgeReceipt
 import dev.hyperears.bridge.BridgeRuntimeReceipt
 import dev.hyperears.bridge.BridgeStage
@@ -58,23 +60,23 @@ data class DashboardUiState(
 
     val runtimeTitle: String
         get() = when {
-            runtimeReady -> "模块已加载"
-            runtimeResponsive -> "等待 MiLink 响应"
-            miLinkProcesses.isNotEmpty() -> "等待蓝牙进程响应"
-            else -> "等待作用域响应"
+            runtimeReady -> localizedText("module_loaded")
+            runtimeResponsive -> localizedText("waiting_for_milink_response")
+            miLinkProcesses.isNotEmpty() -> localizedText("waiting_for_bluetooth_process_response")
+            else -> localizedText("waiting_for_scoped_processes")
         }
 
     val runtimeSummary: String
         get() = when {
-            runtimeReady -> "蓝牙与 MiLink 已响应"
-            runtimeResponsive -> "蓝牙进程已响应"
-            miLinkProcesses.isNotEmpty() -> "MiLink 进程已响应"
-            else -> "尚未收到蓝牙与 MiLink 的回执"
+            runtimeReady -> localizedText("bluetooth_and_milink_responded")
+            runtimeResponsive -> localizedText("bluetooth_process_responded")
+            miLinkProcesses.isNotEmpty() -> localizedText("milink_process_responded")
+            else -> localizedText("no_response_from_bluetooth_or_milink_yet")
         }
 
     val runtimeCounts: String
-        get() = if (miLinkProcesses.isEmpty()) "$connectedCount 个连接设备 · 尚无 MiLink 回执"
-        else "$connectedCount 个连接设备 · ${miLinkProcesses.size} 个 MiLink 进程"
+        get() = if (miLinkProcesses.isEmpty()) localizedText("connected_devices_waiting_for_milink", connectedCount)
+        else localizedText("connected_devices_milink_processes", connectedCount, miLinkProcesses.size)
 }
 
 object DeviceSessionReducer {

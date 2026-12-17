@@ -1,5 +1,7 @@
 package dev.hyperears.root
 
+import dev.hyperears.localization.localizedText
+
 import dev.hyperears.bridge.ModuleContract
 import dev.hyperears.integration.ControlAppCatalog
 import java.util.concurrent.TimeUnit
@@ -8,33 +10,38 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 
 enum class RootAction(
-    val title: String,
-    val detail: String,
+    private val titleKey: String,
+    private val detailKey: String,
     val command: String,
     val verificationCommand: String,
     val verificationSuccess: (String) -> Boolean,
 ) {
+
     RESTART_MILINK(
-        title = "重启 MiLink",
-        detail = "停止 MiLink；再次打开融合设备中心时由系统启动。",
+        titleKey = "restart_milink",
+        detailKey = "stop_milink_the_system_starts_it_when_the_integrat",
         command = "am force-stop com.milink.service",
         verificationCommand = "pidof com.milink.service || true",
         verificationSuccess = String::isBlank,
     ),
     RESTART_BLUETOOTH(
-        title = "重启蓝牙",
-        detail = "重启蓝牙及系统耳机服务，已连接设备会暂时断开。",
+        titleKey = "restart_bluetooth",
+        detailKey = "restart_bluetooth_and_the_system_headset_service_c",
         command = BluetoothRootCommands.restart,
         verificationCommand = "settings get global bluetooth_on",
         verificationSuccess = { it.trim() == "1" },
     ),
     STOP_VENDOR_APPS(
-        title = "停止厂商应用",
-        detail = "停止受支持的厂商应用，并恢复 HyperEars 控制。",
+        titleKey = "stop_vendor_apps",
+        detailKey = "stop_supported_vendor_apps_and_restore_hyperears_c",
         command = VendorAppRootCommands.stop,
         verificationCommand = VendorAppRootCommands.verifyStopped,
         verificationSuccess = { it.isBlank() },
     ),
+    ;
+
+    val title: String get() = localizedText(titleKey)
+    val detail: String get() = localizedText(detailKey)
 }
 
 /** Reloads both Bluetooth hosts; switching the radio alone can leave an old module process alive. */
@@ -89,7 +96,7 @@ internal object RootCommandRunner {
             return RootActionState.Finished(
                 action = action,
                 success = false,
-                detail = result.describe("执行"),
+                detail = result.describe(localizedText("execute")),
             )
         }
         val verification = RootShell.execute(action.verificationCommand)
@@ -98,9 +105,9 @@ internal object RootCommandRunner {
             action = action,
             success = verified,
             detail = buildString {
-                append(result.describe("执行"))
+                append(result.describe(localizedText("execute")))
                 append('\n')
-                append(verification.describe("验证"))
+                append(verification.describe(localizedText("verify")))
             },
         )
     }
@@ -141,7 +148,7 @@ internal object RootShell {
             if (!completed) {
                 process.destroyForcibly()
                 outputReader.cancel()
-                return@runCatching RootCommandResult(null, "命令执行超时")
+                return@runCatching RootCommandResult(null, localizedText("command_timed_out"))
             }
             RootCommandResult(process.exitValue(), outputReader.await())
         }.getOrElse { error ->

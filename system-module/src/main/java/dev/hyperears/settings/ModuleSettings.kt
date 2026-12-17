@@ -1,5 +1,7 @@
 package dev.hyperears.settings
 
+import dev.hyperears.localization.localizedText
+
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
@@ -18,13 +20,14 @@ enum class MoreSettingsTarget {
     }
 }
 
-enum class HeadsetConnectionPresentation(val title: String) {
-    SMART("智能"),
-    BATTERY_POPUP("仅弹窗"),
-    SYSTEM_HINT("仅超级岛"),
-    OFF("关闭"),
+enum class HeadsetConnectionPresentation(private val titleKey: String) {
+    SMART("smart"),
+    BATTERY_POPUP("popup_only"),
+    SYSTEM_HINT("super_island_only"),
+    OFF("off"),
     ;
 
+    val title: String get() = localizedText(titleKey)
     companion object {
         // Persist names, not menu positions: existing explicit selections survive upgrades.
         fun fromStoredValue(value: String?): HeadsetConnectionPresentation =
@@ -52,7 +55,7 @@ enum class BatteryReminderThreshold(val percent: Int?) {
     THIRTY(30),
     ;
 
-    val title: String get() = percent?.let { "$it%" } ?: "关闭"
+    val title: String get() = percent?.let { "$it%" } ?: localizedText("off")
 
     companion object {
         fun fromStoredValue(value: Int): BatteryReminderThreshold =

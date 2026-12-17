@@ -1,5 +1,7 @@
 package dev.hyperears.ui.dashboard
 
+import dev.hyperears.localization.localizedText
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -65,12 +67,12 @@ internal data class DashboardCardStyle(
 )
 
 internal enum class DashboardDetail(val title: String, val observationKind: DeviceObservationKind? = null) {
-    DEVICE("设备信息"),
-    INTEGRATION("融合设备中心"),
-    SESSION_HISTORY("耳机事件"),
-    STATE_RECEIVED("耳机状态", DeviceObservationKind.STATE_RECEIVED),
-    DEVICE_INFO_READ("设备信息查询", DeviceObservationKind.DEVICE_INFO_READ),
-    CARD_FEATURES_READ("卡片功能查询", DeviceObservationKind.CARD_FEATURES_READ);
+    DEVICE(localizedText("device_information")),
+    INTEGRATION(localizedText("integrated_device_center")),
+    SESSION_HISTORY(localizedText("headset_events")),
+    STATE_RECEIVED(localizedText("headset_status"), DeviceObservationKind.STATE_RECEIVED),
+    DEVICE_INFO_READ(localizedText("device_information_query"), DeviceObservationKind.DEVICE_INFO_READ),
+    CARD_FEATURES_READ(localizedText("card_capability_query"), DeviceObservationKind.CARD_FEATURES_READ);
 
     companion object {
         fun forNode(kind: DeviceObservationKind): DashboardDetail =
@@ -101,16 +103,16 @@ internal fun DashboardDeviceContent(
         Box(Modifier.fillMaxWidth().height(1.dp).background(style.divider))
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = "查看系统集成记录") { onShowDetail(DashboardDetail.INTEGRATION) },
+                .clickable(role = Role.Button, onClickLabel = localizedText("view_system_integration_history")) { onShowDetail(DashboardDetail.INTEGRATION) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             BasicText(
-                "融合设备中心",
+                localizedText("integrated_device_center"),
                 style = style.body.copy(color = style.foreground, fontWeight = FontWeight.Medium),
                 modifier = Modifier.weight(1f),
             )
-            BasicText("记录", style = style.annotation.copy(color = style.secondary))
+            BasicText(localizedText("history"), style = style.annotation.copy(color = style.secondary))
             DetailChevron(style)
         }
         IntegrationNodes(session.miLinkNodes, style, onShowDetail)
@@ -157,12 +159,12 @@ private fun DashboardDeviceHeader(
                 )
                 Box(
                     Modifier.size(32.dp)
-                        .clickable(role = Role.Button, onClickLabel = "查看设备信息") { onShowDetail(DashboardDetail.DEVICE) },
+                        .clickable(role = Role.Button, onClickLabel = localizedText("view_device_information")) { onShowDetail(DashboardDetail.DEVICE) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
                         painter = painterResource(R.drawable.ic_info_outline),
-                        contentDescription = "设备信息",
+                        contentDescription = localizedText("device_information"),
                         colorFilter = ColorFilter.tint(style.secondary),
                         modifier = Modifier.size(18.dp),
                     )
@@ -172,7 +174,7 @@ private fun DashboardDeviceHeader(
             Row(
                 Modifier.widthIn(max = statusLimit).heightIn(min = 40.dp)
                     .semantics { stateDescription = connection.text }
-                    .clickable(role = Role.Button, onClickLabel = "查看耳机事件") { onShowDetail(DashboardDetail.SESSION_HISTORY) },
+                    .clickable(role = Role.Button, onClickLabel = localizedText("view_headset_events")) { onShowDetail(DashboardDetail.SESSION_HISTORY) },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -209,9 +211,9 @@ private fun IntegrationNodes(
         nodes.forEachIndexed { index, node ->
             Column(
                 modifier = Modifier.weight(1f).semantics {
-                    stateDescription = if (node.observed) "有记录" else "暂无记录"
+                    stateDescription = if (node.observed) localizedText("history_available") else localizedText("no_history_yet")
                 }
-                    .clickable(role = Role.Button, onClickLabel = "查看${node.kind.label}记录") {
+                    .clickable(role = Role.Button, onClickLabel = localizedText("view_history", node.kind.label)) {
                         onShowDetail(DashboardDetail.forNode(node.kind))
                     }.padding(bottom = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -286,7 +288,7 @@ private fun batteryText(value: String, cached: Boolean, style: DashboardCardStyl
     append(value)
     if (cached) {
         withStyle(SpanStyle(color = style.secondary, fontSize = style.annotation.fontSize, fontWeight = FontWeight.Normal)) {
-            append("（缓存）")
+            append(localizedText("cached"))
         }
     }
 }
@@ -312,7 +314,7 @@ private fun DashboardBattery(battery: DeviceBatteryUiModel, style: DashboardCard
             if (battery.charging) {
                 Image(
                     imageVector = Icons.Default.Bolt,
-                    contentDescription = "充电中",
+                    contentDescription = localizedText("charging"),
                     modifier = Modifier.size(16.dp),
                     colorFilter = ColorFilter.tint(style.positive),
                 )
@@ -331,7 +333,7 @@ internal fun DashboardModeValue(
     onClick: () -> Unit,
 ) {
     val modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .clickable(enabled = control.selectable, role = Role.Button, onClickLabel = "切换模式", onClick = onClick)
+        .clickable(enabled = control.selectable, role = Role.Button, onClickLabel = localizedText("switch_mode"), onClick = onClick)
     val color = if (control.enabled) style.accent else style.secondary
     val readingHeight = with(LocalDensity.current) { style.reading.lineHeight.toDp() }
     val value: @Composable () -> Unit = {
@@ -362,7 +364,7 @@ internal fun DashboardModeValue(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             value()
-            BasicText("模式", style = style.annotation.copy(color = style.secondary))
+            BasicText(localizedText("mode"), style = style.annotation.copy(color = style.secondary))
         }
     } else {
         Row(
@@ -370,7 +372,7 @@ internal fun DashboardModeValue(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BasicText("模式", style = style.body.copy(color = style.secondary), modifier = Modifier.weight(1f))
+            BasicText(localizedText("mode"), style = style.body.copy(color = style.secondary), modifier = Modifier.weight(1f))
             value()
         }
     }

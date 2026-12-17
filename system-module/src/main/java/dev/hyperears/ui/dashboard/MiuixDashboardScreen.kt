@@ -1,5 +1,7 @@
 package dev.hyperears.ui.dashboard
 
+import dev.hyperears.localization.localizedText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,7 +64,7 @@ fun MiuixDashboardScreen(
             item(key = "runtime") { MiuixRuntimeCard(uiState, onRefresh) }
             item(key = "devices") {
                 Text(
-                    text = "设备",
+                    text = localizedText("devices"),
                     modifier = Modifier.padding(start = 12.dp, top = 8.dp),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantActions,
@@ -73,7 +75,7 @@ fun MiuixDashboardScreen(
                 item(key = "empty") {
                     Card(Modifier.fillMaxWidth()) {
                         Text(
-                            text = if (uiState.runtimeResponsive) "暂无连接的耳机" else "等待蓝牙进程响应",
+                            text = if (uiState.runtimeResponsive) localizedText("no_headsets_connected") else localizedText("waiting_for_bluetooth_process_response"),
                             modifier = Modifier.padding(24.dp),
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -172,7 +174,7 @@ private fun MiuixDeviceCard(session: DeviceSessionUiModel, onRequestHistory: () 
     WindowDialog(show = detail != null, title = detail?.title.orEmpty(), onDismissRequest = { detail = null }) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             detail?.let { DashboardDetailContent(it, session, style, onRequestHistory) }
-            TextButton(text = "关闭", onClick = { detail = null }, modifier = Modifier.fillMaxWidth())
+            TextButton(text = localizedText("off"), onClick = { detail = null }, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -189,7 +191,7 @@ private fun MiuixModeControl(
     DashboardModeValue(control, inline, style) { showModes = true }
     WindowDialog(
         show = showModes && control.selectable,
-        title = "降噪模式",
+        title = localizedText("noise_control_modes"),
         onDismissRequest = { showModes = false },
     ) {
         Column {

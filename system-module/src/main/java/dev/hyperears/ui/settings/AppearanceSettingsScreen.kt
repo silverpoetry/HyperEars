@@ -1,5 +1,7 @@
 package dev.hyperears.ui.settings
 
+import dev.hyperears.localization.localizedText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -42,7 +44,7 @@ fun AppearanceSettingsScreen(
     onPreferencesChanged: (UiPreferences) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    HyperEarsPage(title = "界面设置", onNavigateBack = onNavigateBack) { padding, behavior ->
+    HyperEarsPage(title = localizedText("interface_settings"), onNavigateBack = onNavigateBack) { padding, behavior ->
         LazyColumn(
             state = rememberLazyListState(),
             modifier = Modifier
@@ -62,7 +64,7 @@ fun AppearanceSettingsScreen(
                 )
             }
             item(key = "theme-header") {
-                AppearanceSectionTitle("主题")
+                AppearanceSectionTitle(localizedText("theme"))
             }
             item(key = "theme-mode") {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -85,7 +87,7 @@ fun AppearanceSettingsScreen(
                 }
             }
             item(key = "scale-header") {
-                AppearanceSectionTitle("显示")
+                AppearanceSectionTitle(localizedText("display"))
             }
             item(key = "scale") {
                 AppearanceScalePreference(
@@ -114,12 +116,12 @@ private fun AppearanceScalePreference(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "界面缩放",
+                        text = localizedText("interface_scale"),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        text = "调整应用内容与控件的整体大小。",
+                        text = localizedText("adjust_the_overall_size_of_app_content_and_control"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

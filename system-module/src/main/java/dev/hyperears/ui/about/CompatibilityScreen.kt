@@ -1,5 +1,8 @@
 package dev.hyperears.ui.about
 
+import dev.hyperears.localization.localizedText
+import dev.hyperears.localization.localizedValue
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -55,15 +58,15 @@ internal fun filterSupportBrands(
     return brands.mapNotNull { brand ->
         val entries = brand.entries.filter { entry ->
             val searchable = buildString {
-                append(brand.name)
+                append(CompatibilitySearchAliases.searchableText(brand.name))
                 append(' ')
-                append(entry.name)
+                append(CompatibilitySearchAliases.searchableText(entry.name))
                 append(' ')
-                append(entry.evidence.label)
+                append(CompatibilitySearchAliases.searchableText(entry.evidence.label))
                 append(' ')
-                append(entry.battery.label)
+                append(CompatibilitySearchAliases.searchableText(entry.battery.label))
                 append(' ')
-                append(entry.noiseControl)
+                append(CompatibilitySearchAliases.searchableText(entry.noiseControl))
             }
             terms.all { term -> searchable.contains(term, ignoreCase = true) }
         }
@@ -74,7 +77,7 @@ internal fun filterSupportBrands(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CompatibilityScreen(onNavigateBack: () -> Unit) {
-    HyperEarsPage(title = "兼容性", onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
+    HyperEarsPage(title = localizedText("compatibility"), onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
         var query by rememberSaveable { mutableStateOf("") }
         val filteredBrands = remember(query) { filterSupportBrands(query) }
         val focusManager = LocalFocusManager.current
@@ -116,14 +119,14 @@ private fun CompatibilitySearchField(
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text("搜索品牌、型号或能力") },
+        placeholder = { Text(localizedText("search_brands_models_or_capabilities")) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = if (query.isEmpty()) {
             null
         } else {
             {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = "清除搜索")
+                    Icon(Icons.Default.Close, contentDescription = localizedText("clear_search"))
                 }
             }
         },
@@ -150,7 +153,7 @@ private fun CompatibilityBrandCard(brand: SupportBrand) {
     ) {
         Column {
             Text(
-                text = brand.name,
+                text = localizedValue(brand.name),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -183,7 +186,7 @@ private fun CompatibilitySupportRow(entry: SupportEntry) {
             verticalAlignment = Alignment.Top,
         ) {
             Text(
-                text = entry.name,
+                text = localizedValue(entry.name),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
@@ -191,7 +194,7 @@ private fun CompatibilitySupportRow(entry: SupportEntry) {
             CompatibilityEvidenceBadge(entry.evidence)
         }
         Text(
-            text = "电量：${entry.battery.label} · 噪声：${entry.noiseControl}",
+            text = localizedText("battery_noise_control", entry.battery.label, localizedValue(entry.noiseControl)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -224,9 +227,9 @@ private fun CompatibilityEmptyResult() {
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text("未找到匹配项", style = MaterialTheme.typography.titleMedium)
+            Text(localizedText("no_matches_found"), style = MaterialTheme.typography.titleMedium)
             Text(
-                "尝试其他品牌、型号或能力关键词",
+                localizedText("try_another_brand_model_or_capability"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

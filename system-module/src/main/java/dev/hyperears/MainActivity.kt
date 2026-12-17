@@ -1,5 +1,7 @@
 package dev.hyperears
 
+import dev.hyperears.localization.localizedText
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -15,7 +17,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,7 +97,7 @@ class MainActivity : ComponentActivity() {
             )
             Toast.makeText(
                 this@MainActivity,
-                if (result.success) "日志已导出" else "日志导出失败",
+                if (result.success) localizedText("logs_exported") else localizedText("log_export_failed"),
                 Toast.LENGTH_SHORT,
             ).show()
         }
@@ -219,39 +223,42 @@ class MainActivity : ComponentActivity() {
                     fontScale = systemDensity.fontScale,
                 )
             }
-            HyperEarsTheme(preferences = uiPreferences) {
-                CompositionLocalProvider(LocalDensity provides scaledDensity) {
-                    HyperEarsApp(
-                        onRequestSessionHistory = { address, token ->
-                            BroadcastIdentity.send(this,
-                                SessionHistoryContract.request(address, token))
-                        },
-                        uiState = DashboardUiState(
-                            sessions = activeSessions.values
-                                .sortedBy { it.state.deviceName.orEmpty() },
-                            runtime = runtime,
-                        ),
-                        onRefresh = {
-                            requestRuntimeState()
-                            activeSessions.values.forEach(::sendRefreshControl)
-                        },
-                        onSetNoiseMode = ::sendNoiseModeControl,
-                        onDashboardVisibilityChanged = ::onDashboardVisibilityChanged,
-                        settings = currentSettings,
-                        autoCheckUpdates = automaticUpdates,
-                        rootAvailable = hasRoot,
-                        rootActionState = rootAction,
-                        onSettingsChanged = ::updateSettings,
-                        onAutoCheckUpdatesChanged = ::updateAutoCheckUpdates,
-                        onRunRootAction = ::runRootAction,
-                        onExportLogs = ::exportLogs,
-                        updateCheckState = updateCheck,
-                        onCheckUpdates = updateCheckCoordinator::checkManually,
-                        onDismissUpdate = updateCheckCoordinator::dismissAvailableDialog,
-                        onOpenRelease = ::openRelease,
-                        uiPreferences = uiPreferences,
-                        onUiPreferencesChanged = uiPreferencesStore::update,
-                    )
+            // Recreate the UI subtree when the system locale changes.
+            key(LocalConfiguration.current.locales.toLanguageTags()) {
+                HyperEarsTheme(preferences = uiPreferences) {
+                    CompositionLocalProvider(LocalDensity provides scaledDensity) {
+                        HyperEarsApp(
+                            onRequestSessionHistory = { address, token ->
+                                BroadcastIdentity.send(this,
+                                    SessionHistoryContract.request(address, token))
+                            },
+                            uiState = DashboardUiState(
+                                sessions = activeSessions.values
+                                    .sortedBy { it.state.deviceName.orEmpty() },
+                                runtime = runtime,
+                            ),
+                            onRefresh = {
+                                requestRuntimeState()
+                                activeSessions.values.forEach(::sendRefreshControl)
+                            },
+                            onSetNoiseMode = ::sendNoiseModeControl,
+                            onDashboardVisibilityChanged = ::onDashboardVisibilityChanged,
+                            settings = currentSettings,
+                            autoCheckUpdates = automaticUpdates,
+                            rootAvailable = hasRoot,
+                            rootActionState = rootAction,
+                            onSettingsChanged = ::updateSettings,
+                            onAutoCheckUpdatesChanged = ::updateAutoCheckUpdates,
+                            onRunRootAction = ::runRootAction,
+                            onExportLogs = ::exportLogs,
+                            updateCheckState = updateCheck,
+                            onCheckUpdates = updateCheckCoordinator::checkManually,
+                            onDismissUpdate = updateCheckCoordinator::dismissAvailableDialog,
+                            onOpenRelease = ::openRelease,
+                            uiPreferences = uiPreferences,
+                            onUiPreferencesChanged = uiPreferencesStore::update,
+                        )
+                    }
                 }
             }
         }
@@ -448,7 +455,7 @@ class MainActivity : ComponentActivity() {
                 Intent(Intent.ACTION_VIEW, release.pageUrl.toUri()),
             )
         }.onFailure {
-            Toast.makeText(this, "无法打开 Release 页面", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, localizedText("unable_to_open_the_release_page"), Toast.LENGTH_SHORT).show()
         }
         updateCheckCoordinator.dismissAvailableDialog()
     }

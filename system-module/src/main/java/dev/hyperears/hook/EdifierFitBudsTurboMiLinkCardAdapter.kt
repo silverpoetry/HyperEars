@@ -1,5 +1,7 @@
 package dev.hyperears.hook
 
+import dev.hyperears.localization.localizedText
+
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.EdifierControlRequest
 import dev.hyperears.integration.EdifierGameModeFeatureState
@@ -13,7 +15,7 @@ internal object EdifierFitBudsTurboMiLinkCardAdapter : NativeAncToggleMiLinkCard
 )
 
 internal object EdifierGameModeToggleSpec : MiLinkToggleSpec {
-    override val label = "游戏模式"
+    override val label: String get() = localizedText("game_mode")
 
     override fun render(state: EarbudState): MiLinkToggleState = FitBudsTurboGameModePolicy.render(state)
 

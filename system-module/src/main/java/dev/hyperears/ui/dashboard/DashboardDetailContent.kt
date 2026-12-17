@@ -1,5 +1,7 @@
 package dev.hyperears.ui.dashboard
 
+import dev.hyperears.localization.localizedText
+
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -74,14 +76,14 @@ internal fun DashboardDetailContent(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BasicText(
-                "本次连接 · ${records.size} 条记录",
+                localizedText("this_connection_records", records.size),
                 style = style.annotation.copy(color = style.secondary),
                 modifier = Modifier.weight(1f),
             )
             if (detail == DashboardDetail.SESSION_HISTORY) {
                 Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onRefreshHistory)
                     .padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                    BasicText("刷新", style = style.body.copy(color = style.accent))
+                    BasicText(localizedText("refresh"), style = style.body.copy(color = style.accent))
                 }
             }
         }
@@ -89,7 +91,7 @@ internal fun DashboardDetailContent(
             if (records.isEmpty()) {
                 item {
                     BasicText(
-                        if (detail == DashboardDetail.SESSION_HISTORY) "暂未收到耳机事件记录" else "暂未记录到这项交互",
+                        if (detail == DashboardDetail.SESSION_HISTORY) localizedText("no_headset_events_received_yet") else localizedText("no_record_of_this_interaction_yet"),
                         style = style.body.copy(color = style.secondary),
                     )
                 }
@@ -112,7 +114,7 @@ internal fun DashboardDetailContent(
                             record.time?.let {
                                 val date = Date(it)
                                 "${dateFormat.format(date)} ${timeFormat.format(date)}"
-                            } ?: "时间未记录",
+                            } ?: localizedText("time_not_recorded"),
                             style = style.annotation.copy(color = style.secondary),
                         )
                     }
@@ -131,26 +133,26 @@ private data class EventRecord(
 )
 
 private fun SessionEvent.toUiRecord(): EventRecord {
-    val mode = NoiseMode.entries.firstOrNull { it.name == subject }?.displayName() ?: "未知模式"
+    val mode = NoiseMode.entries.firstOrNull { it.name == subject }?.displayName() ?: localizedText("unknown_mode")
     val title = when (kind) {
-        SessionEventKind.ADAPTER_SELECTED -> "选择适配器"
-        SessionEventKind.PROBE_STARTED -> "开始协议探测"
-        SessionEventKind.PROBE_FAILED -> "本轮探测未完成"
-        SessionEventKind.PROTOCOL_CONFIRMED -> "协议确认通过"
-        SessionEventKind.PROTOCOL_REJECTED -> "协议未通过确认"
-        SessionEventKind.ADAPTER_CHANGED -> "更换适配器"
-        SessionEventKind.ADAPTER_FALLBACK -> "回落到标准蓝牙能力"
-        SessionEventKind.CONTROL_RECOVERING -> "尝试恢复耳机控制"
-        SessionEventKind.CONTROL_DORMANT -> "暂停尝试恢复控制"
-        SessionEventKind.CONTROL_YIELDED -> "向 ${subject ?: "厂商 App"} 让出控制"
-        SessionEventKind.CONTROL_RESUMED -> "HyperEars 恢复接管"
-        SessionEventKind.MODE_REQUESTED -> "请求切换为$mode"
-        SessionEventKind.MODE_SENT -> "发送${mode}指令"
-        SessionEventKind.MODE_REJECTED -> "当前无法切换为$mode"
-        SessionEventKind.MODE_FAILED -> "${mode}指令发送失败"
-        SessionEventKind.MODE_READBACK_FAILED -> "切换后的状态查询失败"
-        SessionEventKind.MODE_CANCELLED -> "${mode}切换中断"
-        SessionEventKind.MODE_REPORTED -> "耳机回报：$mode"
+        SessionEventKind.ADAPTER_SELECTED -> localizedText("select_adapter")
+        SessionEventKind.PROBE_STARTED -> localizedText("start_protocol_probe")
+        SessionEventKind.PROBE_FAILED -> localizedText("this_probe_did_not_complete")
+        SessionEventKind.PROTOCOL_CONFIRMED -> localizedText("protocol_confirmed")
+        SessionEventKind.PROTOCOL_REJECTED -> localizedText("protocol_confirmation_failed")
+        SessionEventKind.ADAPTER_CHANGED -> localizedText("change_adapter")
+        SessionEventKind.ADAPTER_FALLBACK -> localizedText("fall_back_to_standard_bluetooth_capabilities")
+        SessionEventKind.CONTROL_RECOVERING -> localizedText("try_restoring_headset_control")
+        SessionEventKind.CONTROL_DORMANT -> localizedText("pause_control_recovery_attempts")
+        SessionEventKind.CONTROL_YIELDED -> localizedText("yield_control_to", subject ?: localizedText("vendor_app"))
+        SessionEventKind.CONTROL_RESUMED -> localizedText("hyperears_resumed_control")
+        SessionEventKind.MODE_REQUESTED -> localizedText("request_switch_to", mode)
+        SessionEventKind.MODE_SENT -> localizedText("send_command", mode)
+        SessionEventKind.MODE_REJECTED -> localizedText("cannot_switch_to_right_now", mode)
+        SessionEventKind.MODE_FAILED -> localizedText("failed_to_send_command", mode)
+        SessionEventKind.MODE_READBACK_FAILED -> localizedText("failed_to_query_status_after_switching")
+        SessionEventKind.MODE_CANCELLED -> localizedText("switch_interrupted", mode)
+        SessionEventKind.MODE_REPORTED -> localizedText("headset_reported", mode)
     }
     val description = when (kind) {
         SessionEventKind.ADAPTER_SELECTED, SessionEventKind.PROBE_STARTED, SessionEventKind.PROBE_FAILED,

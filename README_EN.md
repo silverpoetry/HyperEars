@@ -17,6 +17,14 @@ The project focuses on core system integration. Detailed EQ, gesture assignments
 settings remain in vendor control apps, reached through shared settings navigation and runtime
 yielding. New integrations follow the [project scope and contribution boundaries](docs/project-scope.md).
 
+## Languages
+
+The app uses Korean, English or Chinese text based on the process locale.
+Other locales fall back to English. Headset cards displayed inside system processes follow the
+host process locale. Compatibility search accepts terms in all three languages.
+Translations live in `system-module/src/main/resources/hyperears/i18n/` as UTF-8 properties
+files. Keep the keys and numbered format arguments in sync across the three files.
+
 > [!WARNING]
 > HyperEars requires root, LSPosed and private HyperOS APIs. Be prepared to recover your system
 > before installing it. ROM updates may temporarily break compatibility. This project is not

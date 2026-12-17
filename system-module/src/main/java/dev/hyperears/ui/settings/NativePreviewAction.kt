@@ -1,5 +1,7 @@
 package dev.hyperears.ui.settings
 
+import dev.hyperears.localization.localizedText
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -34,7 +36,7 @@ private class NativePreviewAction(private val context: Context) : Closeable {
     private var pendingId: String? = null
     private val timeout = Runnable {
         pendingId = null
-        show("未收到系统耳机服务响应，请重启蓝牙后重试")
+        show(localizedText("no_response_from_the_system_headset_service_restar"))
     }
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -65,7 +67,7 @@ private class NativePreviewAction(private val context: Context) : Closeable {
             .onFailure {
                 handler.removeCallbacks(timeout)
                 pendingId = null
-                show("无法发送预览请求")
+                show(localizedText("unable_to_send_preview_request"))
             }
     }
 

@@ -1,5 +1,8 @@
 package dev.hyperears.ui.about
 
+import dev.hyperears.localization.localizedText
+import dev.hyperears.localization.localizedValue
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -37,7 +40,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun MiuixCompatibilityScreen(onNavigateBack: () -> Unit) {
     MiuixHyperEarsPage(
-        title = "兼容性",
+        title = localizedText("compatibility"),
         onNavigateBack = onNavigateBack,
     ) { pagePadding, scrollBehavior ->
         var query by rememberSaveable { mutableStateOf("") }
@@ -71,14 +74,14 @@ fun MiuixCompatibilityScreen(onNavigateBack: () -> Unit) {
                             },
                             expanded = searchExpanded,
                             onExpandedChange = { searchExpanded = it },
-                            label = "搜索品牌、型号或能力",
+                            label = localizedText("search_brands_models_or_capabilities"),
                         )
                     },
                     expanded = searchExpanded,
                     onExpandedChange = { searchExpanded = it },
                     outsideEndAction = {
                         Text(
-                            text = "取消",
+                            text = localizedText("cancel"),
                             modifier = Modifier
                                 .padding(end = 12.dp)
                                 .clickable(onClick = closeSearch),
@@ -104,7 +107,7 @@ fun MiuixCompatibilityScreen(onNavigateBack: () -> Unit) {
 private fun MiuixCompatibilityBrandCard(brand: SupportBrand) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = brand.name,
+            text = localizedValue(brand.name),
             modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 2.dp),
             style = MiuixTheme.textStyles.subtitle,
             color = MiuixTheme.colorScheme.onBackgroundVariant,
@@ -123,7 +126,7 @@ private fun MiuixCompatibilityBrandCard(brand: SupportBrand) {
                         verticalAlignment = Alignment.Top,
                     ) {
                         Text(
-                            text = entry.name,
+                            text = localizedValue(entry.name),
                             modifier = Modifier.weight(1f),
                             style = MiuixTheme.textStyles.body1,
                             fontWeight = FontWeight.Medium,
@@ -131,7 +134,7 @@ private fun MiuixCompatibilityBrandCard(brand: SupportBrand) {
                         MiuixCompatibilityEvidenceBadge(entry.evidence)
                     }
                     Text(
-                        text = "电量：${entry.battery.label} · 噪声：${entry.noiseControl}",
+                        text = localizedText("battery_noise_control", entry.battery.label, localizedValue(entry.noiseControl)),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -163,12 +166,12 @@ private fun MiuixCompatibilityEmptyResult() {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = "未找到匹配项",
+                text = localizedText("no_matches_found"),
                 style = MiuixTheme.textStyles.body1,
                 fontWeight = FontWeight.Medium,
             )
             Text(
-                text = "尝试其他品牌、型号或能力关键词",
+                text = localizedText("try_another_brand_model_or_capability"),
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )

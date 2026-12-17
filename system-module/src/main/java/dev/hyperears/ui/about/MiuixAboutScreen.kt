@@ -1,5 +1,7 @@
 package dev.hyperears.ui.about
 
+import dev.hyperears.localization.localizedText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,7 +34,7 @@ fun MiuixAboutScreen(
     onOpenCompatibility: () -> Unit,
     bottomContentPadding: Dp = 0.dp,
 ) {
-    MiuixHyperEarsPage(title = "关于") { pagePadding, scrollBehavior ->
+    MiuixHyperEarsPage(title = localizedText("about")) { pagePadding, scrollBehavior ->
         val uriHandler = LocalUriHandler.current
         LazyColumn(
             state = rememberLazyListState(),
@@ -59,7 +61,7 @@ fun MiuixAboutScreen(
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     Text(
-                        text = "为第三方蓝牙耳机补充 HyperOS 与 MiLink 系统集成。",
+                        text = localizedText("integrates_third_party_bluetooth_headsets_with_hyp"),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -68,8 +70,8 @@ fun MiuixAboutScreen(
             item(key = "project-links") {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     BasicComponent(
-                        title = "兼容性",
-                        summary = "查看支持品牌、型号与能力",
+                        title = localizedText("compatibility"),
+                        summary = localizedText("view_supported_brands_models_and_capabilities"),
                         onClick = onOpenCompatibility,
                     )
                     projectLinks.forEach { link ->
@@ -80,7 +82,7 @@ fun MiuixAboutScreen(
                         )
                     }
                     BasicComponent(
-                        title = "检查更新",
+                        title = localizedText("check_for_updates"),
                         summary = updateCheckState.detailText(),
                         enabled = !updateCheckState.checking,
                         onClick = {
@@ -91,7 +93,7 @@ fun MiuixAboutScreen(
             }
             item(key = "copyright") {
                 Text(
-                    text = "© 2026 HyperEars contributors\n产品名称与商标归各自权利人所有。",
+                    text = localizedText("2026_hyperears_contributors_product_names_and_trad"),
                     modifier = Modifier.padding(horizontal = 12.dp),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,

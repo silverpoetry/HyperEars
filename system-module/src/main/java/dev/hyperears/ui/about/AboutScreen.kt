@@ -1,5 +1,7 @@
 package dev.hyperears.ui.about
 
+import dev.hyperears.localization.localizedText
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,29 +47,38 @@ internal data class SupportBrand(
     val entries: List<SupportEntry>,
 )
 
-internal enum class EvidenceLevel(val label: String) {
-    VERIFIED("实机验证"),
-    PUBLIC_IMPLEMENTATION("公开实现"),
-    REFERENCE_PROTOCOL("参考协议"),
-    FAMILY_PROBE("家族探测"),
-    STANDARD_FALLBACK("标准回退"),
+internal enum class EvidenceLevel(private val labelKey: String) {
+    VERIFIED("device_verified"),
+    PUBLIC_IMPLEMENTATION("public_implementation"),
+    REFERENCE_PROTOCOL("reference_protocol"),
+    FAMILY_PROBE("family_probe"),
+    STANDARD_FALLBACK("standard_fallback"),
+    ;
+
+    val label: String get() = localizedText(labelKey)
 }
 
-internal enum class BatteryCapability(val label: String) {
-    COMPONENT("组件电量"),
-    LEFT_RIGHT("左右耳电量"),
-    DEVICE("整机电量"),
-    AGGREGATE("聚合电量"),
-    DEVICE_OR_COMPONENT("整机或组件"),
-    DEVICE_OR_AGGREGATE("整机或聚合"),
-    SYSTEM("系统电量"),
+internal enum class BatteryCapability(private val labelKey: String) {
+    COMPONENT("component_battery"),
+    LEFT_RIGHT("left_and_right_battery"),
+    DEVICE("device_battery"),
+    AGGREGATE("aggregate_battery"),
+    DEVICE_OR_COMPONENT("device_or_component"),
+    DEVICE_OR_AGGREGATE("device_or_aggregate"),
+    SYSTEM("system_battery"),
+    ;
+
+    val label: String get() = localizedText(labelKey)
 }
 
 internal data class ProjectLink(
-    val title: String,
-    val detail: String,
+    private val titleKey: String,
+    private val detailKey: String,
     val url: String,
-)
+) {
+    val title: String get() = localizedText(titleKey)
+    val detail: String get() = localizedText(detailKey)
+}
 
 internal val supportBrands = listOf(
     SupportBrand(
@@ -530,38 +541,38 @@ internal val supportBrands = listOf(
 
 internal val projectLinks = listOf(
     ProjectLink(
-        title = "源代码",
-        detail = "github.com/silverpoetry/HyperEars",
+        titleKey = "source_code",
+        detailKey = "github_repository",
         url = "https://github.com/silverpoetry/HyperEars",
     ),
     ProjectLink(
-        title = "问题反馈",
-        detail = "提交兼容性问题或功能建议",
+        titleKey = "report_an_issue",
+        detailKey = "submit_a_compatibility_issue_or_feature_suggestion",
         url = "https://github.com/silverpoetry/HyperEars/issues/new/choose",
     ),
     ProjectLink(
-        title = "开源许可",
-        detail = "GNU GPL-3.0-only",
+        titleKey = "open_source_licenses",
+        detailKey = "gnu_gpl_license",
         url = "https://github.com/silverpoetry/HyperEars/blob/main/LICENSE",
     ),
     ProjectLink(
-        title = "第三方声明",
-        detail = "协议来源与第三方许可",
+        titleKey = "third_party_notices",
+        detailKey = "protocol_sources_and_third_party_licenses",
         url = "https://github.com/silverpoetry/HyperEars/blob/main/THIRD_PARTY_NOTICES.md",
     ),
     ProjectLink(
-        title = "隐私说明",
-        detail = "本地数据处理与权限边界",
+        titleKey = "privacy",
+        detailKey = "local_data_handling_and_permission_boundaries",
         url = "https://github.com/silverpoetry/HyperEars/blob/main/PRIVACY.md",
     ),
 )
 
 internal fun UpdateCheckUiState.detailText(): String = when {
-    checking -> "正在检查更新"
-    result is UpdateCheckResult.Available -> "发现新版本 ${result.release.version}"
-    result == UpdateCheckResult.UpToDate -> "当前已是最新版本"
+    checking -> localizedText("checking_for_updates")
+    result is UpdateCheckResult.Available -> localizedText("new_version_found", result.release.version)
+    result == UpdateCheckResult.UpToDate -> localizedText("you_are_up_to_date")
     result is UpdateCheckResult.Failed -> result.message
-    else -> "从 GitHub Releases 获取最新版本"
+    else -> localizedText("get_the_latest_version_from_github_releases")
 }
 
 internal fun UpdateCheckUiState.openOrCheck(
@@ -582,7 +593,7 @@ fun AboutScreen(
     onOpenCompatibility: () -> Unit,
     bottomContentPadding: Dp = 0.dp,
 ) {
-    HyperEarsPage(title = "关于") { pagePadding, scrollBehavior ->
+    HyperEarsPage(title = localizedText("about")) { pagePadding, scrollBehavior ->
         val uriHandler = LocalUriHandler.current
         val listState = rememberLazyListState()
 
@@ -612,7 +623,7 @@ fun AboutScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = "为第三方蓝牙耳机补充 HyperOS 与 MiLink 系统集成。",
+                        text = localizedText("integrates_third_party_bluetooth_headsets_with_hyp"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -634,8 +645,8 @@ fun AboutScreen(
                     ) {
                         Column {
                             ListItem(
-                                headlineContent = { Text("兼容性") },
-                                supportingContent = { Text("查看支持品牌、型号与能力") },
+                                headlineContent = { Text(localizedText("compatibility")) },
+                                supportingContent = { Text(localizedText("view_supported_brands_models_and_capabilities")) },
                                 colors = ListItemDefaults.colors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                 ),
@@ -662,7 +673,7 @@ fun AboutScreen(
                                 )
                             }
                             ListItem(
-                                headlineContent = { Text("检查更新") },
+                                headlineContent = { Text(localizedText("check_for_updates")) },
                                 supportingContent = { Text(updateCheckState.detailText()) },
                                 colors = ListItemDefaults.colors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -679,7 +690,7 @@ fun AboutScreen(
             item(key = "copyright") {
                 CenteredContent { modifier ->
                     Text(
-                        text = "© 2026 HyperEars contributors\n产品名称与商标归各自权利人所有。",
+                        text = localizedText("2026_hyperears_contributors_product_names_and_trad"),
                         modifier = modifier,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

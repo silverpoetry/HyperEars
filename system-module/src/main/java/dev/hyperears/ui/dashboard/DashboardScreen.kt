@@ -1,5 +1,7 @@
 package dev.hyperears.ui.dashboard
 
+import dev.hyperears.localization.localizedText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,7 +62,7 @@ fun DashboardScreen(
             item(key = "runtime") { RuntimeCard(uiState, onRefresh) }
             item(key = "devices") {
                 Text(
-                    text = "设备",
+                    text = localizedText("devices"),
                     modifier = Modifier.padding(horizontal = 4.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -70,7 +72,7 @@ fun DashboardScreen(
                 item(key = "empty") {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = if (uiState.runtimeResponsive) "暂无连接的耳机" else "等待蓝牙进程响应",
+                            text = if (uiState.runtimeResponsive) localizedText("no_headsets_connected") else localizedText("waiting_for_bluetooth_process_response"),
                             modifier = Modifier.padding(24.dp),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -152,7 +154,7 @@ private fun DeviceCard(session: DeviceSessionUiModel, onRequestHistory: () -> Un
             text = {
                 DashboardDetailContent(selected, session, style, onRequestHistory)
             },
-            confirmButton = { TextButton(onClick = { detail = null }) { Text("关闭") } },
+            confirmButton = { TextButton(onClick = { detail = null }) { Text(localizedText("off")) } },
         )
     }
 }
@@ -177,7 +179,7 @@ private fun MaterialModeControl(
                         if (mode != control.selectedMode) onSelect(mode)
                     },
                     trailingIcon = if (mode == control.selectedMode) {
-                        { Icon(Icons.Default.Check, contentDescription = "当前模式") }
+                        { Icon(Icons.Default.Check, contentDescription = localizedText("current_mode")) }
                     } else {
                         null
                     },

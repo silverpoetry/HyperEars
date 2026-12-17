@@ -1,5 +1,7 @@
 package dev.hyperears.ui.navigation
 
+import dev.hyperears.localization.localizedText
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,12 +42,15 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 
 internal enum class TopLevelDestination(
-    val label: String,
+    private val labelKey: String,
     @DrawableRes val iconRes: Int,
 ) {
-    DASHBOARD("主页", R.drawable.ic_dashboard),
-    SETTINGS("设置", R.drawable.ic_settings),
-    ABOUT("关于", R.drawable.ic_info_outline),
+    DASHBOARD("home", R.drawable.ic_dashboard),
+    SETTINGS("settings", R.drawable.ic_settings),
+    ABOUT("about", R.drawable.ic_info_outline),
+    ;
+
+    val label: String get() = localizedText(labelKey)
 }
 
 private const val TOP_LEVEL_PAGE_PRELOAD_COUNT = 1
