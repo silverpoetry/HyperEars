@@ -131,6 +131,7 @@ internal class MoondropZzzAngelsProtocolSession : ProtocolSession {
                 add(
                     ProtocolEvent.FeatureStateChanged(
                         BatteryFeatureState(battery),
+                        observedBattery = EarbudBattery().merge(report),
                     ),
                 )
             }

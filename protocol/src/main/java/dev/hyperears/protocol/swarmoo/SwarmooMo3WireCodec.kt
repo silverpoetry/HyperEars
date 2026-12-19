@@ -25,7 +25,9 @@ object SwarmooMo3WireCodec {
         if (!isReport(bytes, 23)) return null
         val main = bytes[5].unsigned()
         val sub = bytes[6].unsigned()
-        if (main !in 0..2 || sub !in 0..2) return null
+        if (main !in 0..2) return null
+        // A captured single-ear OFF report has no active ANC submode (FF).
+        if (sub !in 0..2 && !(main == 0 && sub == 0xFF)) return null
         return ModeState(main, sub)
     }
 

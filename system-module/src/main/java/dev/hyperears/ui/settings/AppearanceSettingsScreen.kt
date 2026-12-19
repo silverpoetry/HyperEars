@@ -56,7 +56,6 @@ fun AppearanceSettingsScreen(
                 AppearancePreview(
                     preferences = preferences,
                     backgroundColor = MaterialTheme.colorScheme.surface,
-                    surfaceColor = MaterialTheme.colorScheme.surfaceContainer,
                     cardColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     accentColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onSurface,

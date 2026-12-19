@@ -238,10 +238,20 @@ data class EarbudState(
     val lifecycle: DeviceLifecycle = DeviceLifecycle(),
     val features: DeviceFeatureSnapshot = DeviceFeatureSnapshot(),
     val revision: Long = 0,
+    /** Last valid case level for this connection. Display consumers must not treat it as telemetry. */
+    val retainedCasePercent: Int? = null,
 ) {
     /** Read-only standard feature projections used by platform bridges and generic UI. */
     val battery: EarbudBattery
         get() = features.get<BatteryFeatureState>()?.battery ?: EarbudBattery()
+
+    val batteryForDisplay: EarbudBattery
+        get() {
+            val current = battery
+            val retained = retainedCasePercent ?: return current
+            return if (current.case.available) current
+            else current.copy(case = BatteryReading(retained, charging = false))
+        }
 
     val noiseMode: NoiseMode?
         get() = features.get<NoiseModeFeatureState>()?.mode
@@ -286,7 +296,12 @@ sealed interface ProtocolEvent {
         val noiseModes: Set<NoiseMode> = emptySet(),
     ) : ProtocolEvent
 
-    data class FeatureStateChanged(val state: DeviceFeatureState) : ProtocolEvent
+    data class FeatureStateChanged(
+        val state: DeviceFeatureState,
+        // Incremental protocols may publish a merged feature snapshot. Only the readings in
+        // the current response count as observations for connection-scoped battery policy.
+        val observedBattery: EarbudBattery? = (state as? BatteryFeatureState)?.battery,
+    ) : ProtocolEvent
 
     data class UnknownFrame(
         val version: Int,
@@ -602,6 +617,9 @@ data class AdapterIoResult(
     val stateChanged: Boolean = false,
     val unknownFrames: List<ProtocolEvent.UnknownFrame> = emptyList(),
     val effects: List<AdapterEffect> = emptyList(),
+    val batteryObservations: List<EarbudBattery> = emptyList(),
+    /** Protocol reports admitted by the Adapter, including values equal to an optimistic projection. */
+    val acceptedFeatureReports: List<DeviceFeatureState> = emptyList(),
 )
 
 data class AdapterControlResult(

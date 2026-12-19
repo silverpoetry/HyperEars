@@ -1,11 +1,11 @@
 package dev.hyperears.ui.dashboard
 
 import dev.hyperears.bridge.BridgeReceipt
+import dev.hyperears.bridge.BridgeRuntimeReceipt
 import dev.hyperears.bridge.BridgeStage
+import dev.hyperears.diagnostics.SessionEvent
+import dev.hyperears.diagnostics.SessionHistorySnapshot
 import dev.hyperears.integration.EarbudState
-import dev.hyperears.integration.ControlOwnership
-import dev.hyperears.integration.PrivateTransportState
-import dev.hyperears.integration.ProtocolHandshakeState
 import dev.hyperears.integration.SystemProfileState
 import java.util.Locale
 
@@ -13,128 +13,69 @@ data class DeviceSessionSnapshot(
     val state: EarbudState,
     val sessionToken: String,
     val bridgeReceipts: Set<BridgeReceipt> = emptySet(),
-) {
-    val bridgeObserved: Boolean
-        get() = observed(BridgeStage.STATE_ACCEPTED)
-
-    val identityQueried: Boolean
-        get() = observed(BridgeStage.IDENTITY_QUERIED)
-
-    val capabilitiesQueried: Boolean
-        get() = observed(BridgeStage.CAPABILITIES_QUERIED)
-
-    val runtimeNotified: Boolean
-        get() = observed(BridgeStage.RUNTIME_NOTIFIED)
-
-    val phase: DevicePhase
-        get() = when {
-            state.lifecycle.systemProfile == SystemProfileState.DISCONNECTED ->
-                DevicePhase.SYSTEM_DISCONNECTED
-            state.lifecycle.controlOwnership == ControlOwnership.EXTERNAL_APP ->
-                DevicePhase.EXTERNAL_CONTROL_APP
-            state.lifecycle.privateTransport == PrivateTransportState.CONNECTING ->
-                DevicePhase.TRANSPORT_CONNECTING
-            state.lifecycle.privateTransport == PrivateTransportState.RECOVERING ->
-                DevicePhase.TRANSPORT_RECOVERING
-            state.lifecycle.privateTransport == PrivateTransportState.DORMANT ->
-                DevicePhase.TRANSPORT_DORMANT
-            state.lifecycle.protocolHandshake == ProtocolHandshakeState.PENDING ->
-                DevicePhase.PROTOCOL_CONFIRMING
-            state.lifecycle.protocolHandshake == ProtocolHandshakeState.REJECTED ->
-                DevicePhase.PROTOCOL_REJECTED
-            !bridgeObserved -> DevicePhase.WAITING_FOR_MILINK
-            capabilitiesQueried -> DevicePhase.CAPABILITIES_QUERIED
-            identityQueried -> DevicePhase.IDENTITY_QUERIED
-            else -> DevicePhase.STATE_ACCEPTED
-        }
-
-    val miLinkLifecycle: List<DeviceLifecycleStage>
-        get() = listOf(
-            DeviceLifecycleStage(
-                label = "状态接收",
-                value = if (bridgeObserved) "已接收" else "未观测",
-                complete = bridgeObserved,
-                active = state.connected && !bridgeObserved,
-            ),
-            DeviceLifecycleStage(
-                label = "身份查询",
-                value = if (identityQueried) "已调用" else "未观测",
-                complete = identityQueried,
-                active = bridgeObserved && !identityQueried,
-            ),
-            DeviceLifecycleStage(
-                label = "卡片能力",
-                value = if (capabilitiesQueried) "已调用" else "未观测",
-                complete = capabilitiesQueried,
-                active = identityQueried && !capabilitiesQueried,
-            ),
-            DeviceLifecycleStage(
-                label = "状态通知",
-                value = if (runtimeNotified) "已触发" else "未观测",
-                complete = runtimeNotified,
-                active = false,
-            ),
-        )
-
-    private fun observed(stage: BridgeStage): Boolean =
-        bridgeReceipts.any {
-            it.sessionToken == sessionToken &&
-                it.stage == stage &&
-                (stage != BridgeStage.STATE_ACCEPTED || it.revision == state.revision)
-        }
-}
+    val sessionHistory: List<SessionEvent>? = null,
+)
 
 data class DeviceSessionCollection(
     val sessions: Map<String, DeviceSessionSnapshot> = emptyMap(),
     val pendingBridgeReceipts: Map<String, Set<BridgeReceipt>> = emptyMap(),
 )
 
+/** Responses received since the activity started, independent of retained device history. */
+data class DashboardRuntimeState(
+    val bluetoothResponsive: Boolean = false,
+    val miLinkProcesses: Set<String> = emptySet(),
+) {
+    fun observeBluetooth(): DashboardRuntimeState = copy(bluetoothResponsive = true)
+
+    fun observeMiLink(receipt: BridgeReceipt): DashboardRuntimeState =
+        observeMiLinkProcess(receipt.consumerProcess)
+
+    fun observeMiLink(receipt: BridgeRuntimeReceipt): DashboardRuntimeState =
+        observeMiLinkProcess(receipt.consumerProcess)
+
+    private fun observeMiLinkProcess(process: String): DashboardRuntimeState =
+        if (process.isBlank() || process in miLinkProcesses) this
+        else copy(miLinkProcesses = miLinkProcesses + process)
+}
+
 data class DashboardUiState(
     val sessions: List<DeviceSessionSnapshot> = emptyList(),
-    val runtimeResponsive: Boolean = false,
-    val miLinkProcesses: Set<String> = emptySet(),
-    val lastUpdatedAtMillis: Long? = null,
+    val runtime: DashboardRuntimeState = DashboardRuntimeState(),
 ) {
+    val runtimeResponsive: Boolean get() = runtime.bluetoothResponsive
+    val miLinkProcesses: Set<String> get() = runtime.miLinkProcesses
+
     val deviceCards: List<DeviceSessionUiModel> by lazy(LazyThreadSafetyMode.NONE) {
         sessions.map(DeviceSessionUiProjector::project)
     }
 
     val connectedCount: Int
-        get() = sessions.count { it.state.connected }
+        get() = sessions.count { it.state.lifecycle.systemProfile == SystemProfileState.CONNECTED }
 
-    val handshakeCount: Int
-        get() = sessions.count { it.state.handshakeAccepted }
+    val runtimeReady: Boolean
+        get() = runtimeResponsive && miLinkProcesses.isNotEmpty()
 
-    val miLinkObservedCount: Int
-        get() = sessions.count { it.bridgeObserved }
+    val runtimeTitle: String
+        get() = when {
+            runtimeReady -> "模块已加载"
+            runtimeResponsive -> "等待 MiLink 响应"
+            miLinkProcesses.isNotEmpty() -> "等待蓝牙进程响应"
+            else -> "等待作用域响应"
+        }
 
-    val identityQueriedCount: Int
-        get() = sessions.count { it.identityQueried }
+    val runtimeSummary: String
+        get() = when {
+            runtimeReady -> "蓝牙与 MiLink 已响应"
+            runtimeResponsive -> "蓝牙进程已响应"
+            miLinkProcesses.isNotEmpty() -> "MiLink 进程已响应"
+            else -> "尚未收到蓝牙与 MiLink 的回执"
+        }
 
-    val capabilitiesQueriedCount: Int
-        get() = sessions.count { it.capabilitiesQueried }
+    val runtimeCounts: String
+        get() = if (miLinkProcesses.isEmpty()) "$connectedCount 个连接设备 · 尚无 MiLink 回执"
+        else "$connectedCount 个连接设备 · ${miLinkProcesses.size} 个 MiLink 进程"
 }
-
-enum class DevicePhase(val label: String) {
-    SYSTEM_DISCONNECTED("系统音频未连接"),
-    EXTERNAL_CONTROL_APP("专有控制 App 运行中"),
-    TRANSPORT_CONNECTING("私有传输连接中"),
-    TRANSPORT_RECOVERING("私有传输恢复中"),
-    TRANSPORT_DORMANT("私有传输已休眠"),
-    PROTOCOL_CONFIRMING("协议确认中"),
-    PROTOCOL_REJECTED("协议确认失败"),
-    WAITING_FOR_MILINK("等待 MiLink 接收"),
-    STATE_ACCEPTED("MiLink 已接收状态"),
-    IDENTITY_QUERIED("MiLink 已查询身份"),
-    CAPABILITIES_QUERIED("MiLink 已查询能力"),
-}
-
-data class DeviceLifecycleStage(
-    val label: String,
-    val value: String,
-    val complete: Boolean,
-    val active: Boolean,
-)
 
 object DeviceSessionReducer {
     fun reduce(
@@ -151,26 +92,35 @@ object DeviceSessionReducer {
             )
         }
 
-        val receipts = buildSet {
-            addAll(previous.sessions[key]?.bridgeReceipts.orEmpty())
-            addAll(previous.pendingBridgeReceipts[key].orEmpty())
-        }.filterTo(mutableSetOf()) {
+        val receipts = (previous.sessions[key]?.bridgeReceipts.orEmpty() +
+            previous.pendingBridgeReceipts[key].orEmpty()).filter {
             it.sessionToken == sessionToken &&
                 (
                     it.stage != BridgeStage.STATE_ACCEPTED ||
                         it.revision == state.revision
                 )
-        }
+        }.fold(emptySet<BridgeReceipt>(), ::mergeReceipt)
         return previous.copy(
             sessions = previous.sessions + (
                 key to DeviceSessionSnapshot(
                     state = state,
                     sessionToken = sessionToken,
                     bridgeReceipts = receipts,
+                    sessionHistory = previous.sessions[key]?.takeIf { it.sessionToken == sessionToken }?.sessionHistory,
                 )
             ),
             pendingBridgeReceipts = previous.pendingBridgeReceipts - key,
         )
+    }
+
+    fun acceptSessionHistory(previous: DeviceSessionCollection, history: SessionHistorySnapshot): DeviceSessionCollection {
+        val key = normalizeAddress(history.address)
+        val session = previous.sessions[key] ?: return previous
+        if (session.sessionToken != history.sessionToken ||
+            (history.events.lastOrNull()?.sequence ?: 0L) < (session.sessionHistory?.lastOrNull()?.sequence ?: 0L)) {
+            return previous
+        }
+        return previous.copy(sessions = previous.sessions + (key to session.copy(sessionHistory = history.events)))
     }
 
     fun acceptBridgeReceipt(
@@ -182,7 +132,7 @@ object DeviceSessionReducer {
         if (session == null) {
             return previous.copy(
                 pendingBridgeReceipts = previous.pendingBridgeReceipts + (
-                    key to (previous.pendingBridgeReceipts[key].orEmpty() + receipt)
+                    key to mergeReceipt(previous.pendingBridgeReceipts[key].orEmpty(), receipt)
                 ),
             )
         }
@@ -197,17 +147,28 @@ object DeviceSessionReducer {
         ) {
             return previous.copy(
                 pendingBridgeReceipts = previous.pendingBridgeReceipts + (
-                    key to (previous.pendingBridgeReceipts[key].orEmpty() + receipt)
+                    key to mergeReceipt(previous.pendingBridgeReceipts[key].orEmpty(), receipt)
                 ),
             )
         }
         return previous.copy(
             sessions = previous.sessions + (
                 key to session.copy(
-                    bridgeReceipts = session.bridgeReceipts + receipt,
+                    bridgeReceipts = mergeReceipt(session.bridgeReceipts, receipt),
                 )
             ),
         )
+    }
+
+    private fun mergeReceipt(receipts: Set<BridgeReceipt>, incoming: BridgeReceipt): Set<BridgeReceipt> {
+        val matching = receipts.filter {
+            it.sessionToken == incoming.sessionToken && it.consumerProcess == incoming.consumerProcess &&
+                it.stage == incoming.stage &&
+                (incoming.stage != BridgeStage.STATE_ACCEPTED || it.revision == incoming.revision)
+        }
+        val observedAt = (matching.mapNotNull { it.observedAtMillis } +
+            listOfNotNull(incoming.observedAtMillis)).minOrNull()
+        return receipts.minus(matching.toSet()) + incoming.copy(observedAtMillis = observedAt)
     }
 
     private fun normalizeAddress(address: String): String =

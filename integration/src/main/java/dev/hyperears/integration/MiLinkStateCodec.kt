@@ -27,13 +27,14 @@ object MiLinkStateCodec {
                 charging(aggregate),
             )
         }
+        val battery = state.batteryForDisplay
         return listOf(
-            batteryPercent(state.battery.case),
-            batteryPercent(state.battery.left),
-            batteryPercent(state.battery.right),
-            charging(state.battery.case),
-            charging(state.battery.left),
-            charging(state.battery.right),
+            batteryPercent(battery.case),
+            batteryPercent(battery.left),
+            batteryPercent(battery.right),
+            charging(battery.case),
+            charging(battery.left),
+            charging(battery.right),
         )
     }
 

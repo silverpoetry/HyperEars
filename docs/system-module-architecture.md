@@ -83,6 +83,7 @@ EarbudAdapter
        ├─ ROSESELSA
        ├─ NiceHCK
        ├─ MOONDROP
+       ├─ Sennheiser
        └─ Sony
 ```
 
@@ -313,6 +314,11 @@ MiLink 子进程在收到系统认领前可以消费相同的活动候选快照�
 `StandardEarbudAdapter`，标准回退也关闭时则保持休眠，不激活其他替代项。会话层只执行统一
 决策，不包含厂商品牌判断。ROSESELSA 产品线候选使用该机制在首次私有协议始终未确认时退回
 品牌标准能力。
+
+电量展示和提醒从当前会话收到的有效读数更新。增量协议在回报合并后的
+`BatteryFeatureState` 时，同时说明本帧实际读取的部件。Bluetooth 会话管理器按会话保留最后
+一次盒电量与低电量提醒状态，断开、暂停或系统接管后清除。保留的盒电量只供展示，
+通过独立快照字段投影，无法触发提醒。提醒由 HyperEars 通知渠道发布，点击沿用设置跳转。
 
 Bose 是型号细化示例：BMAP 产品 ID 产生 `ProductIdentified(productId)`，Bose Adapter
 把产品 ID 映射为具体 Adapter，并将已有 ProtocolSession 和运行状态转移过去。未知产品
