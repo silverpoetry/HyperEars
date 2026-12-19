@@ -5,6 +5,9 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.os.SystemClock
+import dev.hyperears.diagnostics.SessionEvent
+import dev.hyperears.diagnostics.SessionEventKind
+import dev.hyperears.integration.NoiseModeFeatureState
 import dev.hyperears.hook.ModuleLog
 import dev.hyperears.hook.maskBluetoothAddress
 import dev.hyperears.integration.ControlRequest
@@ -22,6 +25,7 @@ import dev.hyperears.integration.AdapterSnapshot
 import dev.hyperears.integration.DeviceLifecycle
 import dev.hyperears.integration.DeviceFeatureSnapshot
 import dev.hyperears.integration.EarbudAdapter
+import dev.hyperears.integration.EarbudBattery
 import dev.hyperears.integration.HandshakeResult
 import dev.hyperears.integration.InitialProtocolFailureResolution
 import dev.hyperears.integration.PrivateTransportState
@@ -69,7 +73,11 @@ internal class EarbudDeviceSession(
     initialExternalControlEnabled: Boolean = true,
 ) : Closeable {
     fun interface Listener {
-        fun onSnapshotChanged(session: EarbudDeviceSession, snapshot: Snapshot)
+        fun onSnapshotChanged(
+            session: EarbudDeviceSession,
+            snapshot: Snapshot,
+            batteryObservations: List<EarbudBattery>,
+        )
     }
 
     data class Snapshot(
@@ -88,6 +96,7 @@ internal class EarbudDeviceSession(
     private val controlPacingLock = Any()
     private val refreshRequestGate = RefreshRequestGate(REFRESH_COALESCE_MS)
     private val stateRequests = StateRequestDispatcher(scope)
+    private val eventHistory = SessionEventHistory()
     private var lastControlAt = Long.MIN_VALUE
 
     @Volatile
@@ -168,6 +177,8 @@ internal class EarbudDeviceSession(
     }
 
     fun start() {
+        eventHistory.record(SessionEventKind.ADAPTER_SELECTED, adapter.displayName)
+        externalControlApp?.let { eventHistory.record(SessionEventKind.CONTROL_YIELDED, it.displayName) }
         publishCachedSystemBattery()
         if (externalControlApp != null) {
             publishSnapshot()
@@ -177,6 +188,8 @@ internal class EarbudDeviceSession(
             publishSnapshot()
         }
     }
+
+    fun history(): List<SessionEvent> = eventHistory.snapshot()
 
     fun onSystemBatteryChanged(percent: Int?) {
         if (closed.get()) return
@@ -188,7 +201,12 @@ internal class EarbudDeviceSession(
             return
         }
         if (adapter.effectiveBatterySource() != BatterySource.SYSTEM_AGGREGATE) return
-        if (adapter.onSystemBatteryChanged(percent)) publishSnapshot()
+        val changed = adapter.onSystemBatteryChanged(percent)
+        if (normalized != null) {
+            publishSnapshot(listOf(EarbudBattery.fromSystemAggregate(normalized)))
+        } else if (changed) {
+            publishSnapshot()
+        }
     }
 
     /** Applies one process-wide control-app presence snapshot to this device session. */
@@ -278,6 +296,12 @@ internal class EarbudDeviceSession(
 
     fun execute(request: ControlRequest): Boolean {
         if (closed.get()) return false
+        val mode = (request as? StandardControlRequest.SetNoiseMode)?.mode
+        mode?.let { eventHistory.record(SessionEventKind.MODE_REQUESTED, it.name) }
+        fun reject(): Boolean {
+            mode?.let { eventHistory.record(SessionEventKind.MODE_REJECTED, it.name) }
+            return false
+        }
         if (request === StandardControlRequest.Refresh && !refreshRequestGate.tryAcquire()) {
             ModuleLog.debug(
                 COMPONENT,
@@ -287,23 +311,27 @@ internal class EarbudDeviceSession(
         }
         if (externalControlApp != null) {
             if (request === StandardControlRequest.Refresh) publishSnapshot()
-            return request === StandardControlRequest.Refresh
+            return request === StandardControlRequest.Refresh || reject()
         }
         if (!adapter.privateProtocolRequired) {
-            return request === StandardControlRequest.Refresh
+            return request === StandardControlRequest.Refresh || reject()
         }
         if (!adapter.supportsControl(request)) {
-            return false
+            return reject()
         }
         val policy = adapter.controlPolicy(request)
-        val activeChannel = channel ?: return false
-        if (!isControlPacingReady(policy.cooldownMs)) return false
+        val activeChannel = channel ?: return reject()
+        if (!isControlPacingReady(policy.cooldownMs)) return reject()
         val queuedAt = SystemClock.elapsedRealtime()
         scope.launch {
+            var written = false
             runCatching {
                 transactionMutex.withLock {
                     val result = adapter.executeControl(request)
-                    if (!result.accepted) return@withLock
+                    if (!result.accepted) {
+                        reject()
+                        return@withLock
+                    }
                     val writeStartedAt = SystemClock.elapsedRealtime()
                     sendCommands(
                         activeChannel = activeChannel,
@@ -311,6 +339,8 @@ internal class EarbudDeviceSession(
                         gapMs = policy.commandGapMs,
                         description = request.description(),
                     )
+                    written = true
+                    mode?.let { eventHistory.record(SessionEventKind.MODE_SENT, it.name) }
                     ModuleLog.debug(COMPONENT) {
                         "${request.description()} dispatched frames=${result.commands.size} " +
                             "queueMs=${writeStartedAt - queuedAt} " +
@@ -335,6 +365,13 @@ internal class EarbudDeviceSession(
                     }
                 }
             }.onFailure {
+                if (mode != null && !closed.get()) {
+                    eventHistory.record(when {
+                        it is CancellationException -> SessionEventKind.MODE_CANCELLED
+                        written -> SessionEventKind.MODE_READBACK_FAILED
+                        else -> SessionEventKind.MODE_FAILED
+                    }, mode.name)
+                }
                 if (it !is CancellationException) {
                     ModuleLog.warn(
                         COMPONENT,
@@ -498,13 +535,15 @@ internal class EarbudDeviceSession(
             }
             adapter.resetProtocolSession()
             synchronized(transportLock) { channel = candidate }
+            var probeStarted = false
             try {
                 withTimeout(CONNECT_TIMEOUT_MS) { candidate.connect() }
                 updateLifecycle(
                     privateTransport = PrivateTransportState.CONNECTED,
                     protocolHandshake = adapter.initialHandshakeState(),
                 )
-                val initial = adapter.beginHandshake()
+                probeStarted = true
+                val initial = beginHandshake()
                 sendCommands(
                     activeChannel = candidate,
                     commands = initial.commands,
@@ -515,7 +554,10 @@ internal class EarbudDeviceSession(
                     HandshakeResult.Ready, null -> return ConnectedTransport(candidate)
                     HandshakeResult.AwaitingEvidence -> awaitAcceptedHandshake(candidate)
                     is HandshakeResult.Replace -> applyReplacement(handshake, candidate)
-                    HandshakeResult.Rejected -> throw IOException("adapter handshake rejected")
+                    HandshakeResult.Rejected -> {
+                        eventHistory.record(SessionEventKind.PROTOCOL_REJECTED, adapter.displayName)
+                        throw IOException("adapter handshake rejected")
+                    }
                 }
                 return ConnectedTransport(candidate)
             } catch (error: Throwable) {
@@ -530,6 +572,9 @@ internal class EarbudDeviceSession(
                     throw error
                 }
                 lastError = error
+                if (probeStarted && externalControlApp == null) {
+                    eventHistory.record(SessionEventKind.PROBE_FAILED, adapter.displayName)
+                }
                 ModuleLog.debug(
                     COMPONENT,
                     "transport ${transport.id} failed: " +
@@ -613,7 +658,7 @@ internal class EarbudDeviceSession(
                         publishRequired = setLifecycle(
                             protocolHandshake = adapter.initialHandshakeState(),
                         ) || publishRequired
-                        val restart = adapter.beginHandshake()
+                        val restart = beginHandshake()
                         sendCommands(
                             activeChannel,
                             restart.commands,
@@ -653,7 +698,15 @@ internal class EarbudDeviceSession(
                 effects = result.effects,
             )
         }
-        if (publishRequired) publishSnapshot()
+        val observations = result.batteryObservations.takeIf {
+            channel === activeChannel && lifecycle.protocolReady && externalControlApp == null
+        }.orEmpty()
+        if (channel === activeChannel && lifecycle.protocolReady && externalControlApp == null) {
+            result.acceptedFeatureReports.forEach { report ->
+                if (report is NoiseModeFeatureState) eventHistory.observeMode(report.mode)
+            }
+        }
+        if (publishRequired || observations.isNotEmpty()) publishSnapshot(observations)
         result
     }
 
@@ -663,6 +716,7 @@ internal class EarbudDeviceSession(
     ) {
         if (channel !== activeChannel) throw CancellationException("stale adapter replacement")
         stateRequests.cancelAll("adapter replaced")
+        eventHistory.record(SessionEventKind.ADAPTER_CHANGED, replacement.adapter.displayName, adapter.displayName)
         adapter = replacement.adapter
         ControlAppCatalog.activeOwner(adapter.controlApps, activeControlAppPackages)
             ?.takeIf { externalControlEnabled }
@@ -678,6 +732,11 @@ internal class EarbudDeviceSession(
         }
     }
 
+    private fun beginHandshake(): AdapterIoResult {
+        eventHistory.record(SessionEventKind.PROBE_STARTED, adapter.displayName)
+        return adapter.beginHandshake()
+    }
+
     /** Executes an Adapter-owned fallback without embedding vendor knowledge in the session. */
     private fun applyInitialProtocolFallback(): Boolean {
         if (privateProtocolEverConfirmed) return false
@@ -691,6 +750,7 @@ internal class EarbudDeviceSession(
         }
         fallback.adoptRuntimeState(previous.runtimeState())
         adapter = fallback
+        eventHistory.record(SessionEventKind.ADAPTER_FALLBACK, fallback.displayName, previous.displayName)
         publishCachedSystemBattery()
         updateLifecycle(
             privateTransport = PrivateTransportState.NOT_REQUIRED,
@@ -737,12 +797,34 @@ internal class EarbudDeviceSession(
             externalControlApp = externalControlApp,
         )
         if (next == lifecycle) return false
+        val previous = lifecycle
         lifecycle = next
+        if (next.controlOwnership != previous.controlOwnership || next.externalControlApp != previous.externalControlApp) {
+            eventHistory.record(
+                if (next.controlOwnership == ControlOwnership.EXTERNAL_APP) SessionEventKind.CONTROL_YIELDED
+                else SessionEventKind.CONTROL_RESUMED,
+                (next.externalControlApp ?: previous.externalControlApp)?.displayName,
+            )
+        }
+        if (next.protocolHandshake != previous.protocolHandshake) {
+            when (next.protocolHandshake) {
+                ProtocolHandshakeState.CONFIRMED -> eventHistory.record(SessionEventKind.PROTOCOL_CONFIRMED, adapter.displayName)
+                ProtocolHandshakeState.REJECTED -> eventHistory.record(SessionEventKind.PROTOCOL_REJECTED, adapter.displayName)
+                else -> Unit
+            }
+        }
+        if (next.privateTransport != previous.privateTransport) {
+            when (next.privateTransport) {
+                PrivateTransportState.RECOVERING -> eventHistory.record(SessionEventKind.CONTROL_RECOVERING)
+                PrivateTransportState.DORMANT -> eventHistory.record(SessionEventKind.CONTROL_DORMANT)
+                else -> Unit
+            }
+        }
         return true
     }
 
-    private fun publishSnapshot() {
-        listener.onSnapshotChanged(this, snapshot())
+    private fun publishSnapshot(batteryObservations: List<EarbudBattery> = emptyList()) {
+        listener.onSnapshotChanged(this, snapshot(), batteryObservations)
     }
 
     private suspend fun sendCommands(

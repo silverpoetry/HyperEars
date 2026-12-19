@@ -11,17 +11,18 @@ class EdifierW820NBAdapterTest {
 
     @Test
     fun `retail name selects the V1 model adapter`() {
-        val adapter = requireNotNull(
-            EarbudAdapterRegistry.resolve(identity("EDIFIER W820NB")),
-        )
-
-        assertEquals(EdifierW820NBAdapter.ID, adapter.id)
-        assertEquals(AdapterResolution.EXACT_MATCH, adapter.snapshot().resolution)
+        for (name in listOf("EDIFIER W820NB", "EDIFIER W820NB 双金标版", "W820NB 双金标版", "漫步者 W820NB 双金标版")) {
+            val adapter = requireNotNull(EarbudAdapterRegistry.resolve(identity(name)))
+            assertEquals(name, EdifierW820NBAdapter.ID, adapter.id)
+            assertEquals(AdapterResolution.EXACT_MATCH, adapter.snapshot().resolution)
+            val endpoint = adapter.transports.single() as RfcommEndpointSpec.ServiceUuid
+            assertEquals(EdifierEarbudAdapter.EDF_SPP_UUID, endpoint.uuid)
+        }
     }
 
     @Test
     fun `later revisions stay on the BES v2 family adapter`() {
-        listOf("EDIFIER W820NB Plus", "EDIFIER W820NB Pro", "EDIFIER W820NB X").forEach { name ->
+        listOf("EDIFIER W820NB Plus", "EDIFIER W820NB Pro", "EDIFIER W820NB X", "EDIFIER W820NB Plus 双金标版").forEach { name ->
             val adapter = requireNotNull(EarbudAdapterRegistry.resolve(identity(name)))
             assertEquals(name, EdifierHeadphonesAdapter.ID, adapter.id)
         }

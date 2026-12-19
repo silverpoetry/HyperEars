@@ -105,14 +105,24 @@ class EdifierW820NBAdapter : EdifierHeadphonesAdapter() {
     override val id: String = ID
     override val displayName: String = "Edifier W820NB"
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
+    // The W820NB SDP capture exposes the vendor service on a negotiated channel, not channel 1.
+    override val transports = listOf(
+        RfcommEndpointSpec.ServiceUuid(EdifierEarbudAdapter.EDF_SPP_UUID, "edifier-spp-uuid"),
+    )
+
     override fun createProtocolSession(): ProtocolSession = EdifierV1ProtocolSession()
 
     override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) && normalizeDeviceName(identity.deviceName.orEmpty()) == W820NB_NAME
+        super.matches(identity) && normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
 
     companion object {
         const val ID = "edifier-w820nb"
-        private const val W820NB_NAME = "edifierw820nb"
+        private val MODEL_NAMES = setOf(
+            "edifierw820nb",
+            "edifierw820nb双金标版",
+            "w820nb双金标版",
+            "漫步者w820nb双金标版",
+        )
     }
 }
 

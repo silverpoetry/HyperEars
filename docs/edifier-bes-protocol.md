@@ -13,7 +13,7 @@
 > - **FitBuds Turbo** — Contributor device verification in
 >   [PR #62](https://github.com/silverpoetry/HyperEars/pull/62): plaintext payloads, `0xF2` left/right
 >   battery, `0x1B` four-mode control and `0x08/0x09` game mode. Case readings remain unverified.
-> - **Other Edifier models (W820NB, W830NB, STAX, etc.)** — Based on BES/Edifier family protocol
+> - **Other Edifier models (W830NB, STAX, etc.)** — Based on BES/Edifier family protocol
 >   speculation, **not yet verified on real hardware**. The same SPP UUID, channel 1, XOR 0xA5
 >   encryption, and D0/CC/D8 commands are shared across the family, but individual firmware versions
 >   may differ in channel, encryption, command set, and response structure. Contributions and Issue
@@ -223,7 +223,8 @@ display uses a dash for missing readings and includes readable case telemetry.
 
 ## W820NB V1 dialect (bleVersion = 1, confirmed by RFCOMM capture)
 
-The W820NB headphone line is not a BES v2 device. It answers the older V1 framing:
+The W820NB units in [#140](https://github.com/silverpoetry/HyperEars/issues/140) and
+[#156](https://github.com/silverpoetry/HyperEars/issues/156) sent the following V1 framing:
 
 ```text
 Send:    [0xAA][LEN][CMD_INDEX][PAYLOAD...][CHECKSUM_H][CHECKSUM_L]
@@ -254,5 +255,9 @@ vectors that still need hardware verification. The private battery requires a va
 response. The three-state controls require a valid `0xCC` response with `1 = 标准` (OFF),
 `2 = 降噪` (ANC), or `3 = 通透` (TRANSPARENCY). Confirmation and state readback use queries.
 
-The V1 candidate requires the complete normalized `EDIFIER W820NB` name. Other revisions
-continue through existing Edifier matching.
+Match the complete normalized name `EDIFIER W820NB` or `W820NB 双金标版` with an optional
+EDIFIER or 漫步者 prefix on the latter, based on the retail names in #140 and
+[#50](https://github.com/silverpoetry/HyperEars/pull/50). Plus, Pro and X keep their existing path.
+Use the advertised Edifier service UUID only. SDP in #140 placed this service on channel 14,
+so neither that number nor the family's channel 1 fallback is pinned for the V1 model.
+The headset restart described in #156 still needs a controlled comparison with the standard adapter.

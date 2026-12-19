@@ -71,7 +71,6 @@ internal class EdifierV1ProtocolSession : ProtocolSession {
             // telemetry this adapter projects and must not count as unknown traffic.
             if (frame.commandIndex == EdifierV1WireCodec.CMD_A2DP_STATE) return@forEach
 
-
             add(
                 ProtocolEvent.UnknownFrame(
                     version = 1,

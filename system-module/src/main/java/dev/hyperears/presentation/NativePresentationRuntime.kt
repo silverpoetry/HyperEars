@@ -447,6 +447,7 @@ internal class NativePresentationRuntime(
     private fun presentResolved(record: Record, mode: HeadsetConnectionPresentation, manual: Boolean): NativePresentationResult {
         if (settings.modulePaused || mode == HeadsetConnectionPresentation.OFF) return NativePresentationResult.PAUSED
         val p = NativeHeadsetProjection.from(record.state) ?: return NativePresentationResult.NO_DEVICE
+        if (p.hasBattery && !p.hasLiveBattery && !manual) return NativePresentationResult.NO_DEVICE
         val power = context.getSystemService(PowerManager::class.java)
         val keyguard = context.getSystemService(KeyguardManager::class.java)
         val user = context.getSystemService(UserManager::class.java)

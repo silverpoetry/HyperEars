@@ -175,12 +175,19 @@ private class OppoProtocolSession(
                 OppoWireCodec.parseBatteryState(frame)?.let { state ->
                     publishHandshakeIfNeeded()
                     add(ProtocolEvent.CapabilitiesIdentified(battery = true))
+                    val left = state.left?.toDomainReading()
+                    val right = state.right?.toDomainReading()
+                    val case = state.case?.toDomainReading()
                     battery = battery.copy(
-                        left = state.left?.toDomainReading() ?: battery.left,
-                        right = state.right?.toDomainReading() ?: battery.right,
-                        case = state.case?.toDomainReading() ?: battery.case,
+                        left = left ?: battery.left,
+                        right = right ?: battery.right,
+                        case = case ?: battery.case,
                     )
-                    add(ProtocolEvent.FeatureStateChanged(BatteryFeatureState(battery)))
+                    val unknown = BatteryReading(null, charging = false)
+                    add(ProtocolEvent.FeatureStateChanged(
+                        BatteryFeatureState(battery),
+                        observedBattery = EarbudBattery(left ?: unknown, right ?: unknown, case ?: unknown),
+                    ))
                     return@buildList
                 }
                 OppoWireCodec.parseAncState(frame)

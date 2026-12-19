@@ -82,8 +82,10 @@ object ModuleContract {
     private const val EXTRA_EXTERNAL_CONTROL_APP_PACKAGE = "external_control_app_package"
     private const val EXTRA_EXTERNAL_CONTROL_APP_NAME = "external_control_app_name"
     private const val EXTRA_REVISION = "revision"
+    private const val EXTRA_RETAINED_CASE_PERCENT = "retained_case_percent"
     private const val EXTRA_CONSUMER_PROCESS = "consumer_process"
     private const val EXTRA_BRIDGE_STAGE = "bridge_stage"
+    private const val EXTRA_BRIDGE_OBSERVED_AT = "bridge_observed_at"
     private const val EXTRA_CONTROL_APP_PACKAGE = "control_app_package"
     private const val EXTRA_CONTROL_APP_PROCESS = "control_app_process"
     private const val EXTRA_CONTROL_APP_TOKEN = "control_app_token"
@@ -129,6 +131,7 @@ object ModuleContract {
         consumerProcess: String,
         targetPackage: String,
         stage: BridgeStage = BridgeStage.STATE_ACCEPTED,
+        observedAtMillis: Long? = null,
     ): Intent = Intent(ACTION_BRIDGE_STATE_OBSERVED)
         .setPackage(targetPackage)
         .putExtra(EXTRA_ADDRESS, state.address)
@@ -136,6 +139,7 @@ object ModuleContract {
         .putExtra(EXTRA_REVISION, state.revision)
         .putExtra(EXTRA_CONSUMER_PROCESS, consumerProcess)
         .putExtra(EXTRA_BRIDGE_STAGE, stage.name)
+        .apply { observedAtMillis?.let { putExtra(EXTRA_BRIDGE_OBSERVED_AT, it) } }
 
     fun bridgeRuntimeObserved(
         consumerProcess: String,
@@ -168,6 +172,7 @@ object ModuleContract {
             revision = getLongExtra(EXTRA_REVISION, -1),
             consumerProcess = consumerProcess,
             stage = stage,
+            observedAtMillis = getLongExtra(EXTRA_BRIDGE_OBSERVED_AT, 0).takeIf { it > 0 },
         )
     }
 
@@ -312,6 +317,7 @@ object ModuleContract {
             state.lifecycle.externalControlApp?.displayName,
         )
         putExtra(EXTRA_REVISION, state.revision)
+        putExtra(EXTRA_RETAINED_CASE_PERCENT, state.retainedCasePercent ?: -1)
         putExtra(EXTRA_FEATURE_STATE_ENVELOPE, FeatureStateTransport.encode(state.features))
     }
 
@@ -327,6 +333,7 @@ object ModuleContract {
             lifecycle = readLifecycle(),
             features = features,
             revision = getLongExtra(EXTRA_REVISION, 0),
+            retainedCasePercent = getIntExtra(EXTRA_RETAINED_CASE_PERCENT, -1).takeIf { it in 0..100 },
         )
     }
 
@@ -455,6 +462,7 @@ data class BridgeReceipt(
     val revision: Long,
     val consumerProcess: String,
     val stage: BridgeStage,
+    val observedAtMillis: Long? = null,
 )
 
 enum class BridgeStage {
