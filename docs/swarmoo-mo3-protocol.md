@@ -86,5 +86,6 @@ RFCOMM/L2CAP 保持流式读取，GATT 保留通知数据报。连接截止和�
 [最终包反馈与日志](https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-6721483679)。
 
 该日志没有单独覆盖轻链智能导航与退避恢复。后续单耳日志记录到主模式 0、子档 `FF`，
-通过合法的 23 字节状态帧回报关闭。维护版接受这个关闭状态，单耳切换与回读待实机复核。
-[单耳场景讨论与日志](https://github.com/silverpoetry/HyperEars/issues/97)。
+通过合法的 23 字节状态帧回报关闭。维护版仅对关闭模式接受该子档，其他帧仍按原规则校验。
+[反馈者实机复核](https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-7641694782)
+确认仅右耳、仅左耳及恢复双耳时均能正常显示卡片、读取电量并控制模式。

@@ -4,7 +4,22 @@
 
 ## [Unreleased]
 
-- 华为 FreeClip 一代支持自动识别、左右耳与充电盒电量，移除固件回显引起的无效降噪选项。
+## [4.1.0] - 2026-12-19
+
+### 新增适配
+
+- **戴灵 T3** 可查看左右耳电量，支持降噪、关闭和通透三种模式。可在融合设备中心切换游戏模式，重新打开卡片后开关仍与耳机状态一致。更多设置可打开戴灵耳机 App。固件 1.6.0 已通过实机复核，暂不显示未确认的盒电量和充电状态。
+- **华为 FreeClip 一代** 支持自动识别，主页和融合设备中心可查看左右耳与充电盒电量。卡片保留音量和更多设置，移除误显示的降噪选项。
+
+### 修复
+
+- **贝壳王子 MO3 PRO** 修复单耳连接时无法切换模式的问题。仅用左耳、仅用右耳及双耳使用时，均已实测卡片显示、电量读取与模式切换。
+
+### 升级提示
+
+覆盖安装后，请在 HyperEars 设置中重启蓝牙和 MiLink，或重启设备。戴灵 T3 用户如需在厂商 App 运行时自动让出控制，请在 LSPosed 中勾选戴灵耳机 `com.dailing.audio` 作用域。
+
+感谢 [Jgckm](https://github.com/silverpoetry/HyperEars/pull/129)、[Haven-Lv](https://github.com/silverpoetry/HyperEars/pull/136) 和 [ZaneZhang111](https://github.com/silverpoetry/HyperEars/issues/97) 提交适配、提供日志并完成实机复核。
 
 ## [4.0.0] - 2026-12-08
 
