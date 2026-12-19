@@ -151,10 +151,21 @@ internal val supportBrands = listOf(
         ),
     ),
     SupportBrand(
+        name = "戴灵 / DAILING",
+        entries = listOf(
+            SupportEntry(
+                name = "T3",
+                evidence = EvidenceLevel.VERIFIED,
+                battery = BatteryCapability.LEFT_RIGHT,
+                noiseControl = "降噪 / 关闭 / 通透；游戏模式",
+            ),
+        ),
+    ),
+    SupportBrand(
         name = "SWARMOO / 贝壳王子",
         entries = listOf(
             SupportEntry(
-                name = "MO3 PRO（双耳使用）",
+                name = "MO3 PRO",
                 evidence = EvidenceLevel.VERIFIED,
                 battery = BatteryCapability.COMPONENT,
                 noiseControl = "降噪 / 关闭 / 通透 / 抗风噪",
@@ -414,6 +425,12 @@ internal val supportBrands = listOf(
                 evidence = EvidenceLevel.PUBLIC_IMPLEMENTATION,
                 battery = BatteryCapability.COMPONENT,
                 noiseControl = "降噪 / 关闭",
+            ),
+            SupportEntry(
+                name = "HUAWEI FreeClip",
+                evidence = EvidenceLevel.VERIFIED,
+                battery = BatteryCapability.COMPONENT,
+                noiseControl = "无",
             ),
             SupportEntry(
                 name = "HUAWEI FreeClip 2",
