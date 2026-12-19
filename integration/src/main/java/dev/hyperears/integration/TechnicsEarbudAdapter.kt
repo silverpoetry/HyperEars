@@ -91,7 +91,12 @@ private class TechnicsRaceProtocolSession : ProtocolSession {
                 battery = battery.withReading(reading)
                 return@flatMap buildList<ProtocolEvent> {
                     add(ProtocolEvent.CapabilitiesIdentified(battery = true))
-                    add(ProtocolEvent.FeatureStateChanged(BatteryFeatureState(battery)))
+                    add(
+                        ProtocolEvent.FeatureStateChanged(
+                            BatteryFeatureState(battery),
+                            observedBattery = EarbudBattery().withReading(reading),
+                        ),
+                    )
                     publishHandshakeIfNeeded()
                 }
             }

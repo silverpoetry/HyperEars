@@ -84,6 +84,7 @@ internal object MiLinkCardAdapterRegistry {
         FloS2SoundEffectMiLinkCardAdapter,
         SwarmooMo3MiLinkCardAdapter,
         SonyAmbientOnlyMiLinkCardAdapter,
+        SennheiserMomentum4MiLinkCardAdapter,
     )
     private val byId = adapters.associateBy(MiLinkCardAdapter::presentationId)
 

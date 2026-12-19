@@ -16,14 +16,18 @@ val releaseSigningConfigured = listOf(
 
 android {
     namespace = "dev.hyperears"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "dev.hyperears"
         minSdk = 35
         targetSdk = 36
-        versionCode = 30300
-        versionName = "3.3.0"
+        versionCode = 40000
+        versionName = "4.0.0"
     }
 
     signingConfigs {
@@ -95,6 +99,8 @@ dependencies {
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.glass)
+    implementation(libs.miuix.material)
     implementation(libs.kotlinx.coroutines.android)
     compileOnly(libs.libxposed.api)
     implementation(libs.libxposed.service)

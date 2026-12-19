@@ -137,6 +137,7 @@ internal class MoondropPillProtocolSession : ProtocolSession {
                 add(
                     ProtocolEvent.FeatureStateChanged(
                         BatteryFeatureState(battery),
+                        observedBattery = EarbudBattery().merge(report),
                     ),
                 )
             }

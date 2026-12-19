@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Binder
 import android.os.SystemClock
 import dev.hyperears.bridge.StateBroadcaster
+import dev.hyperears.diagnostics.SessionHistorySnapshot
 import dev.hyperears.hook.ModuleLog
 import dev.hyperears.hook.maskBluetoothAddress
 import dev.hyperears.integration.ControlRequest
@@ -13,15 +14,20 @@ import dev.hyperears.integration.StandardControlRequest
 import dev.hyperears.integration.DeviceLifecycle
 import dev.hyperears.integration.EarbudAdapter
 import dev.hyperears.integration.EarbudAdapterRegistry
+import dev.hyperears.integration.EarbudBattery
 import dev.hyperears.integration.EarbudIdentity
 import dev.hyperears.integration.EarbudState
+import dev.hyperears.integration.HeadsetFormFactor
 import dev.hyperears.integration.PrivateTransportState
 import dev.hyperears.integration.ProtocolHandshakeState
 import dev.hyperears.integration.SystemProfileState
 import dev.hyperears.integration.TransportReadiness
 import dev.hyperears.presentation.HeadsetConnection
+import dev.hyperears.presentation.BatteryReminderPolicy
+import dev.hyperears.presentation.BatteryReminderReceiver
 import dev.hyperears.presentation.NativeAdmission
 import dev.hyperears.presentation.NativePresentationMetadata
+import dev.hyperears.settings.BatteryPresentationSettings
 import java.io.Closeable
 import java.util.Locale
 import java.util.UUID
@@ -48,6 +54,7 @@ internal class EarbudConnectionManager(
         val token: String,
         val candidateAdapterId: String,
         var state: EarbudState,
+        val batteryPolicy: BatteryReminderPolicy = BatteryReminderPolicy(),
     )
 
     /** Physical connection facts retained while an integration adapter is disabled. */
@@ -131,12 +138,19 @@ internal class EarbudConnectionManager(
     private var modulePaused = false
     private var disabledAdapterIds: Set<String> = emptySet()
     private var forcedAdapterIds: Map<String, String> = emptyMap()
+    private var batterySettings = BatteryPresentationSettings()
 
     @Volatile
     private var closed = false
 
     fun snapshots(): List<Snapshot> = synchronized(lifecycleLock) {
         knownDevices.values.toList()
+    }
+
+    fun sessionHistory(address: String, token: String): SessionHistorySnapshot? = synchronized(lifecycleLock) {
+        val record = sessions[normalizeAddress(address)] ?: return@synchronized null
+        if (closed || record.token != token || !record.state.sessionActive) return@synchronized null
+        SessionHistorySnapshot(record.session.address, record.token, record.session.history())
     }
 
     @SuppressLint("MissingPermission")
@@ -168,6 +182,7 @@ internal class EarbudConnectionManager(
                     ?.copy(
                         lifecycle = DeviceLifecycle(),
                         revision = lastRevisions[key] ?: 0,
+                        retainedCasePercent = null,
                     )
                     ?: EarbudState(
                         revision = lastRevisions[key] ?: 0,
@@ -287,6 +302,21 @@ internal class EarbudConnectionManager(
         } ?: return false
         session.onSystemBatteryChanged(percent)
         return true
+    }
+
+    fun updateBatteryPresentation(settings: BatteryPresentationSettings) {
+        val updates = synchronized(lifecycleLock) {
+            if (closed || batterySettings == settings) return
+            batterySettings = settings
+            sessions.mapNotNull { (key, record) ->
+                val notice = record.batteryPolicy.configure(settings)
+                dispatchReminder(record, record.state, notice)
+                updateStateLocked(key, record, record.state.copy(
+                    retainedCasePercent = retainedCaseFor(record, record.state),
+                ))
+            }
+        }
+        updates.forEach(::publish)
     }
 
     /**
@@ -419,26 +449,54 @@ internal class EarbudConnectionManager(
     private fun onSessionEvent(
         session: EarbudDeviceSession,
         update: EarbudDeviceSession.Snapshot,
+        batteryObservations: List<EarbudBattery>,
     ) {
         val snapshot = synchronized(lifecycleLock) {
             val key = normalizeAddress(session.address)
             val record = sessions[key]?.takeIf { it.session === session }
                 ?: return
-            val previous = record.state
-            val projected = previous.copy(
+            val projected = record.state.copy(
                 adapter = update.adapter,
                 lifecycle = update.lifecycle,
                 features = update.runtime.features,
             )
-            if (projected == previous) return
-            val next = projected.copy(revision = previous.revision + 1)
-            record.state = next
-            lastRevisions[key] = next.revision
-            snapshotLocked(next, record.token).also {
-                knownDevices[key] = it
+            val notice = when {
+                !projected.sessionActive || update.lifecycle.externalControlApp != null ->
+                    record.batteryPolicy.suppress()
+                batteryObservations.isNotEmpty() ->
+                    record.batteryPolicy.observe(
+                        batteryObservations, update.adapter.formFactor, batterySettings,
+                        allowReminders = batterySettings.remindersEnabled && BatteryReminderReceiver.canNotify(appContext),
+                    )
+                else -> null
             }
-        }
+            dispatchReminder(record, projected, notice)
+            updateStateLocked(key, record, projected.copy(
+                retainedCasePercent = retainedCaseFor(record, projected),
+            ))
+        } ?: return
         publish(snapshot)
+    }
+
+    private fun retainedCaseFor(record: SessionRecord, state: EarbudState): Int? =
+        record.batteryPolicy.retainedCasePercent(batterySettings).takeIf {
+            state.sessionActive && state.adapter?.formFactor == HeadsetFormFactor.TWS && !state.battery.case.available
+        }
+
+    private fun dispatchReminder(
+        record: SessionRecord,
+        state: EarbudState,
+        notice: BatteryReminderPolicy.Notice?,
+    ) {
+        if (notice != null) BatteryReminderReceiver.send(appContext, record.token, state, notice)
+    }
+
+    private fun updateStateLocked(key: String, record: SessionRecord, projected: EarbudState): Snapshot? {
+        if (projected == record.state) return null
+        val next = projected.copy(revision = record.state.revision + 1)
+        record.state = next
+        lastRevisions[key] = next.revision
+        return snapshotLocked(next, record.token).also { knownDevices[key] = it }
     }
 
     private fun removeLocked(address: String?): List<Removal> {
@@ -449,6 +507,7 @@ internal class EarbudConnectionManager(
         }
         return keys.mapNotNull { key ->
             val record = sessions.remove(key) ?: return@mapNotNull null
+            dispatchReminder(record, record.state, record.batteryPolicy.suppress())
             val ended = record.state.copy(
                 lifecycle = DeviceLifecycle(
                     systemProfile = SystemProfileState.DISCONNECTED,
@@ -468,6 +527,7 @@ internal class EarbudConnectionManager(
                     },
                 ),
                 revision = record.state.revision + 1,
+                retainedCasePercent = null,
             )
             record.state = ended
             lastRevisions[key] = ended.revision
