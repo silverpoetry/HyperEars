@@ -63,6 +63,7 @@ fun HyperEarsApp(
     uiState: DashboardUiState,
     onRefresh: () -> Unit,
     onSetNoiseMode: (address: String, sessionToken: String, mode: NoiseMode) -> Unit,
+    onRequestSessionHistory: (address: String, sessionToken: String) -> Unit,
     onDashboardVisibilityChanged: (Boolean) -> Unit,
     settings: ModuleSettings,
     autoCheckUpdates: Boolean,
@@ -120,6 +121,7 @@ fun HyperEarsApp(
             when (uiStyle) {
                 UiStyle.MATERIAL3 -> when (destination) {
                     TopLevelDestination.DASHBOARD -> DashboardScreen(
+                        onRequestSessionHistory = onRequestSessionHistory,
                         uiState = uiState,
                         onRefresh = onRefresh,
                         onSetNoiseMode = onSetNoiseMode,
@@ -155,6 +157,7 @@ fun HyperEarsApp(
 
                 UiStyle.MIUIX -> when (destination) {
                     TopLevelDestination.DASHBOARD -> MiuixDashboardScreen(
+                        onRequestSessionHistory = onRequestSessionHistory,
                         uiState = uiState,
                         onRefresh = onRefresh,
                         onSetNoiseMode = onSetNoiseMode,

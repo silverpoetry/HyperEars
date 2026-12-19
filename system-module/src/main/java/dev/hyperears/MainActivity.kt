@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.net.toUri
 import dev.hyperears.bridge.ModuleContract
+import dev.hyperears.bridge.BroadcastIdentity
+import dev.hyperears.bridge.SessionHistoryContract
 import dev.hyperears.diagnostics.AppDiagnosticLog
 import dev.hyperears.diagnostics.DiagnosticLogExporter
 import dev.hyperears.integration.EarbudState
@@ -33,6 +35,7 @@ import dev.hyperears.root.RootCommandRunner
 import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.ModuleSettingsStore
 import dev.hyperears.ui.dashboard.DashboardUiState
+import dev.hyperears.ui.dashboard.DashboardRuntimeState
 import dev.hyperears.ui.dashboard.DeviceSessionCollection
 import dev.hyperears.ui.dashboard.DeviceSessionReducer
 import dev.hyperears.ui.dashboard.DeviceSessionSnapshot
@@ -51,9 +54,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val sessionCollection = MutableStateFlow(DeviceSessionCollection())
-    private val runtimeResponsive = MutableStateFlow(false)
-    private val miLinkProcesses = MutableStateFlow<Set<String>>(emptySet())
-    private val lastUpdatedAtMillis = MutableStateFlow<Long?>(null)
+    private val runtimeState = MutableStateFlow(DashboardRuntimeState())
     private val settings = MutableStateFlow(ModuleSettings())
     private val autoCheckUpdates = MutableStateFlow(true)
     private val rootAvailable = MutableStateFlow<Boolean?>(null)
@@ -115,7 +116,7 @@ class MainActivity : ComponentActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 ModuleContract.ACTION_STATE_CHANGED -> {
-                    if (context == null || !dev.hyperears.bridge.BroadcastIdentity.accepts(
+                    if (context == null || !BroadcastIdentity.accepts(
                             context, sentFromPackage, sentFromUid, ModuleContract.BLUETOOTH_PACKAGE)) return
                     with(ModuleContract) {
                         val state = intent.readState()
@@ -126,17 +127,26 @@ class MainActivity : ComponentActivity() {
                                 state = state,
                                 sessionToken = token,
                             )
-                            lastUpdatedAtMillis.value = System.currentTimeMillis()
                             refreshDashboardSessionIfNeeded(state, token)
                         }
                     }
-                    runtimeResponsive.value = true
+                    runtimeState.value = runtimeState.value.observeBluetooth()
+                }
+
+                SessionHistoryContract.ACTION_RESPONSE -> {
+                    if (context == null || !BroadcastIdentity.accepts(
+                            context, sentFromPackage, sentFromUid, ModuleContract.BLUETOOTH_PACKAGE)) return
+                    val history = SessionHistoryContract.readResponse(intent) ?: return
+                    sessionCollection.value = DeviceSessionReducer.acceptSessionHistory(sessionCollection.value, history)
                 }
 
                 ModuleContract.ACTION_BRIDGE_STATE_OBSERVED -> {
+                    if (context == null || !BroadcastIdentity.accepts(
+                            context, sentFromPackage, sentFromUid, ModuleContract.MILINK_PACKAGE)) return
                     val receipt = with(ModuleContract) {
                         intent.readBridgeReceipt()
                     } ?: return
+                    runtimeState.value = runtimeState.value.observeMiLink(receipt)
                     sessionCollection.value = DeviceSessionReducer.acceptBridgeReceipt(
                         previous = sessionCollection.value,
                         receipt = receipt,
@@ -144,10 +154,12 @@ class MainActivity : ComponentActivity() {
                 }
 
                 ModuleContract.ACTION_BRIDGE_RUNTIME_OBSERVED -> {
+                    if (context == null || !BroadcastIdentity.accepts(
+                            context, sentFromPackage, sentFromUid, ModuleContract.MILINK_PACKAGE)) return
                     val receipt = with(ModuleContract) {
                         intent.readBridgeRuntimeReceipt()
                     } ?: return
-                    miLinkProcesses.value += receipt.consumerProcess
+                    runtimeState.value = runtimeState.value.observeMiLink(receipt)
                 }
             }
         }
@@ -162,6 +174,7 @@ class MainActivity : ComponentActivity() {
             receiver,
             IntentFilter().apply {
                 addAction(ModuleContract.ACTION_STATE_CHANGED)
+                addAction(SessionHistoryContract.ACTION_RESPONSE)
                 addAction(ModuleContract.ACTION_BRIDGE_STATE_OBSERVED)
                 addAction(ModuleContract.ACTION_BRIDGE_RUNTIME_OBSERVED)
             },
@@ -191,9 +204,7 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle()
                 .value
                 .sessions
-            val online = runtimeResponsive.collectAsStateWithLifecycle().value
-            val bridgeProcesses = miLinkProcesses.collectAsStateWithLifecycle().value
-            val updatedAt = lastUpdatedAtMillis.collectAsStateWithLifecycle().value
+            val runtime = runtimeState.collectAsStateWithLifecycle().value
             val currentSettings = settings.collectAsStateWithLifecycle().value
             val hasRoot = rootAvailable.collectAsStateWithLifecycle().value
             val rootAction = rootActionState.collectAsStateWithLifecycle().value
@@ -211,12 +222,14 @@ class MainActivity : ComponentActivity() {
             HyperEarsTheme(preferences = uiPreferences) {
                 CompositionLocalProvider(LocalDensity provides scaledDensity) {
                     HyperEarsApp(
+                        onRequestSessionHistory = { address, token ->
+                            BroadcastIdentity.send(this,
+                                SessionHistoryContract.request(address, token))
+                        },
                         uiState = DashboardUiState(
                             sessions = activeSessions.values
                                 .sortedBy { it.state.deviceName.orEmpty() },
-                            runtimeResponsive = online,
-                            miLinkProcesses = bridgeProcesses,
-                            lastUpdatedAtMillis = updatedAt,
+                            runtime = runtime,
                         ),
                         onRefresh = {
                             requestRuntimeState()
@@ -251,8 +264,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         activityStarted = true
         (application as HyperEarsApplication).addPreferencesListener(modulePreferencesListener)
-        runtimeResponsive.value = false
-        miLinkProcesses.value = emptySet()
+        runtimeState.value = DashboardRuntimeState()
         requestRuntimeState()
         if (dashboardVisible) beginDashboardRefresh()
         if (autoCheckUpdates.value) updateCheckCoordinator.checkAutomatically()
@@ -270,7 +282,7 @@ class MainActivity : ComponentActivity() {
             ModuleContract.requestState(packageName)
                 .addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
         )
-        sendBroadcast(
+        BroadcastIdentity.send(this,
             ModuleContract.requestBridgeStatus(packageName)
                 .addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
         )

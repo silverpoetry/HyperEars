@@ -1,18 +1,18 @@
 [versions]
-agp = "9.5.0"
+agp = "9.5.3"
 kotlin = "2.4.21"
-compose-bom = "2026.06.00"
+compose-bom = "2026.11.01"
 activity = "1.13.0"
 core = "1.19.1"
 lifecycle = "2.11.0"
 navigation = "2.10.2"
 coroutines = "1.11.0"
-serialization = "1.12.0"
+serialization = "1.13.0"
 junit = "4.13.2"
 libxposed-api = "102.0.0"
 libxposed-service = "102.0.0"
-dexkit = "2.3.0"
-miuix = "0.9.4"
+dexkit = "2.3.1"
+miuix = "0.9.5-rc05"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
@@ -29,6 +29,8 @@ androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
 miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
 miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur-android", version.ref = "miuix" }
+miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass-android", version.ref = "miuix" }
+miuix-material = { module = "top.yukonga.miuix.kmp:miuix-material-android", version.ref = "miuix" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 junit = { module = "junit:junit", version.ref = "junit" }

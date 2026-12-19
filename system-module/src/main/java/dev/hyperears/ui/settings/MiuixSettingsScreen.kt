@@ -30,6 +30,7 @@ import dev.hyperears.integration.EarbudAdapterGroup
 import dev.hyperears.root.RootAction
 import dev.hyperears.root.RootActionState
 import dev.hyperears.settings.ModuleSettings
+import dev.hyperears.settings.BatteryReminderThreshold
 import dev.hyperears.settings.HeadsetConnectionPresentation
 import dev.hyperears.settings.MoreSettingsTarget
 import dev.hyperears.ui.components.MiuixHyperEarsPage
@@ -62,6 +63,8 @@ fun MiuixSettingsScreen(
     onOpenDebug: () -> Unit,
     bottomContentPadding: Dp = 0.dp,
 ) {
+    val battery = settings.batteryPresentation
+    val notificationPermission = rememberBatteryNotificationPermission()
     MiuixHyperEarsPage(title = "设置") { pagePadding, scrollBehavior ->
         LazyColumn(
             state = rememberLazyListState(),
@@ -122,6 +125,42 @@ fun MiuixSettingsScreen(
                         checked = settings.headsetDetailNotification,
                         onCheckedChange = { onSettingsChanged(settings.copy(headsetDetailNotification = it)) },
                     )
+                }
+            }
+            item(key = "battery-header") {
+                MiuixPreferenceSectionTitle("电量")
+            }
+            item(key = "battery-preferences") {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    MiuixSwitchPreference(
+                        title = "保留充电盒电量",
+                        summary = "保留本次连接中最后读取的充电盒电量。",
+                        checked = battery.retainCase,
+                        onCheckedChange = { onSettingsChanged(settings.copy(
+                            batteryPresentation = battery.copy(retainCase = it),
+                        )) },
+                    )
+                    BatteryReminderPreference.entries.forEach { reminder ->
+                        val choices = BatteryReminderThreshold.entries
+                        WindowSpinnerPreference(
+                            title = reminder.title,
+                            items = choices.map { DropdownItem(text = it.title) },
+                            selectedIndex = choices.indexOf(reminder.selected(battery)),
+                            onSelectedIndexChange = { index ->
+                                val choice = choices.getOrNull(index) ?: return@WindowSpinnerPreference
+                                val next = reminder.change(battery, choice)
+                                onSettingsChanged(settings.copy(batteryPresentation = next))
+                                if (!battery.remindersEnabled && next.remindersEnabled) notificationPermission.request()
+                            },
+                        )
+                    }
+                    if (battery.remindersEnabled && !notificationPermission.granted) {
+                        ArrowPreference(
+                            title = "通知权限",
+                            summary = "允许 HyperEars 发送低电量提醒。",
+                            onClick = notificationPermission.openSettings,
+                        )
+                    }
                 }
             }
             item(key = "application-header") {

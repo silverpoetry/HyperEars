@@ -204,6 +204,20 @@ Gadgetbridge 的 AGPL 程序代码，也不分发 SonyHeadphonesClient、厂商�
 MiLink 所需子集，不分发 TechincsPods 的应用、界面、图片、APK、抓包或厂商品牌资源。
 上游许可证状态按固定提交如实记录，具体条款以其仓库声明为准。
 
+## Sennheiser GAIA protocol research
+
+- Oein/sennheiser-desktop-client (`PROTOCOL.md`):
+  <https://github.com/Oein/sennheiser-desktop-client>
+- HellzYeahh/earshot: <https://github.com/HellzYeahh/earshot> (MIT)
+- Picazsoo/android-momentum-4-widget: <https://github.com/Picazsoo/android-momentum-4-widget> (MIT)
+
+用于核对 Sennheiser MOMENTUM 4 与 ACCENTUM 的 Qualcomm GAIA V3 帧结构、RFCOMM 服务 UUID、
+电量查询、组合模式与双开关方言的噪声写入序列。协议事实以实机抓包向量为准，已固化为
+`protocol/src/test` 下的单元测试。HyperEars 只在自身 WireCodec、ProtocolSession 与 Adapter
+边界内重新实现 MiLink 所需子集，不复制上述项目的程序代码、界面、图片或品牌资源；MIT 项目的
+署名义务以各自仓库的许可证原文为准。无许可证项目（Young-Lord/momentum4-control-android）
+只用于理解重同步与通道探测思路，未复制任何代码。
+
 ## OpenFreebuds (Huawei protocol research)
 
 - melianmiko/OpenFreebuds: <https://github.com/melianmiko/OpenFreebuds>
@@ -252,11 +266,12 @@ Core / Buds3 FE 的参考布局仍有 TODO，不把家族外推记为实测，�
 ## Miuix
 
 - compose-miuix-ui/miuix: <https://github.com/compose-miuix-ui/miuix>
-- Reviewed release: `v0.9.3` (`c36fab72391801d1e3ea5a00f966bf16bac28d4c`)
-- Version used by HyperEars: `0.9.3`
+- Reviewed release: `v0.9.5-rc05` (`a5e9370f2d553ff5c5c2c559df088a4312b0eced`)
+- Version used by HyperEars: `0.9.5-rc05`
 - Upstream license: Apache License 2.0
 
-用于提供 Miuix 应用界面、菜单栏背景捕获与模糊能力。应用状态、导航、设置、耳机会话及
+用于提供 Miuix 应用界面、菜单栏背景捕获、模糊及 HyperOS 4 风格的 `GlassNavigationBar`。
+悬浮底栏直接使用上游组件，未复制其手势或材质实现。应用状态、导航、设置、耳机会话及
 MiLink 集成仍由 HyperEars 自身的共享层维护。
 
 ## KernelSU UI reference
@@ -264,10 +279,9 @@ MiLink 集成仍由 HyperEars 自身的共享层维护。
 - tiann/KernelSU: <https://github.com/tiann/KernelSU/tree/4521784328352c54334beb29e05c74360b60d7cb>
 - Upstream license: GNU GPL-3.0
 
-界面设置的独立页面、实时预览和界面缩放参考 KernelSU Manager。Miuix 悬浮底栏基于上述
-固定提交中的 `FloatingBottomBar`、动画和手势结构适配，统一维护图标、文字、选中胶囊与
-拖动交互。HyperEars 仅接入自身三个顶层页面，未引入 KernelSU 的 Root 管理业务、品牌资源
-或应用状态代码。
+界面设置的独立页面、界面缩放与普通菜单栏模糊参考 KernelSU Manager。
+早期从上述提交适配的悬浮底栏、动画和手势代码已移除，由 Miuix 原生组件替代。
+HyperEars 仅接入自身三个顶层页面，未引入 KernelSU 的 Root 管理业务、品牌资源或应用状态代码。
 
 ## DexKit
 

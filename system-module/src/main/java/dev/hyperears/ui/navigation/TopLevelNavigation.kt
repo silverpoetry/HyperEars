@@ -1,45 +1,34 @@
 package dev.hyperears.ui.navigation
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.hyperears.R
-import dev.hyperears.ui.components.FloatingBottomBar
-import dev.hyperears.ui.components.FloatingBottomBarItem
-import dev.hyperears.ui.components.MiuixBlurredBar
 import dev.hyperears.ui.components.rememberMiuixBlurBackdrop
 import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiStyle
@@ -47,15 +36,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
-import top.yukonga.miuix.kmp.basic.NavigationBar as MiuixNavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarItem as MiuixNavigationBarItem
-import top.yukonga.miuix.kmp.basic.Text as MiuixText
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 
 internal enum class TopLevelDestination(
     val label: String,
@@ -117,7 +99,6 @@ internal fun HyperEarsTopLevelNavigation(
     val pagerController = rememberTopLevelPagerController(pagerState, coroutineScope)
     val selectedPageProvider = remember(pagerController) { { pagerController.indicatorPage } }
     val navigateToPage = remember(pagerController) { pagerController::navigateTo }
-    val bottomContentPadding = topLevelBottomContentPadding(preferences)
     val dashboardVisible = pagerState.settledPage == TopLevelDestination.DASHBOARD.ordinal
     val currentVisibilityCallback = rememberUpdatedState(onDashboardVisibilityChanged)
 
@@ -128,15 +109,12 @@ internal fun HyperEarsTopLevelNavigation(
         onDispose { currentVisibilityCallback.value(false) }
     }
 
-    val pagerContent: @Composable (Int) -> Unit = { index ->
-        pageContent(TopLevelDestination.entries[index], bottomContentPadding)
-    }
     when (preferences.style) {
         UiStyle.MATERIAL3 -> MaterialTopLevelShell(
             pagerState = pagerState,
             selectedPage = pagerState.settledPage,
             onNavigate = navigateToPage,
-            pageContent = pagerContent,
+            pageContent = { index -> pageContent(TopLevelDestination.entries[index], 0.dp) },
         )
 
         UiStyle.MIUIX -> MiuixTopLevelShell(
@@ -144,18 +122,21 @@ internal fun HyperEarsTopLevelNavigation(
             selectedPage = selectedPageProvider,
             onNavigate = navigateToPage,
             preferences = preferences,
-            pageContent = pagerContent,
+            pageContent = { index, bottomPadding -> pageContent(TopLevelDestination.entries[index], bottomPadding) },
         )
     }
 }
 
 @Composable
-private fun topLevelBottomContentPadding(preferences: UiPreferences): Dp {
-    if (preferences.style == UiStyle.MATERIAL3) return 0.dp
+private fun initialMiuixBottomContentPadding(floating: Boolean): Dp {
+    if (floating) {
+        return GlassNavigationBarDefaults.Height + floatingNavigationWindowInsets()
+            .asPaddingValues().calculateBottomPadding()
+    }
     val navigationInset = WindowInsets.navigationBars
         .asPaddingValues()
         .calculateBottomPadding()
-    return navigationInset + if (preferences.floatingNavigationBar) 96.dp else 76.dp
+    return navigationInset + 76.dp
 }
 
 @Composable
@@ -168,24 +149,7 @@ private fun MaterialTopLevelShell(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            NavigationBar(
-                modifier = Modifier.fillMaxWidth(),
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-                TopLevelDestination.entries.forEachIndexed { index, destination ->
-                    NavigationBarItem(
-                        selected = selectedPage == index,
-                        onClick = { onNavigate(index) },
-                        icon = {
-                            Icon(
-                                painter = painterResource(destination.iconRes),
-                                contentDescription = destination.label,
-                            )
-                        },
-                        label = { Text(destination.label) },
-                    )
-                }
-            }
+            MaterialBottomNavigation(selectedIndex = selectedPage, onSelect = onNavigate)
         },
     ) { padding ->
         TopLevelPager(pagerState, padding, pageContent = pageContent)
@@ -198,115 +162,30 @@ private fun MiuixTopLevelShell(
     selectedPage: () -> Int,
     onNavigate: (Int) -> Unit,
     preferences: UiPreferences,
-    pageContent: @Composable (Int) -> Unit,
+    pageContent: @Composable (Int, Dp) -> Unit,
 ) {
-    val icons = TopLevelDestination.entries.map { ImageVector.vectorResource(it.iconRes) }
-    val standardBarBlurEnabled = preferences.navigationBlur &&
-        !preferences.floatingNavigationBar
-    val blurBackdrop = rememberMiuixBlurBackdrop(standardBarBlurEnabled)
-    val surfaceColor = MiuixTheme.colorScheme.surface
-    val floatingBarBackdrop = rememberLayerBackdrop {
-        drawRect(surfaceColor)
-        drawContent()
-    }
+    val backdrop = rememberMiuixBlurBackdrop(preferences.navigationBlur)
+    val density = LocalDensity.current
+    var barHeightPx by remember(preferences.floatingNavigationBar, density) { mutableIntStateOf(0) }
+    val bottomPadding = if (barHeightPx > 0) with(density) { barHeightPx.toDp() }
+        else initialMiuixBottomContentPadding(preferences.floatingNavigationBar)
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = if (blurBackdrop != null) {
-                Modifier.layerBackdrop(blurBackdrop)
-            } else {
-                Modifier
-            },
-        ) {
-            TopLevelPager(
-                pagerState = pagerState,
-                padding = PaddingValues(0.dp),
-                modifier = if (
-                    preferences.floatingNavigationBar &&
-                    preferences.navigationBlur
-                ) {
-                    Modifier.layerBackdrop(floatingBarBackdrop)
-                } else {
-                    Modifier
-                },
-                pageContent = pageContent,
-            )
+        // Record only page content. Sampling the bar itself would form a rendering feedback loop.
+        TopLevelPager(
+            pagerState = pagerState,
+            padding = PaddingValues(0.dp),
+            modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier,
+        ) { index ->
+            pageContent(index, bottomPadding)
         }
-        Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+        Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeightPx = it.height }) {
             MiuixBottomNavigation(
-                selectedPage = selectedPage,
-                onNavigate = onNavigate,
-                preferences = preferences,
-                icons = icons,
-                blurBackdrop = blurBackdrop,
-                floatingBarBackdrop = floatingBarBackdrop,
+                selectedIndex = selectedPage(),
+                onSelect = onNavigate,
+                floating = preferences.floatingNavigationBar,
+                backdrop = backdrop,
             )
-        }
-    }
-}
-
-@Composable
-private fun MiuixBottomNavigation(
-    selectedPage: () -> Int,
-    onNavigate: (Int) -> Unit,
-    preferences: UiPreferences,
-    icons: List<ImageVector>,
-    blurBackdrop: LayerBackdrop?,
-    floatingBarBackdrop: Backdrop,
-) {
-    if (preferences.floatingNavigationBar) {
-        FloatingBottomBar(
-            modifier = Modifier
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {},
-                )
-                .padding(
-                    bottom = 12.dp + WindowInsets.navigationBars
-                        .asPaddingValues()
-                        .calculateBottomPadding(),
-                ),
-            selectedIndex = selectedPage,
-            onSelected = onNavigate,
-            backdrop = floatingBarBackdrop,
-            tabsCount = TopLevelDestination.entries.size,
-            backgroundBlurEnabled = preferences.navigationBlur,
-        ) {
-            TopLevelDestination.entries.forEachIndexed { index, destination ->
-                FloatingBottomBarItem(
-                    onClick = { onNavigate(index) },
-                ) {
-                    MiuixIcon(
-                        imageVector = icons[index],
-                        contentDescription = destination.label,
-                    )
-                    MiuixText(
-                        text = destination.label,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                    )
-                }
-            }
-        }
-    } else {
-        MiuixBlurredBar(blurBackdrop) {
-            MiuixNavigationBar(
-                color = if (blurBackdrop != null) {
-                    Color.Transparent
-                } else {
-                    MiuixTheme.colorScheme.surface
-                },
-            ) {
-                TopLevelDestination.entries.forEachIndexed { index, destination ->
-                    MiuixNavigationBarItem(
-                        selected = selectedPage() == index,
-                        onClick = { onNavigate(index) },
-                        icon = icons[index],
-                        label = destination.label,
-                    )
-                }
-            }
         }
     }
 }

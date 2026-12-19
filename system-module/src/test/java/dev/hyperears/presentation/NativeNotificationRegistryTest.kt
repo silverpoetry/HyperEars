@@ -45,6 +45,20 @@ class NativeNotificationRegistryTest {
     }
 
     @Test
+    fun retainedCaseCanUpdateAnExistingNotificationButCannotPublishOne() {
+        val registry = NativeNotificationRegistry()
+        val unknown = BatteryReading(null, false)
+        val retainedOnly = components.copy(left = unknown, right = unknown, hasLiveBattery = false)
+        assertNull(registry.prepare(retainedOnly, connection, null))
+        val current = requireNotNull(registry.prepare(components, connection, null))
+        registry.posted(current)
+        val visible = NativeNotificationRegistry.Visible(current.token)
+        assertEquals(current.token, registry.prepare(retainedOnly, connection, visible)?.token)
+        assertNull(registry.prepare(retainedOnly, "reconnected", visible))
+        assertNull(registry.prepare(retainedOnly, connection, null))
+    }
+
+    @Test
     fun nativeNotificationIsNeitherReplacedNorCancelled() {
         val registry = NativeNotificationRegistry()
         val native = NativeNotificationRegistry.Visible(null)

@@ -27,7 +27,6 @@ import dev.hyperears.integration.NoiseMode
 import dev.hyperears.integration.NoiseModeFeatureState
 import dev.hyperears.integration.withFeature
 import dev.hyperears.presentation.NativeAdmission
-import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.ModuleSettingsRuntime
 import java.io.Closeable
 import java.lang.reflect.Method
@@ -44,7 +43,8 @@ import java.util.WeakHashMap
 internal class MiLinkServiceHook : HookContext() {
     private data class SessionStages(
         val sessionToken: String,
-        val stages: MutableSet<BridgeStage> = mutableSetOf(),
+        val stages: MutableMap<BridgeStage, Long> = mutableMapOf(),
+        var stateRevision: Long? = null,
     )
 
     private val knownAddresses = Collections.synchronizedSet(mutableSetOf<String>())
@@ -59,7 +59,7 @@ internal class MiLinkServiceHook : HookContext() {
     )
     private val observationLock = Any()
     private val sessionStages = mutableMapOf<String, SessionStages>()
-    private val pendingStages = mutableMapOf<String, MutableSet<BridgeStage>>()
+    private val pendingStages = mutableMapOf<String, MutableMap<BridgeStage, Long>>()
 
     @Volatile
     private var context: Context? = null
@@ -686,6 +686,8 @@ internal class MiLinkServiceHook : HookContext() {
                         }
 
                         ModuleContract.ACTION_REQUEST_BRIDGE_STATUS -> {
+                            if (context == null || !BroadcastIdentity.accepts(context,
+                                    sentFromPackage, sentFromUid, ModuleContract.MODULE_PACKAGE)) return
                             val targetPackage = with(ModuleContract) {
                                 intent.readReplyPackage()
                             }?.takeIf { it == ModuleContract.MODULE_PACKAGE } ?: return
@@ -710,6 +712,7 @@ internal class MiLinkServiceHook : HookContext() {
             Context.RECEIVER_EXPORTED,
         )
         receiverRegistered = true
+        publishBridgeRuntimeReceipt(ModuleContract.MODULE_PACKAGE)
         flushPendingSystemOwnershipClaims()
         requestState()
         ModuleLog.debug("MiLink", "state receiver registered")
@@ -809,25 +812,33 @@ internal class MiLinkServiceHook : HookContext() {
         return true
     }
 
-    private fun publishCurrentBridgeStatus(targetPackage: String) {
-        context?.sendBroadcast(
+    private fun publishBridgeRuntimeReceipt(targetPackage: String) {
+        val targetContext = context ?: return
+        BroadcastIdentity.send(targetContext,
             ModuleContract.bridgeRuntimeObserved(
                 consumerProcess = Application.getProcessName(),
                 targetPackage = targetPackage,
             ).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
         )
+    }
+
+    private fun publishCurrentBridgeStatus(targetPackage: String) {
+        publishBridgeRuntimeReceipt(targetPackage)
         ProcessStateStore.snapshots().forEach { state ->
             val address = state.address ?: return@forEach
             val token = ProcessStateStore.sessionToken(address) ?: return@forEach
             val stages = synchronized(observationLock) {
                 sessionStages[normalizeAddress(address)]
                     ?.takeIf { it.sessionToken == token }
-                    ?.stages
-                    ?.toSet()
+                    ?.let { tracked ->
+                        tracked.stages.filterKeys { stage ->
+                            stage != BridgeStage.STATE_ACCEPTED || tracked.stateRevision == state.revision
+                        }
+                    }
                     .orEmpty()
-            } + BridgeStage.STATE_ACCEPTED
-            stages.forEach { stage ->
-                publishBridgeReceipt(state, token, targetPackage, stage)
+            }
+            (stages.keys + BridgeStage.STATE_ACCEPTED).forEach { stage ->
+                publishBridgeReceipt(state, token, targetPackage, stage, stages[stage])
             }
         }
     }
@@ -837,14 +848,17 @@ internal class MiLinkServiceHook : HookContext() {
         sessionToken: String,
         targetPackage: String,
         stage: BridgeStage,
+        observedAtMillis: Long?,
     ) {
-        context?.sendBroadcast(
+        val targetContext = context ?: return
+        BroadcastIdentity.send(targetContext,
             ModuleContract.bridgeStateObserved(
                 state = state,
                 sessionToken = sessionToken,
                 consumerProcess = Application.getProcessName(),
                 targetPackage = targetPackage,
                 stage = stage,
+                observedAtMillis = observedAtMillis,
             ).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
         )
     }
@@ -855,21 +869,25 @@ internal class MiLinkServiceHook : HookContext() {
     ) {
         val address = state.address ?: return
         val key = normalizeAddress(address)
-        val pending = synchronized(observationLock) {
+        val (pending, observedAtMillis) = synchronized(observationLock) {
             val tracked = sessionStages[key]
                 ?.takeIf { it.sessionToken == sessionToken }
                 ?: SessionStages(sessionToken).also { sessionStages[key] = it }
-            tracked.stages += BridgeStage.STATE_ACCEPTED
-            pendingStages.remove(key)?.toSet().orEmpty()
+            if (tracked.stateRevision != state.revision) {
+                tracked.stateRevision = state.revision
+                tracked.stages[BridgeStage.STATE_ACCEPTED] = System.currentTimeMillis()
+            }
+            pendingStages.remove(key)?.toMap().orEmpty() to tracked.stages[BridgeStage.STATE_ACCEPTED]
         }
         publishBridgeReceipt(
             state,
             sessionToken,
             ModuleContract.MODULE_PACKAGE,
             BridgeStage.STATE_ACCEPTED,
+            observedAtMillis,
         )
-        pending.forEach { stage ->
-            observeBridgeStage(state, sessionToken, stage)
+        pending.forEach { (stage, time) ->
+            observeBridgeStage(state, sessionToken, stage, time)
         }
     }
 
@@ -891,8 +909,8 @@ internal class MiLinkServiceHook : HookContext() {
         if (state == null || sessionToken == null) {
             synchronized(observationLock) {
                 pendingStages
-                    .getOrPut(normalizeAddress(address)) { mutableSetOf() }
-                    .add(stage)
+                    .getOrPut(normalizeAddress(address)) { mutableMapOf() }
+                    .putIfAbsent(stage, System.currentTimeMillis())
             }
             return
         }
@@ -903,6 +921,7 @@ internal class MiLinkServiceHook : HookContext() {
         state: EarbudState,
         sessionToken: String,
         stage: BridgeStage,
+        observedAtMillis: Long = System.currentTimeMillis(),
     ) {
         val address = state.address ?: return
         val isNew = synchronized(observationLock) {
@@ -910,7 +929,7 @@ internal class MiLinkServiceHook : HookContext() {
             val tracked = sessionStages[key]
                 ?.takeIf { it.sessionToken == sessionToken }
                 ?: SessionStages(sessionToken).also { sessionStages[key] = it }
-            tracked.stages.add(stage)
+            tracked.stages.putIfAbsent(stage, observedAtMillis) == null
         }
         if (!isNew) return
         publishBridgeReceipt(
@@ -918,6 +937,7 @@ internal class MiLinkServiceHook : HookContext() {
             sessionToken,
             ModuleContract.MODULE_PACKAGE,
             stage,
+            observedAtMillis,
         )
     }
 
@@ -1050,7 +1070,7 @@ internal class MiLinkServiceHook : HookContext() {
         val connectionChanged = identityChanged || previous.connected != snapshot.connected
         val batteryChanged =
             capabilities.battery &&
-                (identityChanged || adapterChanged || previous.battery != snapshot.battery)
+                (identityChanged || adapterChanged || previous.batteryForDisplay != snapshot.batteryForDisplay)
         val previousAncSurface = previousAdapter?.let(::supportsNativeAncSurface) == true
         val currentAncSurface = supportsNativeAncSurface(adapter)
         val previousAncState = previousAdapter

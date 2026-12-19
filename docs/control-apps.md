@@ -38,6 +38,7 @@ Sony | Headphones Connect。
 | QCY | QCY（中国版） | `com.qcymall.earphonesetup` | 2 |
 | Sony | Sony \| Sound Connect | `com.sony.songpal.mdr` | 1 |
 | Technics EAH-AZ TWS | Technics Audio Connect | `com.panasonic.technicsaudioconnect` | 1 |
+| Sennheiser MOMENTUM 4 / ACCENTUM | Sennheiser Smart Control | `com.sonova.chb.control` | 1 |
 | 华为 FreeBuds 系列 | 智慧音频 | `com.huawei.smartaudio` | 1 |
 | 华为 FreeBuds 系列 | 智慧生活 / AI Life | `com.huawei.smarthome` | 2 |
 | Samsung Galaxy Buds2 Pro | Galaxy Wearable | `com.samsung.android.app.watchmanager` | 1 |
@@ -95,7 +96,8 @@ App 仍优先。智慧生活还管理其他智能设备，勾选其作用域后�
 [籁特易耳](https://app.mi.com/details?id=cn.lightyeartech.android)、
 [原道](https://app.mi.com/details?id=com.yuandao.nicehck)、
 [Sony Sound Connect](https://play.google.com/store/apps/details?id=com.sony.songpal.mdr)、
-[Technics Audio Connect](https://play.google.com/store/apps/details?id=com.panasonic.technicsaudioconnect)，
+[Technics Audio Connect](https://play.google.com/store/apps/details?id=com.panasonic.technicsaudioconnect)、
+[Sennheiser Smart Control](https://play.google.com/store/apps/details?id=com.sonova.chb.control)，
 以及[水月雨官网下载页](https://moondroplab.com/en/download)指向的 MOONDROP Android 包。
 这些来源未提供需要另外登记的地区包证据；应用显示名称变化本身不新增包名。
 
@@ -204,8 +206,10 @@ adb shell pm path com.vivo.vivotws
 命令返回 `package:.../base.apk` 表示该包存在；没有输出表示未安装。桌面显示名相同不代表包名
 相同，不应把未登记的重打包版本或第三方客户端加入 LSPosed 作用域。
 
-运行看板显示“专有控制 App 运行中”时，表示 Bluetooth 进程已经收到该 App 的有效 Binder
-登记并进入退避，不表示厂商 App 已经连接耳机。若状态不出现或退出后不恢复，按
+主页接管状态显示“等待某 App 退出”时，表示 Bluetooth 进程已经收到该 App 的
+有效 Binder 登记并进入退避，不表示厂商 App 已经连接耳机。此时模式入口隐藏，仍保留系统
+电量；已启用的本次连接盒电量缓存也可继续显示。切到后台或被系统冻结不等于进程退出；需停止该 App 的所有进程才会恢复
+模块控制。若状态不出现或停止 App 后不恢复，按
 [问题排查](troubleshooting.md)采集 Bluetooth 进程和对应厂商 App 的模块日志。
 
 ## 7. 维护规则

@@ -1,7 +1,11 @@
 package dev.hyperears.ui.dashboard
 
 import dev.hyperears.bridge.BridgeReceipt
+import dev.hyperears.bridge.BridgeRuntimeReceipt
 import dev.hyperears.bridge.BridgeStage
+import dev.hyperears.diagnostics.SessionEvent
+import dev.hyperears.diagnostics.SessionEventKind
+import dev.hyperears.diagnostics.SessionHistorySnapshot
 import dev.hyperears.integration.BoseHeadphonesAdapter
 import dev.hyperears.integration.DeviceLifecycle
 import dev.hyperears.integration.EarbudState
@@ -19,6 +23,79 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DashboardUiStateTest {
+    @Test
+    fun deviceRepliesConfirmRuntimeWithoutASeparateStatusReply() {
+        val state = activeState(FIRST_ADDRESS, "Headset")
+        val processes = setOf("com.milink.service:ui", "com.milink.service:core", "com.milink.service:audio")
+        var runtime = DashboardRuntimeState().observeBluetooth()
+        var collection = DeviceSessionReducer.reduce(DeviceSessionCollection(), state, "token")
+        processes.forEach { process ->
+            val receipt = BridgeReceipt(FIRST_ADDRESS, "token", state.revision, process, BridgeStage.CAPABILITIES_QUERIED, 1000)
+            runtime = runtime.observeMiLink(receipt)
+            collection = DeviceSessionReducer.acceptBridgeReceipt(collection, receipt)
+        }
+        val dashboard = DashboardUiState(collection.sessions.values.toList(), runtime)
+
+        assertTrue(dashboard.runtimeReady)
+        assertEquals("模块已加载", dashboard.runtimeTitle)
+        assertEquals(processes, dashboard.miLinkProcesses)
+        assertEquals("1 个连接设备 · 3 个 MiLink 进程", dashboard.runtimeCounts)
+    }
+
+    @Test
+    fun probeAndDeviceRepliesFromTheSameProcessCountOnlyOnce() {
+        val process = "com.milink.service:core"
+        var runtime = DashboardRuntimeState().observeMiLink(BridgeRuntimeReceipt(process))
+        BridgeStage.entries.forEach { stage ->
+            listOf(FIRST_ADDRESS, SECOND_ADDRESS).forEach { address ->
+                runtime = runtime.observeMiLink(BridgeReceipt(address, "token", 1, process, stage))
+            }
+        }
+        assertEquals(setOf(process), runtime.miLinkProcesses)
+        assertFalse(DashboardUiState(runtime = runtime).runtimeReady)
+        assertTrue(DashboardUiState(runtime = runtime.observeBluetooth()).runtimeReady)
+    }
+
+    @Test
+    fun processResponseDoesNotWaitForItsDeviceSnapshot() {
+        val receipt = BridgeReceipt(FIRST_ADDRESS, "token", 1, "com.milink.service:audio", BridgeStage.STATE_ACCEPTED)
+        val collection = DeviceSessionReducer.acceptBridgeReceipt(DeviceSessionCollection(), receipt)
+        val runtime = DashboardRuntimeState().observeMiLink(receipt)
+        val beforeState = DashboardUiState(collection.sessions.values.toList(), runtime)
+        assertTrue(beforeState.sessions.isEmpty())
+        assertEquals(setOf(receipt.consumerProcess), beforeState.miLinkProcesses)
+
+        val activated = DeviceSessionReducer.reduce(collection, activeState(FIRST_ADDRESS, "Headset"), "token")
+        val afterState = DashboardUiState(activated.sessions.values.toList(), runtime.observeBluetooth())
+        assertTrue(afterState.runtimeReady)
+        assertEquals(1, afterState.miLinkProcesses.size)
+    }
+
+    @Test
+    fun retainedHistoryDoesNotPretendAProcessRespondedAfterReturningToTheApp() {
+        val state = activeState(FIRST_ADDRESS, "Headset")
+        val receipt = BridgeReceipt(FIRST_ADDRESS, "token", state.revision, "com.milink.service:ui", BridgeStage.IDENTITY_QUERIED, 1000)
+        val session = DeviceSessionSnapshot(state, "token", setOf(receipt))
+        val resumed = DashboardUiState(listOf(session), DashboardRuntimeState().observeBluetooth())
+
+        assertFalse(resumed.runtimeReady)
+        assertEquals("1 个连接设备 · 尚无 MiLink 回执", resumed.runtimeCounts)
+        assertEquals(setOf(receipt), resumed.sessions.single().bridgeReceipts)
+        val replied = resumed.copy(runtime = resumed.runtime.observeMiLink(receipt))
+        assertTrue(replied.runtimeReady)
+        assertEquals("1 个连接设备 · 1 个 MiLink 进程", replied.runtimeCounts)
+    }
+
+    @Test
+    fun runtimeReplyWorksWithoutAConnectedHeadset() {
+        val runtime = DashboardRuntimeState().observeBluetooth()
+            .observeMiLink(BridgeRuntimeReceipt("com.milink.service:core"))
+        val dashboard = DashboardUiState(runtime = runtime)
+        assertTrue(dashboard.runtimeReady)
+        assertEquals(0, dashboard.connectedCount)
+        assertEquals(1, dashboard.miLinkProcesses.size)
+    }
+
     @Test
     fun reducerKeepsIndependentAddressKeyedSessions() {
         val first = activeState(FIRST_ADDRESS, "First")
@@ -55,7 +132,7 @@ class DashboardUiStateTest {
     }
 
     @Test
-    fun phaseComesDirectlyFromExplicitTransportAndHandshakeStates() {
+    fun connectionSummaryComesFromExplicitTransportAndHandshakeStates() {
         val connecting = snapshot(
             lifecycle = privateLifecycle(PrivateTransportState.CONNECTING),
         )
@@ -69,9 +146,9 @@ class DashboardUiStateTest {
             ),
         )
 
-        assertEquals(DevicePhase.TRANSPORT_CONNECTING, connecting.phase)
-        assertEquals(DevicePhase.TRANSPORT_RECOVERING, recovering.phase)
-        assertEquals(DevicePhase.PROTOCOL_CONFIRMING, confirming.phase)
+        assertEquals("正在准备耳机控制", DeviceSessionUiProjector.project(connecting).connection.text)
+        assertEquals("正在恢复耳机控制", DeviceSessionUiProjector.project(recovering).connection.text)
+        assertEquals("正在确认耳机功能", DeviceSessionUiProjector.project(confirming).connection.text)
     }
 
     @Test
@@ -94,9 +171,20 @@ class DashboardUiStateTest {
 
         assertEquals("Custom Bluetooth Name", card.deviceName)
         assertEquals(adapter.displayName, card.adapterName)
-        assertEquals(adapter.id, card.adapterId)
-        assertTrue(card.adapterResolved)
-        assertEquals(4, card.headsetLifecycle.size)
+        assertEquals(adapter.id, card.details.single { it.label == "Adapter ID" }.value)
+        assertEquals(DashboardStatusTone.NORMAL, card.connection.tone)
+    }
+
+    @Test
+    fun retainedChargeCaseValueHasAnInlineCacheIndicator() {
+        val state = activeState(FIRST_ADDRESS, "TWS").copy(
+            adapter = VivoEarbudAdapter().snapshot(),
+            retainedCasePercent = 84,
+        )
+        val card = DeviceSessionUiProjector.project(DeviceSessionSnapshot(state, "token"))
+        val chargeCase = card.batteries.single { it.label == "充电盒" }
+        assertEquals("84%", chargeCase.value)
+        assertTrue(chargeCase.cached)
     }
 
     @Test
@@ -131,15 +219,12 @@ class DashboardUiStateTest {
             listOf(NoiseMode.ANC, NoiseMode.OFF, NoiseMode.TRANSPARENCY),
             control.supportedModes,
         )
-        assertEquals(
-            DeviceMetricKind.NOISE_MODE,
-            card.metrics.single { it.label == "模式" }.kind,
-        )
+        assertEquals("降噪", control.value)
         assertEquals("token", card.sessionToken)
     }
 
     @Test
-    fun bridgeReceiptsAdvanceOnlyTheObservedMiLinkStages() {
+    fun bridgeReceiptsRecordIndependentMiLinkObservations() {
         val state = activeState(FIRST_ADDRESS, "Headset")
         val session = DeviceSessionSnapshot(state, "token")
         val receipt = BridgeReceipt(
@@ -156,9 +241,50 @@ class DashboardUiStateTest {
         )
         val updated = requireNotNull(collection.sessions[FIRST_ADDRESS])
 
-        assertTrue(updated.bridgeObserved)
-        assertFalse(updated.identityQueried)
-        assertEquals(DevicePhase.STATE_ACCEPTED, updated.phase)
+        assertEquals(listOf(true, false, false), DeviceSessionUiProjector.project(updated).miLinkNodes.map { it.observed })
+    }
+
+    @Test
+    fun replayDoesNotInflateRecordCountOrReplaceTheSourceTimestamp() {
+        val state = activeState(FIRST_ADDRESS, "Headset")
+        val receipt = BridgeReceipt(FIRST_ADDRESS, "token", state.revision, "com.milink.service", BridgeStage.IDENTITY_QUERIED, 1000)
+        val initial = DeviceSessionCollection(sessions = mapOf(FIRST_ADDRESS to DeviceSessionSnapshot(state, "token")))
+        val recorded = DeviceSessionReducer.acceptBridgeReceipt(initial, receipt)
+        val replayed = DeviceSessionReducer.acceptBridgeReceipt(recorded, receipt.copy(observedAtMillis = 2000))
+        val legacy = DeviceSessionReducer.acceptBridgeReceipt(replayed, receipt.copy(observedAtMillis = null))
+        val records = requireNotNull(legacy.sessions[FIRST_ADDRESS]).bridgeReceipts
+        assertEquals(1, records.size)
+        assertEquals(1000L, records.single().observedAtMillis)
+    }
+
+    @Test
+    fun pendingReceiptsKeepSourceTimesAndIndependentProcesses() {
+        val state = activeState(FIRST_ADDRESS, "Headset")
+        val receipt = BridgeReceipt(FIRST_ADDRESS, "token", state.revision, "com.milink.service", BridgeStage.STATE_ACCEPTED, 1000)
+        val pending = DeviceSessionReducer.acceptBridgeReceipt(DeviceSessionCollection(), receipt)
+        val secondProcess = DeviceSessionReducer.acceptBridgeReceipt(pending, receipt.copy(consumerProcess = "com.milink.service:provider", observedAtMillis = 2000))
+        val activated = DeviceSessionReducer.reduce(secondProcess, state, "token")
+        val records = requireNotNull(activated.sessions[FIRST_ADDRESS]).bridgeReceipts
+        assertEquals(setOf(1000L, 2000L), records.map { it.observedAtMillis }.toSet())
+        val changedSession = DeviceSessionReducer.reduce(activated, state, "new-token")
+        assertTrue(requireNotNull(changedSession.sessions[FIRST_ADDRESS]).bridgeReceipts.isEmpty())
+    }
+
+    @Test
+    fun sessionHistoryRejectsOldResponsesAndIsClearedForAnotherConnection() {
+        val state = activeState(FIRST_ADDRESS, "Headset")
+        val initial = DeviceSessionReducer.reduce(DeviceSessionCollection(), state, "token")
+        val event = SessionEvent(2, 1000, SessionEventKind.MODE_REPORTED, NoiseMode.ANC.name)
+        val history = SessionHistorySnapshot(FIRST_ADDRESS, "token", listOf(event))
+        val recorded = DeviceSessionReducer.acceptSessionHistory(initial, history)
+        assertEquals(listOf(event), recorded.sessions[FIRST_ADDRESS]?.sessionHistory)
+        assertEquals(recorded, DeviceSessionReducer.acceptSessionHistory(recorded, history.copy(sessionToken = "old-token")))
+        assertEquals(recorded, DeviceSessionReducer.acceptSessionHistory(recorded, history.copy(events = listOf(event.copy(sequence = 1)))))
+        assertEquals(recorded, DeviceSessionReducer.acceptSessionHistory(recorded, history.copy(address = SECOND_ADDRESS)))
+        val updated = DeviceSessionReducer.reduce(recorded, state.copy(revision = state.revision + 1), "token")
+        assertEquals(listOf(event), updated.sessions[FIRST_ADDRESS]?.sessionHistory)
+        val reconnected = DeviceSessionReducer.reduce(updated, state, "new-token")
+        assertEquals(null, reconnected.sessions[FIRST_ADDRESS]?.sessionHistory)
     }
 
     private fun activeState(address: String, name: String) = EarbudState(

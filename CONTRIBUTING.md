@@ -16,7 +16,7 @@
 ## 开发环境
 
 - JDK 17；
-- Android SDK 37；
+- Android SDK 37.2（SDK Manager 中的 `platforms;android-37.2`）；
 - Git；
 - 用于实机验证的 Android 15+ HyperOS 设备和 LSPosed API 101+。
 
@@ -157,6 +157,10 @@ node tools/validate-docs.mjs
 2026-11-08，SWARMOO MO3 PRO 的 #97 贡献者确认 #126 最终维护包 `be6152e4` 的双耳电量与
 四态控制正常，日志同时确认 MTU、双特征和重连。2026-11-13 收尾只同步主线及验证记录；
 后来反馈的单耳模式未开放继续在 #97 跟踪，不将双耳结果外推为单耳验证。
+
+2026-12-07，维护者授权将森海塞尔 #125（原 PR #122）按现有证据合入。保留作者提交及
+MOMENTUM 4 原版实测记录。维护版模式行为仍待实机复核，ACCENTUM 两款按参考协议记录。
+后续设备问题通过新 Issue 跟踪。此合入例外仅适用于 #125。
 
 ### 提交要求
 
