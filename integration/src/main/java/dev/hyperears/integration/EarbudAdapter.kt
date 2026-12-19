@@ -658,6 +658,7 @@ object EarbudAdapterRegistry {
         add(Registration(roseGroup, ::RoseLuliXAdapter))
         add(Registration(roseGroup, ::RoseLuliUltraAdapter))
         add(Registration(roseGroup, ::RoseEarfreeI5Adapter))
+        add(Registration(roseGroup, ::RoseCambrianAdapter))
         add(Registration(roseGroup, ::RoseEarfreeProtocolFamilyAdapter))
         add(Registration(roseGroup, ::RoseBudsFeelMk2Adapter))
         add(Registration(roseGroup, ::RoseBudsFeelProtocolFamilyAdapter))

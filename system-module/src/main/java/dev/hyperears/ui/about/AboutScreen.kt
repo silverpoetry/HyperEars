@@ -299,6 +299,12 @@ internal val supportBrands = listOf(
                 noiseControl = "降噪 / 关闭 / 通透 / 抗风噪",
             ),
             SupportEntry(
+                name = "ROSE CAMBRIAN（寒武纪）",
+                evidence = EvidenceLevel.REFERENCE_PROTOCOL,
+                battery = BatteryCapability.SYSTEM,
+                noiseControl = "无",
+            ),
+            SupportEntry(
                 name = "ROSE Ceramics X（琉璃 X）",
                 evidence = EvidenceLevel.VERIFIED,
                 battery = BatteryCapability.SYSTEM,
