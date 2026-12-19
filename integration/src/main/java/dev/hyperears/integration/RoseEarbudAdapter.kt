@@ -146,6 +146,9 @@ class RoseLuliXAdapter : RoseEarbudAdapter() {
             notificationsRequired = true,
             peerSelection = GattPeerSelection.CompanionDevice(
                 filter = GattScanFilterSpec(deviceName = COMPANION_DEVICE_NAME),
+                alternativeFilters = listOf(
+                    GattScanFilterSpec(manufacturerId = COMPANION_MANUFACTURER_ID),
+                ),
                 matcher = RoseLuliXGattPeerMatcher,
                 scanTimeoutMs = 20_000L,
                 allowSessionAddress = true,

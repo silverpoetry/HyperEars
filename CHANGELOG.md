@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- 为 ROSE Ceramics X 在 Android 15 上验证两种 BLE 广播过滤条件，补充扫描诊断。
+
 ## [4.1.0] - 2026-12-19
 
 ### 新增适配

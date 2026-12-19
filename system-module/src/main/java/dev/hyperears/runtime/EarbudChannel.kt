@@ -1,5 +1,6 @@
 package dev.hyperears.runtime
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
@@ -17,7 +18,11 @@ import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.os.Build
 import android.os.ParcelUuid
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.util.size
 import dev.hyperears.integration.EarbudTransportSpec
@@ -294,6 +299,15 @@ private class AndroidBluetoothSocketChannel(
         runCatching(socket::close)
     }
 }
+
+// On SDK 35 try the adapter's advertised alternatives as independent filters. On other
+// hosts keep software name matching so that cached-only companion names still work.
+internal fun GattPeerSelection.CompanionDevice.platformFilters(sdk: Int): List<GattScanFilterSpec> =
+    when {
+        sdk == 35 && alternativeFilters.isNotEmpty() -> listOf(filter) + alternativeFilters
+        filter.manufacturerId != null || filter.serviceUuid != null -> listOf(filter)
+        else -> emptyList()
+    }
 
 /** BLE GATT implementation of the common byte-channel contract. */
 @SuppressLint("MissingPermission")
@@ -592,34 +606,26 @@ private class AndroidGattChannel(
                 }
             }
         }
-        val scanFilters = if (
-            selection.filter.manufacturerId == null && selection.filter.serviceUuid == null
-        ) {
-            // Device names are intentionally matched from ScanResult in software. Passing a
-            // device-name-only spec as an empty ScanFilter can suppress advertisements on some
-            // Android Bluetooth stacks, so use the platform's explicit unfiltered form.
-            emptyList()
-        } else {
-            listOf(selection.filter.toAndroidScanFilter())
-        }
+        val scanFilters = selection.platformFilters(Build.VERSION.SDK_INT)
+            .map { it.toAndroidScanFilter() }
         val scanSettings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()
-        ModuleLog.debug(
-            GATT_SCAN_COMPONENT,
+        ModuleLog.debug(GATT_SCAN_COMPONENT) {
             "scan starting endpoint=${spec.id} timeoutMs=${selection.scanTimeoutMs} " +
-                "platformFilters=${scanFilters.size} callbackType=${scanSettings.callbackType}",
-        )
+                "platformFilters=${scanFilters.size} callbackType=${scanSettings.callbackType} " +
+                scanConditions()
+        }
         try {
             scanner.startScan(scanFilters, scanSettings, callback)
+            ModuleLog.debug(GATT_SCAN_COMPONENT) { "startScan returned endpoint=${spec.id}" }
             return try {
                 withTimeout(selection.scanTimeoutMs) { completion.await() }
             } catch (error: TimeoutCancellationException) {
-                ModuleLog.debug(
-                    GATT_SCAN_COMPONENT,
+                ModuleLog.debug(GATT_SCAN_COMPONENT) {
                     "scan timed out endpoint=${spec.id} callbacks=${callbackCount.get()} " +
-                        "unique=${uniqueCandidates.size}",
-                )
+                        "unique=${uniqueCandidates.size} " + scanConditions()
+                }
                 throw IOException(
                     "BLE companion endpoint was not found within ${selection.scanTimeoutMs}ms",
                     error,
@@ -793,13 +799,22 @@ private class AndroidGattChannel(
     private fun BluetoothGattCharacteristic.describe(): String =
         "${uuid}#${instanceId}/properties=0x${properties.toString(16)}"
 
+    private fun scanConditions(): String {
+        val interactive = runCatching { appContext.getSystemService(PowerManager::class.java)?.isInteractive }
+            .getOrNull()
+        val location = runCatching { appContext.getSystemService(LocationManager::class.java)?.isLocationEnabled }
+            .getOrNull()
+        val permission = runCatching {
+            appContext.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+        }.getOrNull()
+        return "interactive=$interactive locationEnabled=$location scanPermission=$permission"
+    }
+
     private fun GattScanFilterSpec.toAndroidScanFilter(): ScanFilter {
         val builder = ScanFilter.Builder()
         manufacturerId?.let { builder.setManufacturerData(it, byteArrayOf()) }
         serviceUuid?.let { builder.setServiceUuid(ParcelUuid.fromString(it)) }
-        // Device names are matched in software from ScanResult plus BluetoothDevice cache. Some
-        // companion endpoints expose their name only after GATT discovery, so platform name
-        // filtering can suppress an otherwise valid candidate before the Adapter sees it.
+        deviceName?.let { builder.setDeviceName(it) }
         return builder.build()
     }
 
