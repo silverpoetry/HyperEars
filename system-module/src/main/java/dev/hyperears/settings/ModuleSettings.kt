@@ -71,12 +71,11 @@ data class BatteryPresentationSettings(
     val remindersEnabled: Boolean get() = headsetLow.percent != null || caseLow.percent != null
 }
 
-/**
- * Settings shared with injected processes through libxposed RemotePreferences.
- *
- * Writes deliberately use the platform editor and synchronous [SharedPreferences.Editor.commit]:
- * callers need the result before updating the local mirror or reporting a successful change.
- */
+internal enum class SettingsCommit { SYNCED, PENDING, LOCAL_ERROR }
+
+internal data class SettingsResult(val settings: ModuleSettings, val status: SettingsCommit)
+
+/** Persist the latest user choice and its retry marker in the same local transaction. */
 @SuppressLint("ApplySharedPref", "UseKtx")
 object ModuleSettingsStore {
     const val PREFERENCES_GROUP = "hyper_ears_settings"
@@ -119,7 +118,7 @@ object ModuleSettingsStore {
         ),
     )
 
-    fun write(preferences: SharedPreferences, settings: ModuleSettings): Boolean =
+    private fun edit(preferences: SharedPreferences, settings: ModuleSettings): SharedPreferences.Editor =
         preferences.edit()
             .putString(MORE_SETTINGS_TARGET, settings.moreSettingsTarget.name)
             // Keep the former boolean synchronized so a temporary downgrade retains the closest
@@ -139,50 +138,49 @@ object ModuleSettingsStore {
             .putStringSet(DISABLED_ADAPTER_IDS, settings.disabledAdapterIds.toRemotePreferencesSet())
             .putStringSet(FORCED_ADAPTER_IDS,
                 ForcedAdapterSettings.encode(settings.forcedAdapterIds).toRemotePreferencesSet())
-            .commit()
 
     fun readLocal(context: Context): ModuleSettings = read(localPreferences(context))
 
-    fun writeLocal(
-        context: Context,
-        settings: ModuleSettings,
-        pendingRemoteWrite: Boolean,
-    ): Boolean {
-        val preferences = localPreferences(context)
-        val settingsCommitted = write(preferences, settings)
-        val metadataCommitted = preferences.edit()
-            .putBoolean(REMOTE_WRITE_PENDING, pendingRemoteWrite)
-            .commit()
-        return settingsCommitted && metadataCommitted
+    internal fun hasPendingWrite(local: SharedPreferences): Boolean = local.getBoolean(REMOTE_WRITE_PENDING, false)
+
+    internal fun save(local: SharedPreferences, remote: SharedPreferences?, updated: ModuleSettings): SettingsResult {
+        val previous = read(local)
+        if (!edit(local, updated).putBoolean(REMOTE_WRITE_PENDING, true).commit()) {
+            return SettingsResult(previous, SettingsCommit.LOCAL_ERROR)
+        }
+        return publish(local, remote, updated)
     }
 
-    /**
-     * Migrates the former app-local settings once, then treats libxposed RemotePreferences as
-     * the single runtime source of truth. Local preferences remain only as an offline UI mirror.
-     */
-    fun synchronizeRemote(context: Context, remote: SharedPreferences): ModuleSettings {
-        val local = localPreferences(context)
-        val migrationRequired = !local.getBoolean(REMOTE_MIGRATION_COMPLETE, false)
-        val pendingWrite = local.getBoolean(REMOTE_WRITE_PENDING, false)
-        val remoteConfigured = PREFERENCE_KEYS.any(remote::contains)
-        val navigationMigrationRequired =
-            !remote.contains(MORE_SETTINGS_TARGET) &&
-                remote.contains(LEGACY_PREFER_VENDOR_CONTROL_APP)
-        val effective = if (migrationRequired || pendingWrite || !remoteConfigured) {
-            read(local).also { write(remote, it) }
-        } else {
-            read(remote)
+    private fun publish(local: SharedPreferences, remote: SharedPreferences?, value: ModuleSettings): SettingsResult {
+        val written = remote != null && runCatching { edit(remote, value).commit() }.getOrDefault(false)
+        if (!written) return SettingsResult(value, SettingsCommit.PENDING)
+        val acknowledged = local.edit()
+            .putBoolean(REMOTE_WRITE_PENDING, false)
+            .putBoolean(REMOTE_MIGRATION_COMPLETE, true)
+            .commit()
+        return SettingsResult(value, if (acknowledged) SettingsCommit.SYNCED else SettingsCommit.LOCAL_ERROR)
+    }
+
+    internal fun synchronizeRemote(local: SharedPreferences, remote: SharedPreferences): SettingsResult {
+        val cached = read(local)
+        if (hasPendingWrite(local)) return publish(local, remote, cached)
+        // A populated remote may predate a reinstall. A pending local edit always wins above.
+        if (PREFERENCE_KEYS.none(remote::contains)) return save(local, remote, cached)
+        val live = read(remote)
+        if (!remote.contains(MORE_SETTINGS_TARGET) && remote.contains(LEGACY_PREFER_VENDOR_CONTROL_APP)) {
+            return save(local, remote, live)
         }
-        if (navigationMigrationRequired) write(remote, effective)
-        write(local, effective)
-        local.edit()
+        if (cached == live && local.getBoolean(REMOTE_MIGRATION_COMPLETE, false)) {
+            return SettingsResult(live, SettingsCommit.SYNCED)
+        }
+        val mirrored = edit(local, live)
             .putBoolean(REMOTE_MIGRATION_COMPLETE, true)
             .putBoolean(REMOTE_WRITE_PENDING, false)
             .commit()
-        return effective
+        return SettingsResult(live, if (mirrored) SettingsCommit.SYNCED else SettingsCommit.LOCAL_ERROR)
     }
 
-    private fun localPreferences(context: Context): SharedPreferences =
+    internal fun localPreferences(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFERENCES_GROUP, Context.MODE_PRIVATE)
 
     private fun readMoreSettingsTarget(preferences: SharedPreferences): MoreSettingsTarget {
