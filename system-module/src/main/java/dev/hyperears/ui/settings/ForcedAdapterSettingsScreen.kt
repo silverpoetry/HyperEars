@@ -146,7 +146,7 @@ private fun ProbeChoice(
     val icon = if (navigation) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Default.Check
     when (style) {
         UiStyle.MATERIAL3 -> ListItem(
-            headlineContent = { Text(title) }, supportingContent = { Text(detail) },
+            content = { Text(title) }, supportingContent = { Text(detail) },
             trailingContent = { if (selected || navigation) Icon(icon, if (selected) localizedText("selected_205837") else null) },
             modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
         )

@@ -150,7 +150,7 @@ fun AboutScreen(
                     ) {
                         Column {
                             ListItem(
-                                headlineContent = { Text(localizedText("compatibility")) },
+                                content = { Text(localizedText("compatibility")) },
                                 supportingContent = { Text(localizedText("view_supported_brands_models_and_capabilities")) },
                                 colors = ListItemDefaults.colors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -163,7 +163,7 @@ fun AboutScreen(
                             )
                             projectLinks.forEach { link ->
                                 ListItem(
-                                    headlineContent = { Text(link.title) },
+                                    content = { Text(link.title) },
                                     supportingContent = { Text(link.detail) },
                                     colors = ListItemDefaults.colors(
                                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -178,7 +178,7 @@ fun AboutScreen(
                                 )
                             }
                             ListItem(
-                                headlineContent = { Text(localizedText("check_for_updates")) },
+                                content = { Text(localizedText("check_for_updates")) },
                                 supportingContent = { Text(updateCheckState.detailText()) },
                                 colors = ListItemDefaults.colors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,

@@ -264,7 +264,7 @@ private fun <T> SelectionPreference(
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth()) {
         ListItem(
-            headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
+            content = { Text(title, fontWeight = FontWeight.Medium) },
             supportingContent = if (detail == null) null else {{ Text(detail) }},
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -582,7 +582,7 @@ private fun AdapterGroupHeader(
 ) {
     val haptics = rememberSwitchHaptics()
     ListItem(
-        headlineContent = {
+        content = {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
@@ -651,7 +651,7 @@ private fun TogglePreference(
 ) {
     val haptics = rememberSwitchHaptics()
     ListItem(
-        headlineContent = {
+        content = {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -687,7 +687,7 @@ private fun NavigationPreference(
     onClick: () -> Unit,
 ) {
     ListItem(
-        headlineContent = {
+        content = {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -727,7 +727,7 @@ private fun ActionPreference(
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
     }
     ListItem(
-        headlineContent = {
+        content = {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
