@@ -8,30 +8,19 @@
 - 能够在系统异常时进入安全模式或通过 ADB 禁用模块；
 - 目标耳机已经通过系统蓝牙完成配对。
 
-HyperEars 的必选核心作用域只有：
+### 选择作用域
 
-```text
-com.android.bluetooth
-com.milink.service
-```
+| 想使用的功能 | 需要勾选的应用 |
+| --- | --- |
+| 识别和控制耳机 | 系统蓝牙 `com.android.bluetooth`、设备互联 `com.milink.service` |
+| 连接时显示弹窗、超级岛或电量通知 | 另选系统蓝牙扩展 `com.xiaomi.bluetooth` |
+| 厂商控制 App 运行时自动退避 | 按[控制 App 目录](control-apps.md)勾选实际安装的包名，然后打开“运行时退避” |
 
-从 3.0.0 起，模块另外声明可选作用域 `com.xiaomi.bluetooth`（系统蓝牙扩展）。
-启用“连接时显示”或“耳机电量通知”时需要勾选它，并重启对应宿主进程。
-“连接时显示”默认使用“智能”，也可选“仅弹窗”“仅超级岛”或“关闭”；
-耳机电量通知默认关闭。无需勾选 System UI 或系统设置。
-
-可选作用域见[厂商控制 App 与 LSPosed 作用域](control-apps.md)。只选择设备上实际安装、
-且确实会用于控制当前耳机的 App；同一品牌存在多个候选包名时，选择实际使用的版本即可。
-控制 App 作用域只安装进程存活 Hook，用于控制权仲裁；不会 Hook 厂商界面、协议实现或
-蓝牙业务，也不会主动建立蓝牙连接。仅打开已安装控制 App 的页面不依赖作用域，但运行时
-退避必须依赖已 Hook 进程的 Binder 登记。
-
-请勿为了“提高兼容性”额外勾选系统设置、System UI 或所有应用。扩大作用域不会增加
-功能，只会增加不必要的注入面。
+只需要从“更多设置”打开厂商 App 时，安装对应 App 即可。系统设置和 System UI 无需加入作用域。
 
 ## 2. 下载与校验
 
-只从项目 [GitHub Releases](https://github.com/silverpoetry/HyperEars/releases) 下载：
+在项目 [GitHub Releases](https://github.com/silverpoetry/HyperEars/releases) 获取同一版本的安装包和校验文件。
 
 ```text
 HyperEars-vX.Y.Z.apk
@@ -67,6 +56,8 @@ Get-Content .\HyperEars-vX.Y.Z.apk.sha256
 模块不负责首次蓝牙配对。耳机必须先能在系统蓝牙页面正常连接和播放声音。
 
 ## 4. 设置与快捷控制
+
+设置先保存在本机。LSPosed 暂时不可用时，页面会提示稍后同步。服务恢复后自动提交最新选择，收到确认后作用域才会取得新值。
 
 设置页提供以下策略：
 
