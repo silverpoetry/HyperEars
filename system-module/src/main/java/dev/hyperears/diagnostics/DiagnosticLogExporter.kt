@@ -1,11 +1,11 @@
 package dev.hyperears.diagnostics
 
-import dev.hyperears.localization.localizedText
-
 import android.content.Context
 import android.net.Uri
 import android.os.Build
 import dev.hyperears.BuildConfig
+import dev.hyperears.R
+import dev.hyperears.localization.localizedText
 import dev.hyperears.root.RootShell
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -79,19 +79,19 @@ internal object DiagnosticLogExporter {
                 } else {
                     ""
                 },
-                lsposedError = if (lsposedResult.success) null else lsposedResult.describe(localizedText("read")),
+                lsposedError = if (lsposedResult.success) null else lsposedResult.describe(localizedText(R.string.read)),
                 appLog = AppDiagnosticLog.read(context),
             )
             val output = requireNotNull(context.contentResolver.openOutputStream(destination, "w")) {
-                localizedText("unable_to_open_the_export_location")
+                localizedText(R.string.unable_to_open_the_export_location)
             }
             output.bufferedWriter(Charsets.UTF_8).use { writer ->
                 writer.write(report.render())
             }
             val status = when {
-                !lsposedResult.success -> "logs_module_failed"
-                report.lsposedLog.isBlank() -> "logs_module_empty"
-                else -> "logs_exported"
+                !lsposedResult.success -> R.string.logs_module_failed
+                report.lsposedLog.isBlank() -> R.string.logs_module_empty
+                else -> R.string.logs_exported
             }
             DiagnosticExportResult(true, localizedText(status))
         }.getOrElse { error ->

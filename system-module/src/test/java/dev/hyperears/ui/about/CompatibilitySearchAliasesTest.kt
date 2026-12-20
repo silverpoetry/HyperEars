@@ -6,6 +6,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CompatibilitySearchAliasesTest {
+    @get:org.junit.Rule
+    val resourceFixture = dev.hyperears.localization.ChineseLabels()
+
     @Test
     fun catalogCoversRuntimeModelsIncludingProtocolReplacements() {
         val entries = supportBrands.flatMap(SupportBrand::entries)
@@ -18,10 +21,12 @@ class CompatibilitySearchAliasesTest {
     fun modelNamesAndAliasesAreIndependentOfDisplayLanguage() {
         val previous = Locale.getDefault()
         try {
-            for (locale in listOf(Locale.US, Locale.KOREA, Locale.CHINA)) {
+            for (locale in listOf(Locale.US, Locale.KOREA, Locale.CHINA, Locale.TAIWAN, Locale.JAPAN)) {
                 Locale.setDefault(locale)
                 assertTrue(filterSupportBrands("Sony wind").isNotEmpty())
                 assertTrue(filterSupportBrands("Sony 抗风噪").isNotEmpty())
+                assertTrue(filterSupportBrands("Sony 抗風噪").isNotEmpty())
+                assertTrue(filterSupportBrands("Sony 風切り音低減").isNotEmpty())
                 assertTrue(filterSupportBrands("Sony 노이즈 캔슬링").isNotEmpty())
                 assertEquals("samsung-galaxy-buds2-pro", find("SM-R510").id)
                 assertEquals("technics-eah-az80", find("Technics EAH-AZ80").id)

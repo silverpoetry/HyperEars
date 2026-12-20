@@ -109,9 +109,15 @@ node tools/validate-docs.mjs
 ### 维护兼容性和翻译
 
 1. 在 [compatibility.tsv](system-module/src/main/resources/hyperears/compatibility.tsv) 记录型号、搜索别名、适配器 ID、形态、证据和能力。条目 ID 稳定，多个注册项用逗号分开，零售别名用竖线分开。系列型号可共用同一个注册项。
-2. 固定型号直接写原名。可翻译的品牌和说明以 `@` 引用文本键，控制说明直接写键名。同步维护 [i18n](system-module/src/main/resources/hyperears/i18n) 下三份 UTF-8 资源及格式参数。
+2. 固定型号直接写原名。可翻译的品牌和说明以 `@` 引用文本键，控制说明直接写键名。同步维护[五种语言的 Android 资源](system-module/src/main/res)及格式参数。目录里引用的新文本键还要在 [CatalogLabels.kt](system-module/src/main/java/dev/hyperears/ui/about/CatalogLabels.kt) 中对应到资源 ID。
 3. 在协议页记录触发条件和例外。在 [verification.tsv](docs/verification.tsv) 按功能补充原版或维护版的复核提交、环境和证据链接。
 4. 运行 `node tools/compatibility.mjs` 更新 [型号速查](docs/models.md)，然后执行文档校验与单元测试。注册表决定协议候选，目录只描述潜在支持。
+
+应用文案放入 `strings.xml`。英语用默认目录 `values`，简体中文和繁体中文分别用
+`values-b+zh+Hans` 和 `values-b+zh+Hant`，韩语和日语用 `values-ko` 和 `values-ja`。
+带数量的文案使用 Android 的 `plurals`。MiLink 卡片的短标签放入各目录下的
+`card_strings.xml`。构建时按 [应用语言清单](system-module/src/main/res/xml/locales_config.xml)
+生成模块类加载器可读取的资源，卡片显示时按宿主语言选择。
 
 ### 提交要求
 

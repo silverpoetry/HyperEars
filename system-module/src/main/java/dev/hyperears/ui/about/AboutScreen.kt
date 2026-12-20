@@ -1,7 +1,6 @@
 package dev.hyperears.ui.about
 
-import dev.hyperears.localization.localizedText
-
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,57 +26,61 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.hyperears.BuildConfig
+import dev.hyperears.R
+import dev.hyperears.localization.localizedText
 import dev.hyperears.ui.components.HyperEarsPage
 import dev.hyperears.update.ReleaseInfo
 import dev.hyperears.update.UpdateCheckResult
 import dev.hyperears.update.UpdateCheckUiState
 
 internal data class ProjectLink(
-    private val titleKey: String,
-    private val detailKey: String,
+    @StringRes private val titleRes: Int,
+    @StringRes private val detailRes: Int,
     val url: String,
 ) {
-    val title: String get() = localizedText(titleKey)
-    val detail: String get() = localizedText(detailKey)
+    val title: String get() = localizedText(titleRes)
+    val detail: String get() = localizedText(detailRes)
 }
 
 internal val projectLinks = listOf(
     ProjectLink(
-        titleKey = "source_code",
-        detailKey = "github_repository",
+        titleRes = R.string.source_code,
+        detailRes = R.string.github_repository,
         url = "https://github.com/silverpoetry/HyperEars",
     ),
     ProjectLink(
-        titleKey = "report_an_issue",
-        detailKey = "submit_a_compatibility_issue_or_feature_suggestion",
+        titleRes = R.string.report_an_issue,
+        detailRes = R.string.feedback_summary,
         url = "https://github.com/silverpoetry/HyperEars/issues/new/choose",
     ),
     ProjectLink(
-        titleKey = "open_source_licenses",
-        detailKey = "gnu_gpl_license",
+        titleRes = R.string.open_source_licenses,
+        detailRes = R.string.gnu_gpl_license,
         url = "https://github.com/silverpoetry/HyperEars/blob/main/LICENSE",
     ),
     ProjectLink(
-        titleKey = "third_party_notices",
-        detailKey = "protocol_sources_and_third_party_licenses",
+        titleRes = R.string.third_party_notices,
+        detailRes = R.string.notices_summary,
         url = "https://github.com/silverpoetry/HyperEars/blob/main/THIRD_PARTY_NOTICES.md",
     ),
     ProjectLink(
-        titleKey = "privacy",
-        detailKey = "local_data_handling_and_permission_boundaries",
+        titleRes = R.string.privacy,
+        detailRes = R.string.privacy_summary,
         url = "https://github.com/silverpoetry/HyperEars/blob/main/PRIVACY.md",
     ),
 )
 
+@Composable
 internal fun UpdateCheckUiState.detailText(): String = when {
-    checking -> localizedText("checking_for_updates")
-    result is UpdateCheckResult.Available -> localizedText("new_version_found", result.release.version)
-    result == UpdateCheckResult.UpToDate -> localizedText("you_are_up_to_date")
+    checking -> stringResource(R.string.checking_for_updates)
+    result is UpdateCheckResult.Available -> stringResource(R.string.new_version_found, result.release.version)
+    result == UpdateCheckResult.UpToDate -> stringResource(R.string.you_are_up_to_date)
     result is UpdateCheckResult.Failed -> result.message
-    else -> localizedText("get_the_latest_version_from_github_releases")
+    else -> stringResource(R.string.download_latest)
 }
 
 internal fun UpdateCheckUiState.openOrCheck(
@@ -98,7 +101,7 @@ fun AboutScreen(
     onOpenCompatibility: () -> Unit,
     bottomContentPadding: Dp = 0.dp,
 ) {
-    HyperEarsPage(title = localizedText("about")) { pagePadding, scrollBehavior ->
+    HyperEarsPage(title = stringResource(R.string.about)) { pagePadding, scrollBehavior ->
         val uriHandler = LocalUriHandler.current
         val listState = rememberLazyListState()
 
@@ -128,7 +131,7 @@ fun AboutScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = localizedText("integrates_third_party_bluetooth_headsets_with_hyp"),
+                        text = stringResource(R.string.app_summary),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -150,8 +153,8 @@ fun AboutScreen(
                     ) {
                         Column {
                             ListItem(
-                                content = { Text(localizedText("compatibility")) },
-                                supportingContent = { Text(localizedText("view_supported_brands_models_and_capabilities")) },
+                                content = { Text(stringResource(R.string.compatibility)) },
+                                supportingContent = { Text(stringResource(R.string.compatibility_summary)) },
                                 colors = ListItemDefaults.colors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                 ),
@@ -178,7 +181,7 @@ fun AboutScreen(
                                 )
                             }
                             ListItem(
-                                content = { Text(localizedText("check_for_updates")) },
+                                content = { Text(stringResource(R.string.check_for_updates)) },
                                 supportingContent = { Text(updateCheckState.detailText()) },
                                 colors = ListItemDefaults.colors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -195,7 +198,7 @@ fun AboutScreen(
             item(key = "copyright") {
                 CenteredContent { modifier ->
                     Text(
-                        text = localizedText("2026_hyperears_contributors_product_names_and_trad"),
+                        text = stringResource(R.string.copyright_notice),
                         modifier = modifier,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

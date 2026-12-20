@@ -1,51 +1,100 @@
 package dev.hyperears.localization
 
+import dev.hyperears.R
+import java.io.File
 import java.util.Locale
-import java.util.Properties
-import org.junit.Assert.assertTrue
+import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.w3c.dom.Element
 
-class LocalizedTextTest {
-    @Test
-    fun selectsSupportedLanguages() {
-        val key = "settings"
-        assertEquals("设置", TranslationCatalog.text(key, Locale.SIMPLIFIED_CHINESE))
-        assertEquals("설정", TranslationCatalog.text(key, Locale.KOREA))
-        assertEquals("Settings", TranslationCatalog.text(key, Locale.US))
+/** Read the real Android source XML in the host JVM, without booting a framework. */
+internal object TestStrings : AppStrings {
+    private val dir = File("src/main/res")
+    private val parser = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+    private val names = R.string::class.java.fields.associate { it.getInt(null) to it.name }
+    private val plurals = R.plurals::class.java.fields.associate { it.getInt(null) to it.name }
+
+    val cardKeys = parser.parse(File(dir, "values/card_strings.xml")).getElementsByTagName("string").let { nodes ->
+        List(nodes.length) { (nodes.item(it) as Element).getAttribute("name") }
     }
 
-    @Test
-    fun unsupportedLanguagesFallBackToEnglish() {
-        assertEquals("Settings", TranslationCatalog.text("settings", Locale.JAPAN))
-    }
-
-    @Test
-    fun formatsArgumentsAfterSelectingTheLocale() {
-        val key = "this_connection_records"
-        assertEquals("This connection · 3 records", TranslationCatalog.text(key, Locale.US, 3))
-        assertEquals("이번 연결 · 기록 3개", TranslationCatalog.text(key, Locale.KOREA, 3))
-    }
-
-    @Test
-    fun localeFilesHaveTheSameKeysAndFormatArguments() {
-        fun load(name: String): Properties = Properties().apply {
-            val stream = requireNotNull(LocalizedTextTest::class.java.classLoader?.getResourceAsStream("hyperears/i18n/$name"))
-            stream.reader(Charsets.UTF_8).use { load(it) }
+    val translations = listOf("en", "zh-Hans", "zh-Hant", "ja", "ko").associateWith { tag ->
+        val folder = when (tag) {
+            "en" -> "values"
+            "zh-Hans", "zh-Hant" -> "values-b+" + tag.replace('-', '+')
+            else -> "values-$tag"
         }
-
-        val english = load("messages.properties")
-        val placeholder = Regex("""%([0-9]+)[$]s""")
-        for (name in listOf("messages_ko.properties", "messages_zh.properties")) {
-            val translation = load(name)
-            assertEquals(english.stringPropertyNames(), translation.stringPropertyNames())
-            for (key in english.stringPropertyNames()) {
-                val expected = placeholder.findAll(english.getProperty(key)).map { it.value }.toSet()
-                val actual = placeholder.findAll(translation.getProperty(key)).map { it.value }.toSet()
-                assertEquals(key, expected, actual)
-                assertTrue(key, translation.getProperty(key).isNotBlank())
+        buildMap<String, String> {
+            for (file in listOf("strings.xml", "card_strings.xml")) {
+                val entries = parser.parse(File(dir, "$folder/$file")).documentElement.childNodes
+                for (i in 0 until entries.length) {
+                    val node = entries.item(i) as? Element ?: continue
+                    val key = node.getAttribute("name")
+                    if (node.tagName == "plurals") {
+                        val items = node.getElementsByTagName("item")
+                        for (j in 0 until items.length) {
+                            val item = items.item(j) as Element
+                            put(key + "." + item.getAttribute("quantity"), item.textContent)
+                        }
+                    } else if (node.getAttribute("translatable") != "false") {
+                        put(key, node.textContent.removeSurrounding("\"").replace("\\n", "\n"))
+                    }
+                }
             }
         }
+    }
+
+    private fun language(locale: Locale) = when (locale.language) {
+        "zh" -> if (locale.script == "Hant" || locale.country in setOf("TW", "HK", "MO")) "zh-Hant" else "zh-Hans"
+        "ja", "ko" -> locale.language
+        else -> "en"
+    }
+
+    override fun text(id: Int, vararg args: Any): String {
+        val template = translations.getValue(language(Locale.getDefault())).getValue(names.getValue(id))
+        return if (args.isEmpty()) template else template.format(*args)
+    }
+
+    override fun quantity(id: Int, count: Int): String {
+        val table = translations.getValue(language(Locale.getDefault()))
+        val key = plurals.getValue(id)
+        return ((if (count == 1) table["$key.one"] else null) ?: table.getValue("$key.other")).format(count)
+    }
+
+    override fun variants(id: Int) = translations.values.map { it.getValue(names.getValue(id)) }.distinct()
+}
+
+class LocalizedTextTest {
+    @get:org.junit.Rule
+    val resources = ChineseLabels()
+
+    @Test
+    fun applicationAndModuleTranslationsAgree() {
+        val labels = mapOf("en" to "Settings", "zh-Hans" to "设置", "zh-Hant" to "設定",
+            "ja" to "設定", "ko" to "설정")
+        val expected = TestStrings.translations.getValue("en").keys.filterNot { it.endsWith(".one") }.toSet()
+        for ((language, label) in labels) {
+            val strings = TestStrings.translations.getValue(language)
+            assertEquals(language, expected, strings.keys.filterNot { it.endsWith(".one") }.toSet())
+            assertEquals(label, strings.getValue("settings"))
+            assertTrue(strings.values.none(String::isBlank))
+            for (key in TestStrings.cardKeys) {
+                assertEquals(language + key, strings.getValue(key), CardText.text(key, language))
+            }
+        }
+        assertEquals("Game mode", CardText.text("game_mode", "unknown"))
+    }
+
+    @Test
+    fun quantityFormsAreSelectedIndependently() {
+        Locale.setDefault(Locale.US)
+        assertEquals("1 connected device", localizedQuantity(R.plurals.connected_devices, 1))
+        assertEquals("2 connected devices", localizedQuantity(R.plurals.connected_devices, 2))
+        assertEquals("1 MiLink process", localizedQuantity(R.plurals.milink_processes, 1))
+        assertEquals("This connection · 1 record", localizedQuantity(R.plurals.this_connection_records, 1))
+        assertEquals("This connection · 0 records", localizedQuantity(R.plurals.this_connection_records, 0))
     }
 
     @Test
@@ -59,16 +108,16 @@ class LocalizedTextTest {
             val evidence = dev.hyperears.ui.about.EvidenceLevel.VERIFIED
             val action = dev.hyperears.root.RootAction.RESTART_MILINK
             val link = dev.hyperears.ui.about.projectLinks.first()
-            assertEquals(TranslationCatalog.text("headset_status", Locale.US), node.label)
-            assertEquals(TranslationCatalog.text("device_information", Locale.US), detail.title)
+            assertEquals(localizedText(R.string.headset_status), node.label)
+            assertEquals(localizedText(R.string.device_information), detail.title)
             assertEquals("Settings", destination.label)
             assertEquals("Device verified", evidence.label)
             assertEquals("Restart MiLink", action.title)
             assertEquals("Source code", link.title)
 
             Locale.setDefault(Locale.KOREA)
-            assertEquals(TranslationCatalog.text("headset_status", Locale.KOREA), node.label)
-            assertEquals(TranslationCatalog.text("device_information", Locale.KOREA), detail.title)
+            assertEquals(localizedText(R.string.headset_status), node.label)
+            assertEquals(localizedText(R.string.device_information), detail.title)
             assertEquals("설정", destination.label)
             assertEquals("실기기 검증", evidence.label)
             assertEquals("MiLink 다시 시작", action.title)

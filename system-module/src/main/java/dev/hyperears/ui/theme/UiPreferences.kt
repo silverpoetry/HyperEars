@@ -1,16 +1,18 @@
 package dev.hyperears.ui.theme
 
+import androidx.annotation.StringRes
+import dev.hyperears.R
 import dev.hyperears.localization.localizedText
 
 enum class UiThemeMode(
-    private val displayNameKey: String,
+    @StringRes private val displayNameRes: Int,
 ) {
-    SYSTEM("follow_system"),
-    LIGHT("light"),
-    DARK("dark"),
+    SYSTEM(R.string.follow_system),
+    LIGHT(R.string.light),
+    DARK(R.string.dark),
     ;
 
-    val displayName: String get() = localizedText(displayNameKey)
+    val displayName: String get() = localizedText(displayNameRes)
     fun resolveDark(systemDark: Boolean): Boolean = when (this) {
         SYSTEM -> systemDark
         LIGHT -> false

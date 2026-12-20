@@ -1,7 +1,5 @@
 package dev.hyperears.ui.settings
 
-import dev.hyperears.localization.localizedText
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,7 +15,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.hyperears.R
 import dev.hyperears.ui.components.MiuixHyperEarsPage
 import dev.hyperears.ui.components.rememberSwitchHaptics
 import dev.hyperears.ui.theme.UiPreferences
@@ -38,7 +38,7 @@ fun MiuixAppearanceSettingsScreen(
     onNavigateBack: () -> Unit,
 ) {
     MiuixHyperEarsPage(
-        title = localizedText("interface_settings"),
+        title = stringResource(R.string.interface_settings),
         onNavigateBack = onNavigateBack,
     ) { padding, behavior ->
         LazyColumn(
@@ -60,7 +60,7 @@ fun MiuixAppearanceSettingsScreen(
                 )
             }
             item(key = "theme-header") {
-                MiuixAppearanceSectionTitle(localizedText("theme"))
+                MiuixAppearanceSectionTitle(stringResource(R.string.theme))
             }
             item(key = "theme-mode") {
                 TabRow(
@@ -76,21 +76,21 @@ fun MiuixAppearanceSettingsScreen(
                 )
             }
             item(key = "navigation-header") {
-                MiuixAppearanceSectionTitle(localizedText("navigation_bar"))
+                MiuixAppearanceSectionTitle(stringResource(R.string.navigation_bar))
             }
             item(key = "navigation") {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     MiuixAppearanceSwitch(
-                        title = localizedText("blur"),
-                        summary = localizedText("enable_background_blur_for_the_bottom_navigation_b"),
+                        title = stringResource(R.string.blur),
+                        summary = stringResource(R.string.navigation_blur_summary),
                         checked = preferences.navigationBlur,
                         onCheckedChange = { enabled ->
                             onPreferencesChanged(preferences.copy(navigationBlur = enabled))
                         },
                     )
                     MiuixAppearanceSwitch(
-                        title = localizedText("floating_bottom_bar"),
-                        summary = localizedText("use_a_floating_bottom_bar_separated_from_the_scree"),
+                        title = stringResource(R.string.floating_bottom_bar),
+                        summary = stringResource(R.string.floating_bar_summary),
                         checked = preferences.floatingNavigationBar,
                         onCheckedChange = { enabled ->
                             onPreferencesChanged(
@@ -101,7 +101,7 @@ fun MiuixAppearanceSettingsScreen(
                 }
             }
             item(key = "display-header") {
-                MiuixAppearanceSectionTitle(localizedText("display"))
+                MiuixAppearanceSectionTitle(stringResource(R.string.display))
             }
             item(key = "display") {
                 MiuixScalePreference(
@@ -123,8 +123,8 @@ private fun MiuixScalePreference(
     }
     Card(modifier = Modifier.fillMaxWidth()) {
         BasicComponent(
-            title = localizedText("interface_scale"),
-            summary = localizedText("adjust_the_overall_size_of_app_content_and_control"),
+            title = stringResource(R.string.interface_scale),
+            summary = stringResource(R.string.interface_scale_summary),
             endActions = {
                 Text(
                     text = "${(value * 100).toInt()}%",

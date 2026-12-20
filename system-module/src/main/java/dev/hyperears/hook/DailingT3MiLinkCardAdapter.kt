@@ -14,7 +14,7 @@ internal object DailingT3CardAdapter : NativeAncToggleMiLinkCardAdapter(
 )
 
 internal object DailingGameModeToggleSpec : MiLinkToggleSpec {
-    override val label: String get() = dev.hyperears.localization.localizedText("game_mode")
+    override val label: String get() = dev.hyperears.localization.cardText("game_mode")
 
     override fun render(state: EarbudState): MiLinkToggleState {
         val feature = state.features.get<DailingGameModeFeatureState>()

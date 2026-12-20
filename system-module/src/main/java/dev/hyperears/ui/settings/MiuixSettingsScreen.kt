@@ -1,7 +1,5 @@
 package dev.hyperears.ui.settings
 
-import dev.hyperears.localization.localizedText
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,7 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.hyperears.R
 import dev.hyperears.integration.EarbudAdapterGroup
 import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.ui.components.MiuixHyperEarsPage
@@ -48,7 +48,7 @@ fun MiuixAdapterSettingsScreen(
     onSettingsChanged: (ModuleSettings) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    MiuixHyperEarsPage(title = localizedText("adapter"), onNavigateBack = onNavigateBack) { padding, behavior ->
+    MiuixHyperEarsPage(title = stringResource(R.string.adapter), onNavigateBack = onNavigateBack) { padding, behavior ->
         var expandedGroupId by rememberSaveable { mutableStateOf<String?>(null) }
         val presentations = remember(groups) { groups.toAdapterGroupPresentations() }
         LazyColumn(
@@ -69,7 +69,7 @@ fun MiuixAdapterSettingsScreen(
                     MiuixPreferenceSectionTitle(group.displayName)
                     Card(modifier = Modifier.fillMaxWidth()) {
                         MiuixAdapterGroupHeader(
-                            title = localizedText("all_adapters"),
+                            title = stringResource(R.string.all_adapters),
                             enabledCount = enabledCount,
                             totalCount = group.adapters.size,
                             expanded = expanded,
@@ -149,7 +149,7 @@ private fun MiuixAdapterGroupHeader(
     val haptics = rememberSwitchHaptics()
     BasicComponent(
         title = title,
-        summary = localizedText("enabled", enabledCount, totalCount),
+        summary = stringResource(R.string.enabled, enabledCount, totalCount),
         onClick = onClick,
         endActions = {
             Row(
@@ -165,7 +165,7 @@ private fun MiuixAdapterGroupHeader(
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = if (expanded) localizedText("collapse") else localizedText("expand"),
+                    contentDescription = if (expanded) stringResource(R.string.collapse) else stringResource(R.string.expand),
                     modifier = Modifier.rotate(if (expanded) 90f else 0f),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                 )
@@ -184,7 +184,7 @@ internal fun MiuixActionPreference(
 ) {
     BasicComponent(
         title = title,
-        summary = if (running) localizedText("running", summary) else summary,
+        summary = if (running) stringResource(R.string.running, summary) else summary,
         enabled = available,
         onClick = { if (available && !running) onClick() },
         endActions = {

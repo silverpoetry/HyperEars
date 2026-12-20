@@ -16,27 +16,35 @@ function records(file) {
   });
 }
 
-function translations(suffix) {
+const res = "system-module/src/main/res";
+const languageTags = [...read(res + "/xml/locales_config.xml").matchAll(/<locale android:name="([^"]+)"/g)]
+  .map(match => match[1]);
+
+function translations(tag) {
+  const folder = tag === "en" ? "values" :
+    tag.includes("-") ? "values-b+" + tag.replaceAll("-", "+") : "values-" + tag;
   const entries = new Map();
-  for (const line of read(resources + "/i18n/messages" + suffix + ".properties").split("\n")) {
-    if (!line || line.startsWith("#")) continue;
-    const i = line.indexOf("=");
-    const key = line.slice(0, i);
-    if (i < 1 || entries.has(key)) throw Error("Invalid translation key " + key);
-    entries.set(key, line.slice(i + 1));
+  for (const file of ["strings", "card_strings"]) {
+    const xml = read(res + "/" + folder + "/" + file + ".xml");
+    for (const [, name, raw] of xml.matchAll(/<string name="(\w+)">([^<]+)<\/string>/g)) {
+      if (entries.has(name)) throw Error(tag + ": duplicate translation for " + name);
+      entries.set(name, raw.replace(/^"|"$/g, "").replaceAll("&amp;", "&").replaceAll("&lt;", "<")
+        .replaceAll("&gt;", ">").replaceAll("\\'", "'").replaceAll("\\\"", "\""));
+    }
   }
   return entries;
 }
 
 export function renderCatalog() {
-  const locales = ["_zh", "", "_ko"].map(translations);
+  const locales = languageTags.map(translations);
+  const primary = locales[languageTags.indexOf("zh-Hans")];
   const label = key => {
     if (locales.some(strings => !strings.get(key))) throw Error("Missing translation for " + key);
-    return locales[0].get(key);
+    return primary.get(key);
   };
   const display = text => text.startsWith("@") ? label(text.slice(1)) : text;
   const catalog = read("system-module/src/main/java/dev/hyperears/ui/about/CompatibilityCatalog.kt");
-  const labels = new Map([...catalog.matchAll(/^    ([A-Z_]+)\("([\w]+)"\)/gm)].map(m => [m[1], m[2]]));
+  const labels = new Map([...catalog.matchAll(/^    ([A-Z_]+)\(R\.string\.(\w+)\)/gm)].map(m => [m[1], m[2]]));
   const lines = [
     "# 耳机型号速查", "",
     "搜索完整型号，核对电量和可用模式。点击证据一栏查看协议记录。实际可用的功能取决于耳机回传的状态。", "",

@@ -1,7 +1,5 @@
 package dev.hyperears.ui.about
 
-import dev.hyperears.localization.localizedText
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -26,9 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.hyperears.R
 import dev.hyperears.ui.components.MiuixHyperEarsPage
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.InputField
@@ -39,7 +39,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun MiuixCompatibilityScreen(onNavigateBack: () -> Unit) {
     MiuixHyperEarsPage(
-        title = localizedText("compatibility"),
+        title = stringResource(R.string.compatibility),
         onNavigateBack = onNavigateBack,
     ) { pagePadding, scrollBehavior ->
         var query by rememberSaveable { mutableStateOf("") }
@@ -73,14 +73,14 @@ fun MiuixCompatibilityScreen(onNavigateBack: () -> Unit) {
                             },
                             expanded = searchExpanded,
                             onExpandedChange = { searchExpanded = it },
-                            label = localizedText("search_brands_models_or_capabilities"),
+                            label = stringResource(R.string.search_brands_models_or_capabilities),
                         )
                     },
                     expanded = searchExpanded,
                     onExpandedChange = { searchExpanded = it },
                     outsideEndAction = {
                         Text(
-                            text = localizedText("cancel"),
+                            text = stringResource(R.string.cancel),
                             modifier = Modifier
                                 .padding(end = 12.dp)
                                 .clickable(onClick = closeSearch),
@@ -133,7 +133,7 @@ private fun MiuixCompatibilityBrandCard(brand: SupportBrand) {
                         MiuixCompatibilityEvidenceBadge(entry.evidence)
                     }
                     Text(
-                        text = localizedText("battery_noise_control", entry.battery.label, entry.noiseControl),
+                        text = stringResource(R.string.battery_noise_control, entry.battery.label, entry.noiseControl),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -165,12 +165,12 @@ private fun MiuixCompatibilityEmptyResult() {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = localizedText("no_matches_found"),
+                text = stringResource(R.string.no_matches_found),
                 style = MiuixTheme.textStyles.body1,
                 fontWeight = FontWeight.Medium,
             )
             Text(
-                text = localizedText("try_another_brand_model_or_capability"),
+                text = stringResource(R.string.try_another_brand_model_or_capability),
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )

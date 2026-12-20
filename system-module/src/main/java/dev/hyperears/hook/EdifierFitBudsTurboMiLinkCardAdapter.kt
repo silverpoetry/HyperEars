@@ -1,11 +1,10 @@
 package dev.hyperears.hook
 
-import dev.hyperears.localization.localizedText
-
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.EdifierControlRequest
 import dev.hyperears.integration.EdifierGameModeFeatureState
 import dev.hyperears.integration.EdifierMiLinkPresentationIds
+import dev.hyperears.localization.cardText
 
 /** ANC stays native; wind and game options independently follow protocol evidence. */
 internal object EdifierFitBudsTurboMiLinkCardAdapter : NativeAncToggleMiLinkCardAdapter(
@@ -15,7 +14,7 @@ internal object EdifierFitBudsTurboMiLinkCardAdapter : NativeAncToggleMiLinkCard
 )
 
 internal object EdifierGameModeToggleSpec : MiLinkToggleSpec {
-    override val label: String get() = localizedText("game_mode")
+    override val label: String get() = cardText("game_mode")
 
     override fun render(state: EarbudState): MiLinkToggleState = FitBudsTurboGameModePolicy.render(state)
 

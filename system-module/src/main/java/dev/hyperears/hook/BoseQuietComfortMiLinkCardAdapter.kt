@@ -1,7 +1,5 @@
 package dev.hyperears.hook
 
-import dev.hyperears.localization.localizedText
-
 import android.view.View
 import android.view.ViewGroup
 import dev.hyperears.integration.BoseMiLinkPresentationIds
@@ -9,6 +7,7 @@ import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.MiLinkCardPresentationId
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.integration.StandardControlRequest
+import dev.hyperears.localization.cardText
 import java.lang.ref.WeakReference
 
 /** Quiet/Aware/Wind: Bose's verified wind preset occupies MiLink's unsupported Off slot. */
@@ -199,6 +198,6 @@ private class UnbindingCardBinding(
 private fun MiLinkCardBinding.withUnbind(block: () -> Unit): MiLinkCardBinding =
     UnbindingCardBinding(renderBlock = ::render, unbindBlock = block)
 
-private val WIND_LABEL: String get() = localizedText("wind_noise_reduction")
+private val WIND_LABEL: String get() = cardText("wind_noise_reduction")
 private const val ENABLED_ALPHA = 1.0f
 private const val DISABLED_ALPHA = 0.45f

@@ -1,7 +1,5 @@
 package dev.hyperears.hook
 
-import dev.hyperears.localization.localizedText
-
 import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import android.view.View
@@ -19,6 +17,7 @@ import dev.hyperears.integration.FloS2SoundEffect
 import dev.hyperears.integration.FloS2SoundEffectFeatureState
 import dev.hyperears.integration.MiLinkCardPresentationId
 import dev.hyperears.integration.NoiseMode
+import dev.hyperears.localization.cardText
 import java.lang.ref.WeakReference
 
 /**
@@ -53,7 +52,7 @@ internal object FloS2SoundEffectMiLinkCardAdapter : MiLinkCardAdapter {
         }.getOrNull()
         val items = FloS2SoundEffect.entries.mapIndexed { index, effect ->
             val source = host.sources[index % host.sources.size]
-            host.createItem(root, source, EFFECT_LABELS.getValue(effect), effectIcon(iconResources, effect))
+            host.createItem(root, source, effectLabel(effect), effectIcon(iconResources, effect))
                 ?: return skipped(address, "sound-effect-item-construction-failed")
         }.onEachIndexed { index, item ->
             // Additional choices must not reuse one of the three stock sibling IDs.
@@ -231,13 +230,13 @@ internal object FloS2SoundEffectMiLinkCardAdapter : MiLinkCardAdapter {
     }
 
     private val COMPONENT = "MiLinkUi"
-    private val SOUND_EFFECT_LABEL: String get() = localizedText("sound_effect")
-    private val EFFECT_LABELS = mapOf(
-        FloS2SoundEffect.STANDARD to localizedText("standard"),
-        FloS2SoundEffect.SWIMMING to localizedText("swimming"),
-        FloS2SoundEffect.VOCALS to localizedText("voice"),
-        FloS2SoundEffect.ENHANCED to localizedText("enhanced"),
-    )
+    private val SOUND_EFFECT_LABEL: String get() = cardText("sound_effect")
+    private fun effectLabel(effect: FloS2SoundEffect): String = when (effect) {
+        FloS2SoundEffect.STANDARD -> cardText("standard")
+        FloS2SoundEffect.SWIMMING -> cardText("swimming")
+        FloS2SoundEffect.VOCALS -> cardText("voice")
+        FloS2SoundEffect.ENHANCED -> cardText("enhanced")
+    }
     private val EFFECT_ICONS = mapOf(
         FloS2SoundEffect.STANDARD to R.drawable.ic_flos2_effect_standard,
         FloS2SoundEffect.SWIMMING to R.drawable.ic_flos2_effect_swimming,

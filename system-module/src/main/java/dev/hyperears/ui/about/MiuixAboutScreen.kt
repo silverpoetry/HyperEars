@@ -1,7 +1,5 @@
 package dev.hyperears.ui.about
 
-import dev.hyperears.localization.localizedText
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,9 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.hyperears.BuildConfig
+import dev.hyperears.R
 import dev.hyperears.ui.components.MiuixHyperEarsPage
 import dev.hyperears.update.ReleaseInfo
 import dev.hyperears.update.UpdateCheckUiState
@@ -34,7 +34,7 @@ fun MiuixAboutScreen(
     onOpenCompatibility: () -> Unit,
     bottomContentPadding: Dp = 0.dp,
 ) {
-    MiuixHyperEarsPage(title = localizedText("about")) { pagePadding, scrollBehavior ->
+    MiuixHyperEarsPage(title = stringResource(R.string.about)) { pagePadding, scrollBehavior ->
         val uriHandler = LocalUriHandler.current
         LazyColumn(
             state = rememberLazyListState(),
@@ -61,7 +61,7 @@ fun MiuixAboutScreen(
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     Text(
-                        text = localizedText("integrates_third_party_bluetooth_headsets_with_hyp"),
+                        text = stringResource(R.string.app_summary),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -70,8 +70,8 @@ fun MiuixAboutScreen(
             item(key = "project-links") {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     BasicComponent(
-                        title = localizedText("compatibility"),
-                        summary = localizedText("view_supported_brands_models_and_capabilities"),
+                        title = stringResource(R.string.compatibility),
+                        summary = stringResource(R.string.compatibility_summary),
                         onClick = onOpenCompatibility,
                     )
                     projectLinks.forEach { link ->
@@ -82,7 +82,7 @@ fun MiuixAboutScreen(
                         )
                     }
                     BasicComponent(
-                        title = localizedText("check_for_updates"),
+                        title = stringResource(R.string.check_for_updates),
                         summary = updateCheckState.detailText(),
                         enabled = !updateCheckState.checking,
                         onClick = {
@@ -93,7 +93,7 @@ fun MiuixAboutScreen(
             }
             item(key = "copyright") {
                 Text(
-                    text = localizedText("2026_hyperears_contributors_product_names_and_trad"),
+                    text = stringResource(R.string.copyright_notice),
                     modifier = Modifier.padding(horizontal = 12.dp),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,

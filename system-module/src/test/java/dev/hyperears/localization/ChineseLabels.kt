@@ -8,6 +8,7 @@ class ChineseLabels : ExternalResource() {
     private lateinit var original: Locale
 
     override fun before() {
+        appStrings = TestStrings
         original = Locale.getDefault()
         Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
     }

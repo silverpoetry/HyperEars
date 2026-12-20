@@ -1,7 +1,5 @@
 package dev.hyperears.ui.dashboard
 
-import dev.hyperears.localization.localizedText
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,14 +32,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.hyperears.R
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.ui.components.HyperEarsPage
 import dev.hyperears.ui.theme.isHyperEarsDarkTheme
-import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,7 +62,7 @@ fun DashboardScreen(
             item(key = "runtime") { RuntimeCard(uiState, onRefresh) }
             item(key = "devices") {
                 Text(
-                    text = localizedText("devices"),
+                    text = stringResource(R.string.devices),
                     modifier = Modifier.padding(horizontal = 4.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -72,7 +72,7 @@ fun DashboardScreen(
                 item(key = "empty") {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = if (uiState.runtimeResponsive) localizedText("no_headsets_connected") else localizedText("waiting_for_bluetooth_process_response"),
+                            text = if (uiState.runtimeResponsive) stringResource(R.string.no_headsets_connected) else stringResource(R.string.waiting_for_bluetooth_process_response),
                             modifier = Modifier.padding(24.dp),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -154,7 +154,7 @@ private fun DeviceCard(session: DeviceSessionUiModel, onRequestHistory: () -> Un
             text = {
                 DashboardDetailContent(selected, session, style, onRequestHistory)
             },
-            confirmButton = { TextButton(onClick = { detail = null }) { Text(localizedText("off")) } },
+            confirmButton = { TextButton(onClick = { detail = null }) { Text(stringResource(R.string.close_dialog)) } },
         )
     }
 }
@@ -179,7 +179,7 @@ private fun MaterialModeControl(
                         if (mode != control.selectedMode) onSelect(mode)
                     },
                     trailingIcon = if (mode == control.selectedMode) {
-                        { Icon(Icons.Default.Check, contentDescription = localizedText("current_mode")) }
+                        { Icon(Icons.Default.Check, contentDescription = stringResource(R.string.current_mode)) }
                     } else {
                         null
                     },

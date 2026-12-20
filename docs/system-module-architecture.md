@@ -59,9 +59,10 @@ system-module -> integration -> protocol
 - 候选传输和控制确认策略；
 - 一个 `ProtocolSession`。
 
-Registry 存放工厂而不是 Adapter 单例。同一地址的新会话、不同地址的并行会话都会获得
-独立 Adapter 和独立 ProtocolSession，不共享解码缓冲、序列号、ACK 队列或运行状态。
-Registry 同时提供按品牌组织的只读 Adapter 目录。目录由同一组注册工厂生成，包含参与首次
+注册表的每项 `AdapterDefinition` 包含型号资料、无状态匹配函数和工厂。
+选型返回独立的 `AdapterSelection`。会话管理器仅在新建或更换会话时创建 Adapter。
+每个会话独享 ProtocolSession、解码缓冲、序列号和 ACK 队列。
+设置页按品牌展示只读目录，直接读取定义中的型号资料。目录包含参与首次
 匹配的型号/家族 Adapter，以及只能由协议身份升级得到的具体型号 Adapter；设置 UI 不读取
 型号类或匹配条件。Bluetooth 进程解析设备时按稳定 Adapter ID 跳过已禁用项，并继续按原有
 顺序寻找后续 Adapter，因此关闭具体型号后可以落到家族，关闭家族后可以落到标准 Adapter。
@@ -483,8 +484,9 @@ libxposed `RemotePreferences`，因此修改该开关不会唤醒或重配任何
 6. 新动态状态：增加 `DeviceFeatureState` 子类型与 Adapter 状态契约；
 7. 原生卡片无法表达的呈现：增加独立 MiLinkCardAdapter。
 
-初始 Registry 在进程加载时验证统一门禁：任何直接注册且需要私有协议的 Adapter，都必须
-以系统整机电量、流转能力、空噪声模式和空专用卡片开始，并使用 `PROTOCOL_HANDSHAKE`。
+单元测试遍历注册表检查初始能力。运行时只检查选中的实例，核对 ID、启用状态和探测条件。
+需要私有协议的初始 Adapter 使用 `PROTOCOL_HANDSHAKE`，握手前仅提供标准蓝牙能力。
+握手确认后才能发布私有电量、噪声模式和专用卡片。
 协议产品身份确认后创建的替换 Adapter 不属于初始匹配链，可按已确认产品配置原子发布能力。
 
 不得让 Registry、UI 或 MiLink Hook 解析厂商帧；不得让 ProtocolSession 按零售名称选择

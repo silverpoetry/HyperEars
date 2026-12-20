@@ -1,16 +1,15 @@
 package dev.hyperears.hook
 
-import dev.hyperears.localization.localizedText
-
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.EdifierControlRequest
 import dev.hyperears.integration.EdifierGameModeFeatureState
 import dev.hyperears.integration.EdifierMiLinkPresentationIds
-import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.MiLinkCardPresentationId
 import dev.hyperears.integration.NoiseMode
+import dev.hyperears.localization.cardText
 import java.lang.ref.WeakReference
 
 /**
@@ -214,8 +213,8 @@ internal object FitClipUltraGameModeMiLinkCardAdapter : MiLinkCardAdapter {
     }
 
     private const val COMPONENT = "MiLinkUi"
-    private val GAME_MODE_LABEL: String get() = localizedText("game_mode")
-    private val STANDARD_MODE_LABEL: String get() = localizedText("standard_mode")
+    private val GAME_MODE_LABEL: String get() = cardText("game_mode")
+    private val STANDARD_MODE_LABEL: String get() = cardText("standard_mode")
     private const val ENABLED_ALPHA = 1.0f
     private const val DISABLED_ALPHA = 0.45f
 }

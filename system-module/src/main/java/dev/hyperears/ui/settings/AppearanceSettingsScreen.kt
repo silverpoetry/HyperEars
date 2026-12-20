@@ -1,7 +1,5 @@
 package dev.hyperears.ui.settings
 
-import dev.hyperears.localization.localizedText
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -31,8 +29,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.hyperears.R
 import dev.hyperears.ui.components.HyperEarsPage
 import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiThemeMode
@@ -44,7 +44,7 @@ fun AppearanceSettingsScreen(
     onPreferencesChanged: (UiPreferences) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    HyperEarsPage(title = localizedText("interface_settings"), onNavigateBack = onNavigateBack) { padding, behavior ->
+    HyperEarsPage(title = stringResource(R.string.interface_settings), onNavigateBack = onNavigateBack) { padding, behavior ->
         LazyColumn(
             state = rememberLazyListState(),
             modifier = Modifier
@@ -64,7 +64,7 @@ fun AppearanceSettingsScreen(
                 )
             }
             item(key = "theme-header") {
-                AppearanceSectionTitle(localizedText("theme"))
+                AppearanceSectionTitle(stringResource(R.string.theme))
             }
             item(key = "theme-mode") {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -87,7 +87,7 @@ fun AppearanceSettingsScreen(
                 }
             }
             item(key = "scale-header") {
-                AppearanceSectionTitle(localizedText("display"))
+                AppearanceSectionTitle(stringResource(R.string.display))
             }
             item(key = "scale") {
                 AppearanceScalePreference(
@@ -116,12 +116,12 @@ private fun AppearanceScalePreference(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = localizedText("interface_scale"),
+                        text = stringResource(R.string.interface_scale),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        text = localizedText("adjust_the_overall_size_of_app_content_and_control"),
+                        text = stringResource(R.string.interface_scale_summary),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

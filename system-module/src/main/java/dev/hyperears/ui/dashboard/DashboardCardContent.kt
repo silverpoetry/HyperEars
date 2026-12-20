@@ -1,7 +1,6 @@
 package dev.hyperears.ui.dashboard
 
-import dev.hyperears.localization.localizedText
-
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,18 +22,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
+import dev.hyperears.localization.localizedText
 
 /** Both renderers share the hierarchy and interactions, with colors supplied by their theme. */
 internal data class DashboardCardStyle(
@@ -66,15 +67,15 @@ internal data class DashboardCardStyle(
     val divider: Color,
 )
 
-internal enum class DashboardDetail(private val titleKey: String, val observationKind: DeviceObservationKind? = null) {
-    DEVICE("device_information"),
-    INTEGRATION("integrated_device_center"),
-    SESSION_HISTORY("headset_events"),
-    STATE_RECEIVED("headset_status", DeviceObservationKind.STATE_RECEIVED),
-    DEVICE_INFO_READ("device_information_query", DeviceObservationKind.DEVICE_INFO_READ),
-    CARD_FEATURES_READ("card_capability_query", DeviceObservationKind.CARD_FEATURES_READ);
+internal enum class DashboardDetail(@StringRes private val titleRes: Int, val observationKind: DeviceObservationKind? = null) {
+    DEVICE(R.string.device_information),
+    INTEGRATION(R.string.integrated_device_center),
+    SESSION_HISTORY(R.string.headset_events),
+    STATE_RECEIVED(R.string.headset_status, DeviceObservationKind.STATE_RECEIVED),
+    DEVICE_INFO_READ(R.string.device_information_query, DeviceObservationKind.DEVICE_INFO_READ),
+    CARD_FEATURES_READ(R.string.card_capability_query, DeviceObservationKind.CARD_FEATURES_READ);
 
-    val title: String get() = localizedText(titleKey)
+    val title: String get() = localizedText(titleRes)
 
     companion object {
         fun forNode(kind: DeviceObservationKind): DashboardDetail =
@@ -105,16 +106,16 @@ internal fun DashboardDeviceContent(
         Box(Modifier.fillMaxWidth().height(1.dp).background(style.divider))
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = localizedText("view_system_integration_history")) { onShowDetail(DashboardDetail.INTEGRATION) },
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.view_system_integration_history)) { onShowDetail(DashboardDetail.INTEGRATION) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             BasicText(
-                localizedText("integrated_device_center"),
+                stringResource(R.string.integrated_device_center),
                 style = style.body.copy(color = style.foreground, fontWeight = FontWeight.Medium),
                 modifier = Modifier.weight(1f),
             )
-            BasicText(localizedText("history"), style = style.annotation.copy(color = style.secondary))
+            BasicText(stringResource(R.string.history), style = style.annotation.copy(color = style.secondary))
             DetailChevron(style)
         }
         IntegrationNodes(session.miLinkNodes, style, onShowDetail)
@@ -161,12 +162,12 @@ private fun DashboardDeviceHeader(
                 )
                 Box(
                     Modifier.size(32.dp)
-                        .clickable(role = Role.Button, onClickLabel = localizedText("view_device_information")) { onShowDetail(DashboardDetail.DEVICE) },
+                        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.view_device_information)) { onShowDetail(DashboardDetail.DEVICE) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
                         painter = painterResource(R.drawable.ic_info_outline),
-                        contentDescription = localizedText("device_information"),
+                        contentDescription = stringResource(R.string.device_information),
                         colorFilter = ColorFilter.tint(style.secondary),
                         modifier = Modifier.size(18.dp),
                     )
@@ -176,7 +177,7 @@ private fun DashboardDeviceHeader(
             Row(
                 Modifier.widthIn(max = statusLimit).heightIn(min = 40.dp)
                     .semantics { stateDescription = connection.text }
-                    .clickable(role = Role.Button, onClickLabel = localizedText("view_headset_events")) { onShowDetail(DashboardDetail.SESSION_HISTORY) },
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.view_headset_events)) { onShowDetail(DashboardDetail.SESSION_HISTORY) },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -211,11 +212,12 @@ private fun IntegrationNodes(
 ) {
     Row(Modifier.fillMaxWidth()) {
         nodes.forEachIndexed { index, node ->
+            val history = stringResource(if (node.observed) R.string.history_available else R.string.no_history_yet)
             Column(
                 modifier = Modifier.weight(1f).semantics {
-                    stateDescription = if (node.observed) localizedText("history_available") else localizedText("no_history_yet")
+                    stateDescription = history
                 }
-                    .clickable(role = Role.Button, onClickLabel = localizedText("view_history", node.kind.label)) {
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.view_history, node.kind.label)) {
                         onShowDetail(DashboardDetail.forNode(node.kind))
                     }.padding(bottom = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -286,11 +288,12 @@ private fun DashboardReadings(
     }
 }
 
+@Composable
 private fun batteryText(value: String, cached: Boolean, style: DashboardCardStyle): AnnotatedString = buildAnnotatedString {
     append(value)
     if (cached) {
         withStyle(SpanStyle(color = style.secondary, fontSize = style.annotation.fontSize, fontWeight = FontWeight.Normal)) {
-            append(localizedText("cached"))
+            append(stringResource(R.string.cached))
         }
     }
 }
@@ -316,7 +319,7 @@ private fun DashboardBattery(battery: DeviceBatteryUiModel, style: DashboardCard
             if (battery.charging) {
                 Image(
                     imageVector = Icons.Default.Bolt,
-                    contentDescription = localizedText("charging"),
+                    contentDescription = stringResource(R.string.charging),
                     modifier = Modifier.size(16.dp),
                     colorFilter = ColorFilter.tint(style.positive),
                 )
@@ -335,7 +338,7 @@ internal fun DashboardModeValue(
     onClick: () -> Unit,
 ) {
     val modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .clickable(enabled = control.selectable, role = Role.Button, onClickLabel = localizedText("switch_mode"), onClick = onClick)
+        .clickable(enabled = control.selectable, role = Role.Button, onClickLabel = stringResource(R.string.switch_mode), onClick = onClick)
     val color = if (control.enabled) style.accent else style.secondary
     val readingHeight = with(LocalDensity.current) { style.reading.lineHeight.toDp() }
     val value: @Composable () -> Unit = {
@@ -366,7 +369,7 @@ internal fun DashboardModeValue(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             value()
-            BasicText(localizedText("mode"), style = style.annotation.copy(color = style.secondary))
+            BasicText(stringResource(R.string.mode), style = style.annotation.copy(color = style.secondary))
         }
     } else {
         Row(
@@ -374,7 +377,7 @@ internal fun DashboardModeValue(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BasicText(localizedText("mode"), style = style.body.copy(color = style.secondary), modifier = Modifier.weight(1f))
+            BasicText(stringResource(R.string.mode), style = style.body.copy(color = style.secondary), modifier = Modifier.weight(1f))
             value()
         }
     }

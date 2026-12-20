@@ -106,7 +106,7 @@ const scopePath = path.join(
 );
 const controlAppDocumentPath = path.join(repositoryRoot, "docs/control-apps.md");
 const manifestPath = path.join(repositoryRoot, "system-module/src/main/AndroidManifest.xml");
-const legacyScopePath = path.join(repositoryRoot, "system-module/src/main/res/values/strings.xml");
+const legacyScopePath = path.join(repositoryRoot, "system-module/src/main/res/values/scopes.xml");
 const catalogSource = readFileSync(catalogPath, "utf8");
 const controlAppDocument = readFileSync(controlAppDocumentPath, "utf8").replaceAll("\\|", "|");
 const controlAppPattern = /val\s+(\w+)\s*=\s*ControlAppSpec\(\s*packageName\s*=\s*"([^"]+)"\s*,\s*displayName\s*=\s*"([^"]+)"/gs;
@@ -125,7 +125,7 @@ const legacyScopeBlock = /<string-array\b[^>]*name="xposed_scope"[^>]*>([\s\S]*?
 const registrationsBlock = /val\s+all:\s*List<ControlAppSpec>\s*=\s*listOf\(([\s\S]*?)\n\s*\)/
   .exec(catalogSource)?.[1];
 if (queriesBlock == null) failures.push("AndroidManifest.xml: missing package visibility declarations");
-if (legacyScopeBlock == null) failures.push("strings.xml: missing xposed_scope array");
+if (legacyScopeBlock == null) failures.push("scopes.xml: missing xposed_scope array");
 if (registrationsBlock == null) failures.push("ControlAppCatalog: missing all registration list");
 const visiblePackages = new Set(
   [...(queriesBlock ?? "").matchAll(/<package\b[^>]*android:name="([^"]+)"[^>]*\/>/g)]
@@ -158,7 +158,7 @@ for (const app of controlApps) {
     failures.push(`scope.list: missing optional package ${app.packageName}`);
   }
   if (!legacyScopes.has(app.packageName)) {
-    failures.push(`strings.xml xposed_scope: missing optional package ${app.packageName}`);
+    failures.push(`scopes.xml xposed_scope: missing optional package ${app.packageName}`);
   }
   if (!visiblePackages.has(app.packageName)) {
     failures.push(`AndroidManifest.xml queries: missing optional package ${app.packageName}`);
@@ -185,8 +185,19 @@ for (const coreScope of coreScopes) {
   if (!declaredScopes.has(coreScope)) {
     failures.push(`scope.list: missing core package ${coreScope}`);
   }
-  if (!legacyScopes.has(coreScope)) failures.push(`strings.xml xposed_scope: missing core package ${coreScope}`);
+  if (!legacyScopes.has(coreScope)) failures.push(`scopes.xml xposed_scope: missing core package ${coreScope}`);
   if (!visiblePackages.has(coreScope)) failures.push(`AndroidManifest.xml queries: missing core package ${coreScope}`);
+}
+
+// Labels consumed in MiLink travel via the module class loader. Android Lint only
+// sees direct R references, so compare those labels with the host's actual calls.
+const hookRoot = path.join(repositoryRoot, "system-module/src/main/java/dev/hyperears/hook") + path.sep;
+const usedCards = new Set(files.filter(f => f.startsWith(hookRoot) && f.endsWith(".kt"))
+  .flatMap(file => [...readFileSync(file, "utf8").matchAll(/\bcardText\("(\w+)"\)/g)].map(m => m[1])));
+for (const file of files.filter(f => f.endsWith(path.sep + "card_strings.xml"))) {
+  const keys = new Set([...readFileSync(file, "utf8").matchAll(/<string name="(\w+)">/g)].map(m => m[1]));
+  for (const key of usedCards) if (!keys.has(key)) failures.push(`${relative(file)}: missing MiLink label ${key}`);
+  for (const key of keys) if (!usedCards.has(key)) failures.push(`${relative(file)}: unused MiLink label ${key}`);
 }
 
 if (failures.length > 0) {

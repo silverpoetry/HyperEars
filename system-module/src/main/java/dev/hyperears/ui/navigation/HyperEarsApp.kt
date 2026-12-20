@@ -1,9 +1,5 @@
 package dev.hyperears.ui.navigation
 
-import dev.hyperears.localization.localizedText
-import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
-
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -18,7 +14,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.hyperears.R
 import dev.hyperears.integration.EarbudAdapterRegistry
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.NoiseMode
@@ -44,6 +42,8 @@ import dev.hyperears.ui.theme.UiStyle
 import dev.hyperears.update.ReleaseInfo
 import dev.hyperears.update.UpdateCheckResult
 import dev.hyperears.update.UpdateCheckUiState
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.window.WindowDialog
 
 private enum class SecondaryDestination {
@@ -267,15 +267,15 @@ private fun MaterialUpdateDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(localizedText("new_version_found", available.release.version)) },
-        text = { Text(localizedText("download_the_update_from_github_releases")) },
+        title = { Text(stringResource(R.string.new_version_found, available.release.version)) },
+        text = { Text(stringResource(R.string.download_the_update_from_github_releases)) },
         confirmButton = {
             TextButton(onClick = { onOpenRelease(available.release) }) {
-                Text(localizedText("view_release"))
+                Text(stringResource(R.string.view_release))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(localizedText("later")) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.later)) }
         },
     )
 }
@@ -288,18 +288,18 @@ private fun MiuixUpdateDialog(
 ) {
     WindowDialog(
         show = true,
-        title = localizedText("new_version_found", available.release.version),
-        summary = localizedText("download_the_update_from_github_releases"),
+        title = stringResource(R.string.new_version_found, available.release.version),
+        summary = stringResource(R.string.download_the_update_from_github_releases),
         onDismissRequest = onDismiss,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MiuixTextButton(
-                text = localizedText("later"),
+                text = stringResource(R.string.later),
                 onClick = onDismiss,
                 modifier = Modifier.weight(1f),
             )
             MiuixTextButton(
-                text = localizedText("view_release"),
+                text = stringResource(R.string.view_release),
                 onClick = { onOpenRelease(available.release) },
                 modifier = Modifier.weight(1f),
                 colors = MiuixButtonDefaults.textButtonColorsPrimary(),

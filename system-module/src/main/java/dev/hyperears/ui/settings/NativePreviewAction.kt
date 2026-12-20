@@ -1,7 +1,5 @@
 package dev.hyperears.ui.settings
 
-import dev.hyperears.localization.localizedText
-
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import dev.hyperears.R
 import dev.hyperears.bridge.BroadcastIdentity
 import dev.hyperears.bridge.ModuleContract
 import dev.hyperears.bridge.NativePresentationContract
@@ -36,7 +35,7 @@ private class NativePreviewAction(private val context: Context) : Closeable {
     private var pendingId: String? = null
     private val timeout = Runnable {
         pendingId = null
-        show(localizedText("no_response_from_the_system_headset_service_restar"))
+        show(context.getString(R.string.headset_service_timeout))
     }
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -67,7 +66,7 @@ private class NativePreviewAction(private val context: Context) : Closeable {
             .onFailure {
                 handler.removeCallbacks(timeout)
                 pendingId = null
-                show(localizedText("unable_to_send_preview_request"))
+                show(context.getString(R.string.unable_to_send_preview_request))
             }
     }
 

@@ -1,7 +1,5 @@
 package dev.hyperears
 
-import dev.hyperears.localization.localizedText
-
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -21,24 +19,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.net.toUri
-import dev.hyperears.bridge.ModuleContract
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hyperears.R
 import dev.hyperears.bridge.BroadcastIdentity
+import dev.hyperears.bridge.ModuleContract
 import dev.hyperears.bridge.SessionHistoryContract
 import dev.hyperears.diagnostics.AppDiagnosticLog
 import dev.hyperears.diagnostics.DiagnosticLogExporter
-import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.ControlOwnership
+import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.integration.StandardControlRequest
+import dev.hyperears.localization.localizedText
 import dev.hyperears.root.RootAction
 import dev.hyperears.root.RootActionState
 import dev.hyperears.root.RootCommandRunner
 import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.SettingsCommit
-import dev.hyperears.ui.dashboard.DashboardUiState
 import dev.hyperears.ui.dashboard.DashboardRuntimeState
+import dev.hyperears.ui.dashboard.DashboardUiState
 import dev.hyperears.ui.dashboard.DeviceSessionCollection
 import dev.hyperears.ui.dashboard.DeviceSessionReducer
 import dev.hyperears.ui.dashboard.DeviceSessionSnapshot
@@ -48,11 +48,11 @@ import dev.hyperears.ui.theme.UiPreferencesStore
 import dev.hyperears.update.ReleaseInfo
 import dev.hyperears.update.UpdateCheckCoordinator
 import dev.hyperears.update.UpdateCheckPreferences
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
             )
             Toast.makeText(
                 this@MainActivity,
-                if (result.success) result.detail else localizedText("log_export_failed"),
+                if (result.success) result.detail else localizedText(R.string.log_export_failed),
                 Toast.LENGTH_SHORT,
             ).show()
         }
@@ -355,10 +355,10 @@ class MainActivity : ComponentActivity() {
         if (previous == updated) return
         when ((application as HyperEarsApplication).saveSettings(updated)) {
             SettingsCommit.LOCAL_ERROR -> {
-                Toast.makeText(this, localizedText("settings_save_error"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, localizedText(R.string.settings_save_error), Toast.LENGTH_SHORT).show()
                 return
             }
-            SettingsCommit.PENDING -> Toast.makeText(this, localizedText("settings_pending"), Toast.LENGTH_SHORT).show()
+            SettingsCommit.PENDING -> Toast.makeText(this, localizedText(R.string.settings_pending), Toast.LENGTH_SHORT).show()
             SettingsCommit.SYNCED -> Unit
         }
         recordSettingsChange(previous, updated)
@@ -417,7 +417,7 @@ class MainActivity : ComponentActivity() {
                 Intent(Intent.ACTION_VIEW, release.pageUrl.toUri()),
             )
         }.onFailure {
-            Toast.makeText(this, localizedText("unable_to_open_the_release_page"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, localizedText(R.string.unable_to_open_the_release_page), Toast.LENGTH_SHORT).show()
         }
         updateCheckCoordinator.dismissAvailableDialog()
     }

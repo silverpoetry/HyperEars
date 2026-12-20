@@ -17,8 +17,8 @@ internal enum class HeadsetProperty(val getter: String, val component: String, v
 }
 
 private fun Class<*>.boxed(): Class<*> = when (this) {
-    Integer.TYPE -> Integer::class.java
-    java.lang.Boolean.TYPE -> java.lang.Boolean::class.java
+    Int::class.javaPrimitiveType -> Int::class.javaObjectType
+    Boolean::class.javaPrimitiveType -> Boolean::class.javaObjectType
     else -> this
 }
 

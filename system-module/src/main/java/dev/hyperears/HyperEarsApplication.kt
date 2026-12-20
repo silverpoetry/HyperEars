@@ -3,6 +3,8 @@ package dev.hyperears
 import android.app.Application
 import android.content.SharedPreferences
 import dev.hyperears.integration.EarbudAdapterRegistry
+import dev.hyperears.localization.AndroidStrings
+import dev.hyperears.localization.appStrings
 import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.ModuleSettingsStore
 import dev.hyperears.settings.SettingsCommit
@@ -34,6 +36,7 @@ class HyperEarsApplication : Application(), XposedServiceHelper.OnServiceListene
 
     override fun onCreate() {
         super.onCreate()
+        appStrings = AndroidStrings(this)
         applicationScope.launch {
             for (change in changes) {
                 val source = remote ?: continue

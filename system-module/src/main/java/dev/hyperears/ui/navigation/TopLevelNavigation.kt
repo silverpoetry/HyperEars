@@ -1,8 +1,7 @@
 package dev.hyperears.ui.navigation
 
-import dev.hyperears.localization.localizedText
-
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,6 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
+import dev.hyperears.localization.localizedText
 import dev.hyperears.ui.components.rememberMiuixBlurBackdrop
 import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiStyle
@@ -42,15 +42,15 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 
 internal enum class TopLevelDestination(
-    private val labelKey: String,
+    @StringRes private val labelRes: Int,
     @DrawableRes val iconRes: Int,
 ) {
-    DASHBOARD("home", R.drawable.ic_dashboard),
-    SETTINGS("settings", R.drawable.ic_settings),
-    ABOUT("about", R.drawable.ic_info_outline),
+    DASHBOARD(R.string.home, R.drawable.ic_dashboard),
+    SETTINGS(R.string.settings, R.drawable.ic_settings),
+    ABOUT(R.string.about, R.drawable.ic_info_outline),
     ;
 
-    val label: String get() = localizedText(labelKey)
+    val label: String get() = localizedText(labelRes)
 }
 
 private const val TOP_LEVEL_PAGE_PRELOAD_COUNT = 1

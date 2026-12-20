@@ -1,9 +1,9 @@
 package dev.hyperears.update
 
-import dev.hyperears.localization.localizedText
-
 import android.content.Context
 import androidx.core.content.edit
+import dev.hyperears.R
+import dev.hyperears.localization.localizedText
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
@@ -128,7 +128,7 @@ class GitHubReleaseChecker(
                 UpdateCheckResult.UpToDate
             }
         }.getOrElse {
-            UpdateCheckResult.Failed(localizedText("check_failed_try_again_later"))
+            UpdateCheckResult.Failed(localizedText(R.string.check_failed_try_again_later))
         }
     }
 
@@ -143,11 +143,11 @@ class GitHubReleaseChecker(
             connection.setRequestProperty("User-Agent", "HyperEars-Update-Checker")
             val status = connection.responseCode
             if (status !in REDIRECT_STATUS_CODES) {
-                error(localizedText("github_returned_http", status))
+                error(localizedText(R.string.github_returned_http, status))
             }
-            val location = connection.getHeaderField("Location") ?: error(localizedText("release_url_missing"))
+            val location = connection.getHeaderField("Location") ?: error(localizedText(R.string.release_url_missing))
             val resolved = endpoint.toURI().resolve(location).toString()
-            GitHubReleaseUrl.parse(resolved) ?: error(localizedText("invalid_release_url"))
+            GitHubReleaseUrl.parse(resolved) ?: error(localizedText(R.string.invalid_release_url))
         } finally {
             connection.disconnect()
         }

@@ -1,9 +1,10 @@
 package dev.hyperears.root
 
-import dev.hyperears.localization.localizedText
-
+import androidx.annotation.StringRes
+import dev.hyperears.R
 import dev.hyperears.bridge.ModuleContract
 import dev.hyperears.integration.ControlAppCatalog
+import dev.hyperears.localization.localizedText
 import java.io.Reader
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -11,38 +12,38 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 
 enum class RootAction(
-    private val titleKey: String,
-    private val detailKey: String,
+    @StringRes private val titleRes: Int,
+    @StringRes private val detailRes: Int,
     val command: String,
     val verificationCommand: String,
     val verificationSuccess: (String) -> Boolean,
 ) {
 
     RESTART_MILINK(
-        titleKey = "restart_milink",
-        detailKey = "stop_milink_the_system_starts_it_when_the_integrat",
+        titleRes = R.string.restart_milink,
+        detailRes = R.string.restart_milink_summary,
         command = "am force-stop com.milink.service",
         verificationCommand = "pidof com.milink.service || true",
         verificationSuccess = String::isBlank,
     ),
     RESTART_BLUETOOTH(
-        titleKey = "restart_bluetooth",
-        detailKey = "restart_bluetooth_and_the_system_headset_service_c",
+        titleRes = R.string.restart_bluetooth,
+        detailRes = R.string.restart_bluetooth_summary,
         command = BluetoothRootCommands.restart,
         verificationCommand = "settings get global bluetooth_on",
         verificationSuccess = { it.trim() == "1" },
     ),
     STOP_VENDOR_APPS(
-        titleKey = "stop_vendor_apps",
-        detailKey = "stop_supported_vendor_apps_and_restore_hyperears_c",
+        titleRes = R.string.stop_vendor_apps,
+        detailRes = R.string.stop_vendor_apps_summary,
         command = VendorAppRootCommands.stop,
         verificationCommand = VendorAppRootCommands.verifyStopped,
         verificationSuccess = { it.isBlank() },
     ),
     ;
 
-    val title: String get() = localizedText(titleKey)
-    val detail: String get() = localizedText(detailKey)
+    val title: String get() = localizedText(titleRes)
+    val detail: String get() = localizedText(detailRes)
 }
 
 /** Reloads both Bluetooth hosts; switching the radio alone can leave an old module process alive. */
@@ -97,7 +98,7 @@ internal object RootCommandRunner {
             return RootActionState.Finished(
                 action = action,
                 success = false,
-                detail = result.describe(localizedText("execute")),
+                detail = result.describe(localizedText(R.string.execute)),
             )
         }
         val verification = RootShell.execute(action.verificationCommand)
@@ -106,9 +107,9 @@ internal object RootCommandRunner {
             action = action,
             success = verified,
             detail = buildString {
-                append(result.describe(localizedText("execute")))
+                append(result.describe(localizedText(R.string.execute)))
                 append('\n')
-                append(verification.describe(localizedText("verify")))
+                append(verification.describe(localizedText(R.string.verify)))
             },
         )
     }
@@ -150,7 +151,7 @@ internal object RootShell {
             if (!completed) {
                 process.destroyForcibly()
                 outputReader.cancel()
-                return@runCatching RootCommandResult(null, localizedText("command_timed_out"))
+                return@runCatching RootCommandResult(null, localizedText(R.string.command_timed_out))
             }
             RootCommandResult(process.exitValue(), outputReader.await())
         }.getOrElse { error ->
