@@ -42,11 +42,15 @@ data class DeviceObservationUiModel(
     val event: String get() = kind.event
 }
 
-enum class DeviceObservationKind(val label: String, val event: String) {
-    STATE_RECEIVED(localizedText("headset_status"), localizedText("milink_received_headset_state")),
-    DEVICE_INFO_READ(localizedText("device_information"), localizedText("milink_queried_device_information")),
-    CARD_FEATURES_READ(localizedText("card_capabilities"), localizedText("milink_queried_card_capabilities")),
-    UPDATE_DISPATCHED(localizedText("card_update"), localizedText("module_requested_card_update")),
+enum class DeviceObservationKind(private val labelKey: String, private val eventKey: String) {
+    STATE_RECEIVED("headset_status", "milink_received_headset_state"),
+    DEVICE_INFO_READ("device_information", "milink_queried_device_information"),
+    CARD_FEATURES_READ("card_capabilities", "milink_queried_card_capabilities"),
+    UPDATE_DISPATCHED("card_update", "module_requested_card_update"),
+    ;
+
+    val label: String get() = localizedText(labelKey)
+    val event: String get() = localizedText(eventKey)
 }
 
 data class DeviceIntegrationNodeUiModel(val kind: DeviceObservationKind, val observed: Boolean)

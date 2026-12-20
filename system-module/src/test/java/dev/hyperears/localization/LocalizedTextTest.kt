@@ -54,15 +54,21 @@ class LocalizedTextTest {
         try {
             Locale.setDefault(Locale.US)
             val destination = dev.hyperears.ui.navigation.TopLevelDestination.SETTINGS
+            val node = dev.hyperears.ui.dashboard.DeviceObservationKind.STATE_RECEIVED
+            val detail = dev.hyperears.ui.dashboard.DashboardDetail.DEVICE
             val evidence = dev.hyperears.ui.about.EvidenceLevel.VERIFIED
             val action = dev.hyperears.root.RootAction.RESTART_MILINK
             val link = dev.hyperears.ui.about.projectLinks.first()
+            assertEquals(TranslationCatalog.text("headset_status", Locale.US), node.label)
+            assertEquals(TranslationCatalog.text("device_information", Locale.US), detail.title)
             assertEquals("Settings", destination.label)
             assertEquals("Device verified", evidence.label)
             assertEquals("Restart MiLink", action.title)
             assertEquals("Source code", link.title)
 
             Locale.setDefault(Locale.KOREA)
+            assertEquals(TranslationCatalog.text("headset_status", Locale.KOREA), node.label)
+            assertEquals(TranslationCatalog.text("device_information", Locale.KOREA), detail.title)
             assertEquals("설정", destination.label)
             assertEquals("실기기 검증", evidence.label)
             assertEquals("MiLink 다시 시작", action.title)

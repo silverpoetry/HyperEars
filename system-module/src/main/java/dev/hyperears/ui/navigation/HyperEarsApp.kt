@@ -7,6 +7,7 @@ import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,6 +84,7 @@ fun HyperEarsApp(
     val uiStyle = uiPreferences.style
     var secondaryDestination by rememberSaveable { mutableStateOf<SecondaryDestination?>(null) }
     val navigationStateHolder = rememberSaveableStateHolder()
+    val settingsScroll = rememberLazyListState()
 
     BackHandler(enabled = secondaryDestination != null) {
         secondaryDestination = previousSecondaryDestination(secondaryDestination)
@@ -120,6 +122,7 @@ fun HyperEarsApp(
         ) { destination, bottomContentPadding ->
             if (destination == TopLevelDestination.SETTINGS) {
                 SettingsScreen(
+                    listState = settingsScroll,
                     settings = settings,
                     autoCheckUpdates = autoCheckUpdates,
                     rootAvailable = rootAvailable,

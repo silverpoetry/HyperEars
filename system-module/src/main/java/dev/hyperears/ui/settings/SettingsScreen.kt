@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import dev.hyperears.ui.components.MiuixHyperEarsPage
 import androidx.compose.foundation.lazy.items
@@ -69,6 +70,7 @@ import dev.hyperears.ui.theme.UiStyle
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    listState: LazyListState,
     settings: ModuleSettings,
     autoCheckUpdates: Boolean,
     rootAvailable: Boolean?,
@@ -85,7 +87,7 @@ fun SettingsScreen(
     val battery = settings.batteryPresentation
     val notificationPermission = rememberBatteryNotificationPermission()
     val style = uiPreferences.style
-    SettingsList(style, localizedText("settings"), bottomContentPadding) {
+    SettingsList(style, localizedText("settings"), listState, bottomContentPadding) {
         item(key = "module-header") {
             style.Section(localizedText("module"))
         }
@@ -759,11 +761,11 @@ private fun ActionPreference(
 private fun SettingsList(
     style: UiStyle,
     title: String,
+    state: LazyListState = rememberLazyListState(),
     bottom: Dp = 12.dp,
     onNavigateBack: (() -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val state = rememberLazyListState()
     val spacing = if (style == UiStyle.MIUIX) 12.dp else 16.dp
     val list: @Composable (PaddingValues, NestedScrollConnection) -> Unit = { padding, scroll ->
         LazyColumn(

@@ -66,13 +66,15 @@ internal data class DashboardCardStyle(
     val divider: Color,
 )
 
-internal enum class DashboardDetail(val title: String, val observationKind: DeviceObservationKind? = null) {
-    DEVICE(localizedText("device_information")),
-    INTEGRATION(localizedText("integrated_device_center")),
-    SESSION_HISTORY(localizedText("headset_events")),
-    STATE_RECEIVED(localizedText("headset_status"), DeviceObservationKind.STATE_RECEIVED),
-    DEVICE_INFO_READ(localizedText("device_information_query"), DeviceObservationKind.DEVICE_INFO_READ),
-    CARD_FEATURES_READ(localizedText("card_capability_query"), DeviceObservationKind.CARD_FEATURES_READ);
+internal enum class DashboardDetail(private val titleKey: String, val observationKind: DeviceObservationKind? = null) {
+    DEVICE("device_information"),
+    INTEGRATION("integrated_device_center"),
+    SESSION_HISTORY("headset_events"),
+    STATE_RECEIVED("headset_status", DeviceObservationKind.STATE_RECEIVED),
+    DEVICE_INFO_READ("device_information_query", DeviceObservationKind.DEVICE_INFO_READ),
+    CARD_FEATURES_READ("card_capability_query", DeviceObservationKind.CARD_FEATURES_READ);
+
+    val title: String get() = localizedText(titleKey)
 
     companion object {
         fun forNode(kind: DeviceObservationKind): DashboardDetail =
