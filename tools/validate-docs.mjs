@@ -1,7 +1,6 @@
 import {
   existsSync,
   readFileSync,
-  statSync,
 } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -17,6 +16,12 @@ const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--
   encoding: "utf8",
 }).split("\0").filter(Boolean).map((file) => path.join(repositoryRoot, file)).filter(existsSync);
 const projectFiles = new Set(files);
+const directories = new Set([repositoryRoot]);
+for (const file of files) {
+  for (let dir = path.dirname(file); !directories.has(dir); dir = path.dirname(dir)) {
+    directories.add(dir);
+  }
+}
 
 function relative(file) {
   return path.relative(repositoryRoot, file).replaceAll(path.sep, "/");
@@ -65,11 +70,12 @@ function checkLocalLink(source, rawTarget) {
     failures.push(`${relative(source)}: link escapes repository: ${target}`);
     return;
   }
-  if (!projectFiles.has(destination) && !(existsSync(destination) && statSync(destination).isDirectory())) {
+  if (directories.has(destination)) return;
+  if (!projectFiles.has(destination)) {
     failures.push(`${relative(source)}: missing local target: ${target}`);
     return;
   }
-  if (anchor === "" || statSync(destination).isDirectory()) return;
+  if (anchor === "") return;
   if (path.extname(destination).toLowerCase() !== ".md") return;
 
   const destinationSlugs = slugCache.get(destination) ?? githubHeadingSlugs(destination);
@@ -130,9 +136,13 @@ const legacyScopes = new Set(
 );
 const registrations = new Set((registrationsBlock ?? "").split(",").map((entry) => entry.trim()).filter(Boolean));
 const adapterRoot = path.join(repositoryRoot, "integration/src/main/java") + path.sep;
-const adapterSources = files.filter((file) =>
-  file.startsWith(adapterRoot) && file.endsWith(".kt") && file !== catalogPath,
-).map((file) => readFileSync(file, "utf8")).join("\n");
+const controllerReferences = new Set();
+for (const file of files) {
+  if (!file.startsWith(adapterRoot) || !file.endsWith(".kt") || file === catalogPath) continue;
+  for (const match of readFileSync(file, "utf8").matchAll(/\bControlAppCatalog\.(\w+)/g)) {
+    controllerReferences.add(match[1]);
+  }
+}
 
 for (const app of controlApps) {
   if (!registrations.has(app.symbol)) {
@@ -153,7 +163,7 @@ for (const app of controlApps) {
   if (!visiblePackages.has(app.packageName)) {
     failures.push(`AndroidManifest.xml queries: missing optional package ${app.packageName}`);
   }
-  if (!adapterSources.includes(`ControlAppCatalog.${app.symbol}`)) {
+  if (!controllerReferences.has(app.symbol)) {
     failures.push(`Adapter declarations: unused control app ${app.symbol}`);
   }
 }

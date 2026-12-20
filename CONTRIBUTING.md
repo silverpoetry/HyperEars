@@ -31,7 +31,7 @@
 文档验证：
 
 ```powershell
-npx --yes markdownlint-cli2@0.18.1 "*.md" "docs/**/*.md" ".github/**/*.md"
+npx --yes markdownlint-cli2@0.18.1 "*.md" "docs/**/*.md" "changes/**/*.md" ".github/**/*.md"
 node tools/validate-docs.mjs
 ```
 
