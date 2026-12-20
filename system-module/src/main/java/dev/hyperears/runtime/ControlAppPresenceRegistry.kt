@@ -5,7 +5,21 @@ import android.os.IBinder
 import dev.hyperears.bridge.ModuleContract
 import dev.hyperears.hook.ModuleLog
 import dev.hyperears.integration.ControlAppCatalog
+import dev.hyperears.settings.ModuleSettings
 import java.io.Closeable
+
+/** Existing processes can predate Bluetooth startup or enabling runtime yield. */
+internal class PresenceQueries {
+    private var listening = false
+
+    @Synchronized
+    fun onSettings(settings: ModuleSettings): Boolean {
+        val enabled = settings.yieldToVendorControlApp && !settings.modulePaused
+        val query = enabled && !listening
+        listening = enabled
+        return query
+    }
+}
 
 /**
  * Tracks hooked vendor-controller processes without polling.
@@ -76,7 +90,7 @@ internal class ControlAppPresenceRegistry(
     }
 
     fun requestAnnouncements() {
-        ModuleLog.debug(COMPONENT, "requesting controller presence packages=${ControlAppCatalog.packageNames}")
+        ModuleLog.debug(COMPONENT) { "requesting controller presence count=${ControlAppCatalog.packageNames.size}" }
         ControlAppCatalog.packageNames.forEach { packageName ->
             runCatching {
                 context.sendBroadcast(ModuleContract.controlAppQuery(packageName))
