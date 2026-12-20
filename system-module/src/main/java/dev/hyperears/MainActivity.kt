@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
             )
             Toast.makeText(
                 this@MainActivity,
-                if (result.success) localizedText("logs_exported") else localizedText("log_export_failed"),
+                if (result.success) result.detail else localizedText("log_export_failed"),
                 Toast.LENGTH_SHORT,
             ).show()
         }

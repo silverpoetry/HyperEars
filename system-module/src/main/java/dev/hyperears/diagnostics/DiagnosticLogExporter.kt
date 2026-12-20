@@ -39,7 +39,7 @@ internal data class DiagnosticReport(
         appendLine("===== LSPosed module log =====")
         if (lsposedLog.isNotBlank()) {
             appendLine(lsposedLog.trim())
-        } else {
+        } else if (lsposedError.isNullOrBlank()) {
             appendLine("No HyperEars entries were found.")
             appendLine("In LSPosed, disable \"禁用详细日志\" and enable \"输出日志到守护进程\".")
         }
@@ -66,6 +66,7 @@ internal object DiagnosticLogExporter {
             val lsposedResult = RootShell.execute(
                 command = LSPOSED_LOG_COMMAND,
                 timeoutSeconds = EXPORT_TIMEOUT_SECONDS,
+                maxOutputChars = MAX_LSPOSED_LOG_CHARS,
             )
             val report = DiagnosticReport(
                 generatedAt = OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
@@ -74,7 +75,7 @@ internal object DiagnosticLogExporter {
                 androidVersion = "${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
                 diagnosticLoggingEnabled = diagnosticLoggingEnabled,
                 lsposedLog = if (lsposedResult.success) {
-                    lsposedResult.output.limitToNewestEntries()
+                    lsposedResult.output
                 } else {
                     ""
                 },
@@ -87,7 +88,12 @@ internal object DiagnosticLogExporter {
             output.bufferedWriter(Charsets.UTF_8).use { writer ->
                 writer.write(report.render())
             }
-            DiagnosticExportResult(true, localizedText("logs_exported"))
+            val status = when {
+                !lsposedResult.success -> "logs_module_failed"
+                report.lsposedLog.isBlank() -> "logs_module_empty"
+                else -> "logs_exported"
+            }
+            DiagnosticExportResult(true, localizedText(status))
         }.getOrElse { error ->
             DiagnosticExportResult(false, error.message ?: error.javaClass.simpleName)
         }
@@ -109,20 +115,14 @@ internal object DiagnosticLogExporter {
               /^\[ / {
                 keep = index(${'$'}0, "[dev.hyperears,") > 0
                 if (keep && !header) {
-                  printf "\\n===== %s =====\\n", file
+                  printf "\n===== %s =====\n", file
                   header = 1
                 }
               }
               keep { print }
             ' "${'$'}f"
+            if [ ${'$'}? -ne 0 ]; then exit 1; fi
           done
         done
     """.trimIndent()
-
-    private fun String.limitToNewestEntries(): String =
-        if (length <= MAX_LSPOSED_LOG_CHARS) {
-            this
-        } else {
-            "[Earlier LSPosed entries omitted]\n" + takeLast(MAX_LSPOSED_LOG_CHARS)
-        }
 }

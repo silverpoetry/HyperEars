@@ -4,6 +4,7 @@ import dev.hyperears.localization.localizedText
 
 import dev.hyperears.bridge.ModuleContract
 import dev.hyperears.integration.ControlAppCatalog
+import java.io.Reader
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -136,13 +137,14 @@ internal object RootShell {
     suspend fun execute(
         command: String,
         timeoutSeconds: Long = DEFAULT_TIMEOUT_SECONDS,
+        maxOutputChars: Int = 64 * 1024,
     ): RootCommandResult = withContext(Dispatchers.IO) {
         runCatching {
             val process = ProcessBuilder("su", "-c", command)
                 .redirectErrorStream(true)
                 .start()
             val outputReader = async(Dispatchers.IO) {
-                process.inputStream.bufferedReader().use { it.readText().trim() }
+                process.inputStream.bufferedReader().use { it.readTail(maxOutputChars).trim() }
             }
             val completed = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
             if (!completed) {
@@ -157,4 +159,32 @@ internal object RootShell {
     }
 
     private const val DEFAULT_TIMEOUT_SECONDS = 12L
+}
+
+/** Drain the pipe while retaining only the newest UTF-16 code units, even for one long line. */
+internal fun Reader.readTail(limit: Int): String {
+    require(limit > 0)
+    val chunk = CharArray(minOf(limit, 8192))
+    val blocks = ArrayDeque<String>()
+    var size = 0
+    var dropped = false
+    while (true) {
+        val count = read(chunk)
+        if (count < 0) break
+        if (count == 0) continue
+        blocks.addLast(String(chunk, 0, count))
+        size += count
+        while (size - blocks.first().length >= limit) {
+            size -= blocks.removeFirst().length
+            dropped = true
+        }
+    }
+    val start = size - minOf(size, limit)
+    return buildString {
+        if (dropped || start > 0) appendLine("[Earlier output omitted]")
+        if (blocks.isEmpty()) return@buildString
+        val first = blocks.removeFirst()
+        append(first, if (first[start].isLowSurrogate()) start + 1 else start, first.length)
+        for (block in blocks) append(block)
+    }
 }
