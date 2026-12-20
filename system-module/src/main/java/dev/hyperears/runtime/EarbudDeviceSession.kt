@@ -9,6 +9,7 @@ import dev.hyperears.diagnostics.SessionEvent
 import dev.hyperears.diagnostics.SessionEventKind
 import dev.hyperears.integration.NoiseModeFeatureState
 import dev.hyperears.hook.ModuleLog
+import dev.hyperears.settings.ModuleSettingsRuntime
 import dev.hyperears.hook.maskBluetoothAddress
 import dev.hyperears.integration.ControlRequest
 import dev.hyperears.integration.StandardControlRequest
@@ -92,7 +93,7 @@ internal class EarbudDeviceSession(
     private val connectionJobLock = Any()
     private val transportLock = Any()
     private val transactionMutex = Mutex()
-    private val unknownFrameLogTimes = mutableMapOf<Int, Long>()
+    private val unknownFrames = UnknownFrameLimiter()
     private val controlPacingLock = Any()
     private val refreshRequestGate = RefreshRequestGate(REFRESH_COALESCE_MS)
     private val stateRequests = StateRequestDispatcher(scope)
@@ -985,19 +986,12 @@ internal class EarbudDeviceSession(
     }
 
     private fun logUnknownFrame(event: ProtocolEvent.UnknownFrame) {
-        val key = (event.vendor shl 16) or event.command
-        val now = SystemClock.elapsedRealtime()
-        val last = unknownFrameLogTimes[key] ?: Long.MIN_VALUE
-        if (now - last < UNKNOWN_FRAME_LOG_INTERVAL_MS) return
-        unknownFrameLogTimes[key] = now
-        ModuleLog.debug(
-            COMPONENT,
-            "unmapped frame vendor=%04X command=%04X bytes=%d".format(
-                event.vendor,
-                event.command,
-                event.payloadSize,
-            ),
-        )
+        if (!ModuleSettingsRuntime.current.diagnosticLogging) return
+        if (!unknownFrames.accept(event.vendor, event.command, SystemClock.elapsedRealtime(),
+                ModuleSettingsRuntime.diagnosticSession)) return
+        ModuleLog.debug(COMPONENT) {
+            "unmapped frame vendor=%04X command=%04X bytes=%d".format(event.vendor, event.command, event.payloadSize)
+        }
     }
 
     private fun ControlRequest.description(): String =
@@ -1044,7 +1038,6 @@ internal class EarbudDeviceSession(
         const val INITIAL_COMMAND_GAP_MS = 150L
         const val COMMAND_GAP_MS = 120L
         const val STABLE_CONNECTION_MS = 30_000L
-        const val UNKNOWN_FRAME_LOG_INTERVAL_MS = 5 * 60_000L
         const val REFRESH_COALESCE_MS = 1_500L
         const val READ_BUFFER_SIZE = 1_024
     }

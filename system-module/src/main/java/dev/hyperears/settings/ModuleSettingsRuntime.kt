@@ -18,6 +18,10 @@ internal object ModuleSettingsRuntime {
     private var settings = ModuleSettings()
 
     @Volatile
+    var diagnosticSession: Long = 0
+        private set
+
+    @Volatile
     private var preferences: SharedPreferences? = null
 
     @Volatile
@@ -47,7 +51,11 @@ internal object ModuleSettingsRuntime {
     }
 
     private fun publish(updated: ModuleSettings) {
-        settings = updated
+        synchronized(lock) {
+            if (updated == settings) return
+            if (updated.diagnosticLogging && !settings.diagnosticLogging) diagnosticSession++
+            settings = updated
+        }
         listeners.forEach { listener -> runCatching { listener(updated) } }
     }
 }
