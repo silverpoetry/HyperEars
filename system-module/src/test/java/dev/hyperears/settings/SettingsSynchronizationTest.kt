@@ -62,15 +62,41 @@ class SettingsSynchronizationTest {
         assertEquals(0, remote.commits)
     }
 
+    @Test
+    fun aLateCallbackFromThePreviousBindingCannotRevertActiveSettings() {
+        val first = MemoryPreferences()
+        val second = MemoryPreferences()
+        second.entries["module_paused"] = true
+        ModuleSettingsRuntime.bind(first.prefs)
+        val delayed = requireNotNull(first.listener)
+        ModuleSettingsRuntime.bind(second.prefs)
+        assertNull(first.listener)
+        delayed.onSharedPreferenceChanged(first.prefs, "module_paused")
+        assertTrue(ModuleSettingsRuntime.current.modulePaused)
+        second.entries["module_paused"] = false
+        second.listener!!.onSharedPreferenceChanged(second.prefs, "module_paused")
+        assertFalse(ModuleSettingsRuntime.current.modulePaused)
+    }
+
     private fun sync() = ModuleSettingsStore.synchronizeRemote(local.prefs, remote.prefs).settings
 
     private class MemoryPreferences {
         val entries = mutableMapOf<String, Any?>()
         var fail = false
         var commits = 0
+        var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
         val prefs = proxy<SharedPreferences> { _, method, args ->
             when (method) {
+                "registerOnSharedPreferenceChangeListener" -> {
+                    listener = args[0] as SharedPreferences.OnSharedPreferenceChangeListener
+                    null
+                }
+                "unregisterOnSharedPreferenceChangeListener" -> {
+                    assertSame(listener, args[0])
+                    listener = null
+                    null
+                }
                 "contains" -> entries.containsKey(args[0])
                 "edit" -> editor()
                 else -> entries.getOrDefault(args[0], args[1])

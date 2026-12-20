@@ -3,16 +3,17 @@ package dev.hyperears
 import android.app.Application
 import android.content.SharedPreferences
 import dev.hyperears.integration.EarbudAdapterRegistry
+import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.ModuleSettingsStore
+import dev.hyperears.settings.SettingsCommit
 import io.github.libxposed.service.XposedService
 import io.github.libxposed.service.XposedServiceHelper
-import dev.hyperears.settings.ModuleSettings
-import dev.hyperears.settings.SettingsCommit
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Owns the companion application's connection to the official libxposed configuration service. */
@@ -24,20 +25,21 @@ class HyperEarsApplication : Application(), XposedServiceHelper.OnServiceListene
     private var service: XposedService? = null
     private var remote: SharedPreferences? = null
 
-    // A commit can synchronously notify once per key. Read the resulting snapshot after
-    // acknowledgement, ignoring callbacks from a previous service or an unconfirmed write.
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { source, _ ->
-        applicationScope.launch {
-            if (source === remote && !ModuleSettingsStore.hasPendingWrite(local)) {
-                if (runCatching { ModuleSettingsStore.read(source) }.getOrNull() != current.value) {
-                    synchronize(source)
-                }
-            }
-        }
+    // A multi-key commit can deliver many callbacks. Drain a single signal on the main
+    // dispatcher after acknowledgement, always reading the currently bound service.
+    private val changes = Channel<Unit>(Channel.CONFLATED)
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        changes.trySend(Unit)
     }
 
     override fun onCreate() {
         super.onCreate()
+        applicationScope.launch {
+            for (change in changes) {
+                val source = remote ?: continue
+                if (!ModuleSettingsStore.hasPendingWrite(local)) synchronize(source)
+            }
+        }
         XposedServiceHelper.registerListener(this)
         applicationScope.launch(Dispatchers.Default) {
             EarbudAdapterRegistry.preloadCatalog()
