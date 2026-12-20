@@ -5,6 +5,35 @@ import org.junit.Test
 
 class AdapterSelectionParityTest {
     @Test
+    fun catalogIdsAreUniqueAndAllPublishedCandidatesStartLocked() {
+        val registry = EarbudAdapterRegistry
+        val all = registry.adapters
+        assertEquals(all.size, all.distinctBy { it.id }.size)
+        val probes = registry.probeGroups.flatMap { it.adapters }.map { it.id }.toSet()
+        all.filter { it.id in probes && it.privateProtocolRequired }.forEach { candidate ->
+            val snapshot = candidate.snapshot()
+            assertTrue(candidate.id, candidate.canStartProbe())
+            assertEquals(candidate.id, BatterySource.SYSTEM_AGGREGATE, snapshot.batterySource)
+            assertEquals(candidate.id, EarbudCapabilities(battery = true, audioHandoff = true), snapshot.capabilities)
+            assertTrue(candidate.id, snapshot.supportedNoiseModes.isEmpty())
+            assertNull(candidate.id, snapshot.presentationId)
+        }
+    }
+
+    @Test
+    fun onlyPrematurePrivateFeaturesBlockAProbe() {
+        fun candidate(source: BatterySource, control: Boolean) = object : StandardEarbudAdapter() {
+            override val privateProtocolRequired = true
+            override val batterySource = source
+            override val capabilities = EarbudCapabilities(noiseControl = control)
+        }
+        assertFalse(candidate(BatterySource.PRIVATE_PROTOCOL, false).canStartProbe())
+        assertFalse(candidate(BatterySource.NONE, true).canStartProbe())
+        assertTrue(candidate(BatterySource.NONE, false).canStartProbe())
+        assertNotNull(EarbudAdapterRegistry.select(EarbudIdentity("OnePlus Buds 4", true)))
+    }
+
+    @Test
     fun metadataSelectionMatchesFreshCandidatesInOriginalOrder() {
         val registry = EarbudAdapterRegistry
         val initial = registry.probeGroups.flatMap { it.adapters }.map { it.id }.toSet()

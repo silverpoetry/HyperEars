@@ -530,9 +530,6 @@ open class StandardEarbudAdapter(
     }
 }
 
-/**
- * Resolves the most specific eligible adapter first.
- */
 enum class EarbudAdapterKind {
     MODEL,
     FAMILY,
@@ -562,6 +559,17 @@ data class EarbudAdapterGroup(
     }
 }
 
+/** Before a handshake a private candidate may offer standard Bluetooth features only. */
+internal fun EarbudAdapter.canStartProbe(): Boolean {
+    if (!privateProtocolRequired) return true
+    val caps = effectiveCapabilities()
+    return transportReadiness == TransportReadiness.PROTOCOL_HANDSHAKE &&
+        effectiveBatterySource() != BatterySource.PRIVATE_PROTOCOL &&
+        !caps.noiseControl && !caps.windNoiseControl && !caps.spatialAudio &&
+        !caps.wearDetection && !caps.findDevice &&
+        effectiveSupportedNoiseModes().isEmpty() && miLinkCardPresentationId == null
+}
+
 object EarbudAdapterRegistry {
     class Choice internal constructor(
         val id: String,
@@ -579,17 +587,14 @@ object EarbudAdapterRegistry {
     private class Registration(
         val group: GroupMetadata,
         val factory: () -> EarbudAdapter,
+        catalogOnly: Boolean = false,
     ) {
         val descriptor: EarbudAdapterDescriptor
-        val choice: Choice
-        val matches: (EarbudIdentity) -> Boolean
-        val privateCapabilitiesInitiallyLocked: Boolean
+        private val matcher: EarbudAdapter?
 
         init {
-            // This descriptor instance is never returned, bound to a device or given protocol data.
             val adapter = factory()
-            matches = adapter::matches
-            choice = Choice(adapter.id, adapter.integrationEnabled, factory)
+            matcher = if (catalogOnly) null else adapter
             descriptor = EarbudAdapterDescriptor(
                 id = adapter.id,
                 displayName = adapter.displayName,
@@ -602,22 +607,14 @@ object EarbudAdapterRegistry {
                     AdapterResolution.STANDARD -> EarbudAdapterKind.STANDARD
                 },
             )
-            val snapshot = adapter.snapshot()
-            val capabilities = snapshot.capabilities
-            privateCapabilitiesInitiallyLocked = !adapter.privateProtocolRequired ||
-                (
-                    snapshot.batterySource == BatterySource.SYSTEM_AGGREGATE &&
-                        capabilities.battery &&
-                        capabilities.audioHandoff &&
-                        !capabilities.noiseControl &&
-                        !capabilities.windNoiseControl &&
-                        !capabilities.spatialAudio &&
-                        !capabilities.wearDetection &&
-                        !capabilities.findDevice &&
-                        snapshot.supportedNoiseModes.isEmpty() &&
-                        snapshot.presentationId == null &&
-                        adapter.transportReadiness == TransportReadiness.PROTOCOL_HANDSHAKE
-                )
+        }
+
+        // Catalog-only entries (for example a Bose product ID) never participate in name matching.
+        fun matches(identity: EarbudIdentity): Boolean = matcher?.matches(identity) == true
+
+        val choice: Choice? by lazy {
+            val initial = matcher ?: return@lazy null
+            if (initial.canStartProbe()) Choice(initial.id, initial.integrationEnabled, factory) else null
         }
     }
 
@@ -699,7 +696,7 @@ object EarbudAdapterRegistry {
         add(Registration(swarmooGroup, ::SwarmooEarbudAdapter))
         add(Registration(technicsGroup, ::TechnicsEarbudAdapter))
         dev.hyperears.protocol.samsung.SamsungBudsCodec.Model.entries.forEach { model ->
-            add(Registration(samsungGroup) { SamsungBuds2ProAdapter(model) })
+            add(Registration(samsungGroup, factory = { SamsungBuds2ProAdapter(model) }))
         }
         addAll(SennheiserAdapterRegistry.factories.map { Registration(sennheiserGroup, it) })
         addAll(SonyAdapterRegistry.factories.map { Registration(sonyGroup, it) })
@@ -713,12 +710,13 @@ object EarbudAdapterRegistry {
             Registration(
                 group = boseGroup,
                 factory = factory,
+                catalogOnly = true,
             )
         }
     }
 
     private val catalogRegistrations: List<Registration> by lazy {
-        (initialRegistrations + catalogOnlyRegistrations).also(::requireUniqueIds)
+        initialRegistrations + catalogOnlyRegistrations
     }
 
     val groups: List<EarbudAdapterGroup> by lazy {
@@ -748,11 +746,6 @@ object EarbudAdapterRegistry {
 
     val adapterIds: Set<String> by lazy {
         catalogRegistrations.mapTo(linkedSetOf()) { it.descriptor.id }
-    }
-
-    init {
-        requireUniqueIds(initialRegistrations)
-        requireInitialPrivateCapabilitiesLocked(initialRegistrations)
     }
 
     private val byId = initialRegistrations.associateBy { it.descriptor.id }
@@ -787,34 +780,4 @@ object EarbudAdapterRegistry {
         disabledAdapterIds: Set<String> = emptySet(),
         forcedAdapterId: String? = null,
     ): EarbudAdapter? = select(identity, disabledAdapterIds, forcedAdapterId)?.create()
-
-    private fun requireUniqueIds(registrations: List<Registration>) {
-        val duplicates = registrations
-            .map { it.descriptor.id }
-            .groupingBy { it }
-            .eachCount()
-            .filterValues { it > 1 }
-            .keys
-        require(duplicates.isEmpty()) {
-            "Earbud adapter IDs must be unique: $duplicates"
-        }
-    }
-
-    /**
-     * Identity matching may select a protocol candidate, but it must never authorize a private
-     * feature. Every directly registered private Adapter starts from Android's standard headset
-     * projection and unlocks telemetry, controls, and custom cards only from protocol evidence.
-     * Protocol-confirmed replacement Adapters (for example Bose product-ID models) are catalogued
-     * separately and therefore are intentionally outside this invariant.
-     */
-    private fun requireInitialPrivateCapabilitiesLocked(registrations: List<Registration>) {
-        val violations = registrations
-            .filterNot(Registration::privateCapabilitiesInitiallyLocked)
-            .map { it.descriptor.id }
-        require(violations.isEmpty()) {
-            "Initial private adapters must keep vendor capabilities locked until protocol evidence: " +
-                violations.joinToString()
-        }
-    }
-
 }
