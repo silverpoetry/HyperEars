@@ -11,7 +11,12 @@ internal class NativeHostAvailability {
         durations[name] = durationMs
     }
 
-    fun complete(environment: String, capabilities: Map<String, Result<Unit>>) {
+    fun complete(
+        environment: String,
+        capabilities: Map<String, Result<Unit>>,
+        durationsMs: Map<String, Long> = emptyMap(),
+    ) {
+        durations.putAll(durationsMs)
         this.environment = environment
         this.capabilities.putAll(capabilities)
     }

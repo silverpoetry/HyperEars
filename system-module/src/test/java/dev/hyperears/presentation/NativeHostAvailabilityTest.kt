@@ -5,6 +5,16 @@ import org.junit.Test
 
 class NativeHostAvailabilityTest {
     @Test
+    fun stableHostOperationsNeverLoadDexKit() {
+        NativeHostScan("unused").use { scan ->
+            val result = scan.resolve("ownership", { 42 }) { error("Unexpected DEX fallback") }
+            assertEquals(42, result.getOrThrow())
+            assertFalse(scan.opened)
+            assertTrue(scan.timingsMs().getValue("ownership") >= 0L)
+        }
+    }
+
+    @Test
     fun earlyPluginAndLateNotificationSurviveCoreInitialization() {
         val status = NativeHostAvailability()
         status.record("popup", Result.success(Unit), 4)
