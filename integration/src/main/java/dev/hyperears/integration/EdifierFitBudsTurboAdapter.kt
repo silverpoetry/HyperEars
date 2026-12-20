@@ -3,7 +3,7 @@ package dev.hyperears.integration
 /** PR #62: exact FitBuds Turbo, plaintext BES payloads and the 0x1B noise dialect. */
 class EdifierFitBudsTurboAdapter : EdifierGameModeAdapter() {
     override val id: String = ID
-    override val displayName: String = "Edifier FitBuds Turbo"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
 
     override val miLinkCardPresentationId: MiLinkCardPresentationId?
@@ -32,12 +32,17 @@ class EdifierFitBudsTurboAdapter : EdifierGameModeAdapter() {
             }
         }
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        identity.standardHeadset && !identity.nativeSystemEarbud &&
-            identity.normalizedName in MODEL_NAMES
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "edifier-fitbuds-turbo"
         private val MODEL_NAMES = setOf("edifierfitbudsturbo", "fitbudsturbo")
+
+        internal val definition = AdapterDefinition(
+            ID, "Edifier FitBuds Turbo", AdapterResolution.EXACT_MATCH, ::EdifierFitBudsTurboAdapter,
+        ) { identity ->
+            identity.standardHeadset && !identity.nativeSystemEarbud &&
+                identity.normalizedName in MODEL_NAMES
+        }
     }
 }

@@ -12,6 +12,7 @@ import dev.hyperears.hook.maskBluetoothAddress
 import dev.hyperears.integration.ControlRequest
 import dev.hyperears.integration.StandardControlRequest
 import dev.hyperears.integration.DeviceLifecycle
+import dev.hyperears.integration.AdapterSelection
 import dev.hyperears.integration.EarbudAdapterRegistry
 import dev.hyperears.integration.EarbudBattery
 import dev.hyperears.integration.EarbudIdentity
@@ -75,7 +76,7 @@ internal class EarbudConnectionManager(
     private data class AdapterReconfiguration(
         val observed: ObservedDevice,
         val policyRevision: Long,
-        val replacement: EarbudAdapterRegistry.Choice?,
+        val replacement: AdapterSelection?,
         val removal: Removal?,
     )
 
@@ -186,7 +187,7 @@ internal class EarbudConnectionManager(
                 identity, disabledAdapterIds, forcedAdapterIds[key],
             ) ?: return false
             sessions[key]?.let(Registration::Existing) ?: run {
-                val earbudAdapter = choice.create()
+                val earbudAdapter = choice.create() ?: return false
                 earbudAdapter.configureDisabledAdapterIds(disabledAdapterIds)
                 val initialState = knownDevices[key]
                     ?.state

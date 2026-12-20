@@ -6,15 +6,20 @@ import java.util.ArrayDeque
 /** Standard Bluetooth fallback for Sony headsets outside a confirmed private-protocol family. */
 open class SonyEarbudAdapter : StandardEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "Sony headset"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
     override val controlApps: List<ControlAppSpec> = listOf(ControlAppCatalog.sonySoundConnect)
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        identity.isEligibleSonyHeadset() && identity.hasSonyName()
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "sony-family"
+
+        internal val definition = AdapterDefinition(
+            ID, "Sony headset", AdapterResolution.FAMILY_MATCH, ::SonyEarbudAdapter,
+        ) { identity ->
+            identity.isEligibleSonyHeadset() && identity.hasSonyName()
+        }
     }
 }
 
@@ -96,20 +101,6 @@ open class SonyProtocolFamilyAdapter internal constructor(
 
 }
 
-private class SonyModelAdapter(
-    configuration: SonyAdapterConfig,
-) : SonyProtocolFamilyAdapter(
-    configuration = configuration,
-    matcher = { identity ->
-        val name = identity.normalizedName
-        if (configuration.exactName) {
-            name in configuration.nameMarkers
-        } else {
-            configuration.nameMarkers.any(name::contains)
-        }
-    },
-)
-
 /** Sony model and family composition root, ordered from exact models to safe fallbacks. */
 object SonyAdapterRegistry {
     private val modelConfigs = listOf(
@@ -176,10 +167,6 @@ object SonyAdapterRegistry {
         sonyHeadphones("wi-c100", "Sony WI-C100", "wic100", ambient = SonyAmbientDialect.NONE),
     )
 
-    private val modelFactories: List<() -> EarbudAdapter> = modelConfigs.map { configuration ->
-        { SonyModelAdapter(configuration) }
-    }
-
     private val headphonesNoiseFamilyConfig = SonyAdapterConfig(
         id = "sony-headphones-noise-protocol-family",
         displayName = "Sony headphones noise-control family",
@@ -220,38 +207,45 @@ object SonyAdapterRegistry {
         resolution = AdapterResolution.FAMILY_MATCH,
     )
 
-    val factories: List<() -> EarbudAdapter> = buildList {
-        addAll(modelFactories)
-        add {
-            SonyProtocolFamilyAdapter(headphonesNoiseFamilyConfig) {
-                it.isSonyHeadphonesForm() && it.impliesSonyNoiseControl()
-            }
+    internal val definitions: List<AdapterDefinition> = buildList {
+        for (configuration in modelConfigs) {
+            add(definition(configuration) { identity ->
+                val name = identity.normalizedName
+                if (configuration.exactName) {
+                    name in configuration.nameMarkers
+                } else {
+                    configuration.nameMarkers.any(name::contains)
+                }
+            })
         }
-        add {
-            SonyProtocolFamilyAdapter(headphonesBatteryFamilyConfig) {
-                it.isSonyHeadphonesForm() &&
-                    (it.hasSonyModelName() || it.hasSonyPrivateService())
-            }
-        }
-        add {
-            SonyProtocolFamilyAdapter(twsNoiseFamilyConfig) {
-                !it.isSonyHeadphonesForm() && it.impliesSonyNoiseControl()
-            }
-        }
-        add {
-            SonyProtocolFamilyAdapter(twsBatteryFamilyConfig) {
-                !it.isSonyHeadphonesForm() &&
-                    (it.hasSonyModelName() || it.hasSonyPrivateService())
-            }
-        }
-        add(::SonyEarbudAdapter)
+        add(definition(headphonesNoiseFamilyConfig) {
+            it.isSonyHeadphonesForm() && it.impliesSonyNoiseControl()
+        })
+        add(definition(headphonesBatteryFamilyConfig) {
+            it.isSonyHeadphonesForm() &&
+                (it.hasSonyModelName() || it.hasSonyPrivateService())
+        })
+        add(definition(twsNoiseFamilyConfig) {
+            !it.isSonyHeadphonesForm() && it.impliesSonyNoiseControl()
+        })
+        add(definition(twsBatteryFamilyConfig) {
+            !it.isSonyHeadphonesForm() &&
+                (it.hasSonyModelName() || it.hasSonyPrivateService())
+        })
+        add(SonyEarbudAdapter.definition)
     }
 
-    val adapters: List<EarbudAdapter> get() = factories.map { it() }
+    private fun definition(
+        config: SonyAdapterConfig,
+        matcher: (EarbudIdentity) -> Boolean,
+    ) = AdapterDefinition(
+        config.id, config.displayName, config.resolution,
+        factory = { SonyProtocolFamilyAdapter(config, matcher) },
+        matches = { it.isEligibleSonyHeadset() && matcher(it) },
+    )
 
-    init {
-        require(adapters.map(EarbudAdapter::id).distinct().size == adapters.size)
-    }
+    val adapters: List<EarbudAdapter> get() = definitions.map { it.factory() }
+
 }
 
 object SonyMiLinkPresentationIds {

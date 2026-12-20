@@ -11,11 +11,7 @@ abstract class FloS2EarbudAdapter(
 ) : StandardEarbudAdapter(transferredSession, initialRuntimeState) {
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = identity.normalizedName
-        return name in CANDIDATE_NAMES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = matchesFamily(identity)
 
     override val controlRequestContract: ControlRequestContract =
         StandardControlRequestContract.extending { adapter, request ->
@@ -45,6 +41,12 @@ abstract class FloS2EarbudAdapter(
     companion object {
         /** Known model names select a read-only candidate; AC00 alone has no identity authority. */
         private val CANDIDATE_NAMES = setOf("flos2", "dreameflos2", "openpros2", "theastroopenpros2")
+
+        internal fun matchesFamily(identity: EarbudIdentity): Boolean {
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
+            val name = identity.normalizedName
+            return name in CANDIDATE_NAMES
+        }
     }
 }
 
@@ -59,7 +61,7 @@ open class FloS2SportGattAdapter(
     initialRuntimeState: AdapterRuntimeState = AdapterRuntimeState(),
 ) : FloS2EarbudAdapter(transferredSession, initialRuntimeState) {
     override val id: String = ID
-    override val displayName: String = "FloS2 sport earbud family"
+    override val displayName: String get() = definition.displayName
     override val privateProtocolRequired: Boolean = true
     override val transportReadiness: TransportReadiness = TransportReadiness.PROTOCOL_HANDSHAKE
 
@@ -96,6 +98,12 @@ open class FloS2SportGattAdapter(
         const val SERVICE_UUID = "0000ac00-0000-1000-8000-00805f9b34fb"
         const val WRITE_CHARACTERISTIC_UUID = "0000ac01-0000-1000-8000-00805f9b34fb"
         const val NOTIFY_CHARACTERISTIC_UUID = "0000ac02-0000-1000-8000-00805f9b34fb"
+
+        internal val definition = AdapterDefinition(
+            ID, "FloS2 sport earbud family", AdapterResolution.FAMILY_MATCH, ::FloS2SportGattAdapter,
+        ) { identity ->
+            FloS2EarbudAdapter.matchesFamily(identity)
+        }
     }
 }
 
@@ -103,16 +111,20 @@ open class FloS2SportGattAdapter(
 class TheAstroOpenProS2Adapter : FloS2SportGattAdapter() {
     override val controlApps: List<ControlAppSpec> = listOf(ControlAppCatalog.theAstro)
     override val id: String = ID
-    override val displayName: String = "TheAstro OpenPro S2"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        return identity.normalizedName in MODEL_NAMES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "theastro-openpro-s2"
         private val MODEL_NAMES = setOf("openpros2", "theastroopenpros2")
+
+        internal val definition = AdapterDefinition(
+            ID, "TheAstro OpenPro S2", AdapterResolution.EXACT_MATCH, ::TheAstroOpenProS2Adapter,
+        ) { identity ->
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
+            identity.normalizedName in MODEL_NAMES
+        }
     }
 }

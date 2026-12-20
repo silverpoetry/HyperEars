@@ -36,17 +36,21 @@ abstract class OpoProtocolAdapter : StandardEarbudAdapter() {
 /** OPPO/Enco names select a candidate; valid protocol reports unlock private capabilities. */
 open class OppoEarbudAdapter : OpoProtocolAdapter() {
     override val id: String = ID
-    override val displayName: String = "OPPO Enco headset"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = identity.normalizedName
-        return name.contains("oppo") || name.contains("enco")
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "oppo-enco-family"
+
+        internal val definition = AdapterDefinition(
+            ID, "OPPO Enco headset", AdapterResolution.FAMILY_MATCH, ::OppoEarbudAdapter,
+        ) { identity ->
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
+            val name = identity.normalizedName
+            name.contains("oppo") || name.contains("enco")
+        }
     }
 }
 
@@ -59,53 +63,81 @@ abstract class OppoModelEarbudAdapter : OppoEarbudAdapter() {
 class OppoEncoAir2ProAdapter : OppoModelEarbudAdapter() {
 
     override val id: String = ID
-    override val displayName: String = "OPPO Enco Air2 Pro"
+    override val displayName: String get() = definition.displayName
     override val wireConfig: OppoWireConfig = OppoWireConfig.COMPATIBLE
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) &&
-            identity.normalizedName.contains("encoair2pro")
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
-    companion object { const val ID = "oppo-enco-air2-pro" }
+    companion object {
+        const val ID = "oppo-enco-air2-pro"
+
+        internal val definition = AdapterDefinition(
+            ID, "OPPO Enco Air2 Pro", AdapterResolution.EXACT_MATCH, ::OppoEncoAir2ProAdapter,
+        ) { identity ->
+            OppoEarbudAdapter.definition.matches(identity) &&
+                identity.normalizedName.contains("encoair2pro")
+        }
+    }
 }
 
 /** Named configuration reserved for Free4's documented adaptive/spatial extensions. */
 class OppoEncoFree4Adapter : OppoModelEarbudAdapter() {
 
     override val id: String = ID
-    override val displayName: String = "OPPO Enco Free4"
+    override val displayName: String get() = definition.displayName
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) &&
-            identity.normalizedName.contains("encofree4")
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
-    companion object { const val ID = "oppo-enco-free4" }
+    companion object {
+        const val ID = "oppo-enco-free4"
+
+        internal val definition = AdapterDefinition(
+            ID, "OPPO Enco Free4", AdapterResolution.EXACT_MATCH, ::OppoEncoFree4Adapter,
+        ) { identity ->
+            OppoEarbudAdapter.definition.matches(identity) &&
+                identity.normalizedName.contains("encofree4")
+        }
+    }
 }
 
 /** Named configuration reserved for Enco X3's documented spatial-audio extensions. */
 class OppoEncoX3Adapter : OppoModelEarbudAdapter() {
 
     override val id: String = ID
-    override val displayName: String = "OPPO Enco X3"
+    override val displayName: String get() = definition.displayName
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) &&
-            identity.normalizedName.contains("encox3")
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
-    companion object { const val ID = "oppo-enco-x3" }
+    companion object {
+        const val ID = "oppo-enco-x3"
+
+        internal val definition = AdapterDefinition(
+            ID, "OPPO Enco X3", AdapterResolution.EXACT_MATCH, ::OppoEncoX3Adapter,
+        ) { identity ->
+            OppoEarbudAdapter.definition.matches(identity) &&
+                identity.normalizedName.contains("encox3")
+        }
+    }
 }
 
 /** Named configuration reserved for Enco Air5's documented spatial-sound extensions. */
 class OppoEncoAir5Adapter : OppoModelEarbudAdapter() {
 
     override val id: String = ID
-    override val displayName: String = "OPPO Enco Air5"
+    override val displayName: String get() = definition.displayName
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) &&
-            identity.normalizedName.contains("encoair5")
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
-    companion object { const val ID = "oppo-enco-air5" }
+    companion object {
+        const val ID = "oppo-enco-air5"
+
+        internal val definition = AdapterDefinition(
+            ID, "OPPO Enco Air5", AdapterResolution.EXACT_MATCH, ::OppoEncoAir5Adapter,
+        ) { identity ->
+            OppoEarbudAdapter.definition.matches(identity) &&
+                identity.normalizedName.contains("encoair5")
+        }
+    }
 }
 
 /**

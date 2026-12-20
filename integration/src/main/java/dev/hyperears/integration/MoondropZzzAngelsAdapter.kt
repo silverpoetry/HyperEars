@@ -25,7 +25,7 @@ class MoondropZzzAngelsAdapter : MoondropEarbudAdapter() {
     private val batteryPolicy = MoondropZzzAngelsBatteryPolicy()
 
     override val id: String = ID
-    override val displayName: String = "MOONDROP ZZZ-ANGELS-OWS"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
     override val privateProtocolRequired: Boolean = true
     override val transportReadiness: TransportReadiness = TransportReadiness.PROTOCOL_HANDSHAKE
@@ -42,12 +42,7 @@ class MoondropZzzAngelsAdapter : MoondropEarbudAdapter() {
         ),
     )
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = identity.normalizedName
-        if (name.endsWith(LEA_SUFFIX)) return false
-        return name in EXACT_NAMES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = MoondropZzzAngelsProtocolSession()
 
@@ -81,6 +76,15 @@ class MoondropZzzAngelsAdapter : MoondropEarbudAdapter() {
             "zzzangelsows",
             "moondropzzzangelsows",
         )
+
+        internal val definition = AdapterDefinition(
+            ID, "MOONDROP ZZZ-ANGELS-OWS", AdapterResolution.EXACT_MATCH, ::MoondropZzzAngelsAdapter,
+        ) { identity ->
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
+            val name = identity.normalizedName
+            if (name.endsWith(LEA_SUFFIX)) return@AdapterDefinition false
+            name in EXACT_NAMES
+        }
     }
 }
 

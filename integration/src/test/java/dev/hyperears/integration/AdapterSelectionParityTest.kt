@@ -1,5 +1,6 @@
 package dev.hyperears.integration
 
+import dev.hyperears.protocol.bose.BoseProductCatalog
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -31,6 +32,47 @@ class AdapterSelectionParityTest {
         assertFalse(candidate(BatterySource.NONE, true).canStartProbe())
         assertTrue(candidate(BatterySource.NONE, false).canStartProbe())
         assertNotNull(EarbudAdapterRegistry.select(EarbudIdentity("OnePlus Buds 4", true)))
+    }
+
+    @Test
+    fun matchingDoesNotConstructAnySessionUntilTheSelectionIsUsed() {
+        var created = 0
+        val model = AdapterDefinition(StandardEarbudAdapter.ID, "Test", AdapterResolution.STANDARD, {
+            created++
+            StandardEarbudAdapter()
+        }) { it.standardHeadset }
+        repeat(5) {
+            assertTrue(model.matches(EarbudIdentity("Example", true)))
+            assertEquals(StandardEarbudAdapter.ID, model.selection.id)
+        }
+        assertEquals(0, created)
+        assertNotSame(model.selection.create(), model.selection.create())
+        assertEquals(2, created)
+    }
+
+    @Test
+    fun catalogAndSessionMetadataAgreeIncludingProtocolOnlyModels() {
+        val registry = EarbudAdapterRegistry
+        val descriptors = registry.groups.flatMap { it.adapters }.associateBy { it.id }
+        for (adapter in registry.adapters) {
+            val descriptor = descriptors.getValue(adapter.id)
+            assertEquals(adapter.id, adapter.displayName, descriptor.displayName)
+            val kind = when (adapter.resolution) {
+                AdapterResolution.EXACT_MATCH, AdapterResolution.PROTOCOL_CONFIRMED -> EarbudAdapterKind.MODEL
+                AdapterResolution.FAMILY_MATCH -> EarbudAdapterKind.FAMILY
+                AdapterResolution.STANDARD -> EarbudAdapterKind.STANDARD
+            }
+            assertEquals(adapter.id, kind, descriptor.kind)
+        }
+        val models = BoseProductCatalog.products.map { requireNotNull(BoseBmapModelRegistry.model(it.productId)) }
+        assertEquals(models.size, BoseBmapModelRegistry.definitions.size)
+        assertEquals(models.size, models.distinctBy { it.config.modelId }.size)
+        for (model in models) {
+            val actual = model.definition.factory()
+            assertEquals(model.formFactor, actual.formFactor)
+            assertEquals(model.config.modelId, actual.id)
+            assertEquals(model.miLinkCardPresentationId, actual.miLinkCardPresentationId)
+        }
     }
 
     @Test
