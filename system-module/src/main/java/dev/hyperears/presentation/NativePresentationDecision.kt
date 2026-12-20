@@ -7,7 +7,15 @@ internal data class NativeFlowState(
     val showing: Boolean = false,
     val shownBefore: Boolean = false,
 ) {
-    fun blocks(manual: Boolean): Boolean = connecting || showing || (!manual && shownBefore)
+    // Nearby discovery writes a global owner even for unrelated devices. ConnectManager
+    // tracks the actual flow for this headset, independently of our own window lifetime.
+    fun busyReason(manual: Boolean, ownWindow: Boolean = false): String? = when {
+        ownWindow -> "own-window"
+        connecting -> "connecting"
+        showing -> "native-window"
+        !manual && shownBefore -> "already-shown"
+        else -> null
+    }
 }
 
 /** Submission is observable; the native void API does not confirm that SystemUI rendered it. */

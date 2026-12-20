@@ -112,7 +112,10 @@ internal class NativePresentationRuntime(
         ModuleSettingsRuntime.observe { updated -> handler.post {
             val old = settings
             settings = updated
-            if (!uiProcess && updated.diagnosticLogging && !old.diagnosticLogging) reportHostAvailability("logging-enabled")
+            if (updated.diagnosticLogging && !old.diagnosticLogging) {
+                gateDecisions.clear()
+                reportHostAvailability("logging-enabled")
+            }
             if (old != updated) {
                 ModuleLog.debug(TAG) {
                     "settings applied mode=${updated.headsetConnectionPresentation} " +
@@ -134,11 +137,13 @@ internal class NativePresentationRuntime(
     private fun prepareHost() {
         val executor = Executors.newSingleThreadExecutor { Thread(it, "HyperEars-native-host") }
         executor.execute {
+            val started = SystemClock.elapsedRealtime()
             val environment = runCatching(::hostEnvironment)
                 .getOrElse { "host environment unavailable: ${it.javaClass.simpleName}" }
             val result = runCatching { NativeHostResolver.resolve(context) { key ->
                 handler.post { nativeOwnershipChanged(key) }
             } }
+            val resolved = SystemClock.elapsedRealtime() - started
             handler.post {
                 result.onSuccess { symbols ->
                     symbols.ownership.onSuccess { ownershipStore = it }
@@ -153,7 +158,7 @@ internal class NativePresentationRuntime(
                         bridge.install()
                         hint = bridge as NativeConnectionPresenter
                     }
-                    hostAvailability.complete(environment + " legacyFingerprint=${symbols.legacyFingerprint}", linkedMapOf(
+                    hostAvailability.complete(environment + " resolveMs=$resolved legacyFingerprint=${symbols.legacyFingerprint}", linkedMapOf(
                         "ownership" to symbols.ownership.map { Unit },
                         "circulation" to symbols.flow.map { Unit },
                         "connection-hint" to hintResult.map { Unit },
@@ -185,6 +190,12 @@ internal class NativePresentationRuntime(
     }
 
     private fun reportHostAvailability(reason: String) {
+        if (ModuleSettingsRuntime.current.diagnosticLogging && !uiProcess) {
+            val nearby = runCatching {
+                !Settings.Global.getString(context.contentResolver, "miui_nearby_show_dialog").isNullOrEmpty()
+            }.getOrNull()
+            ModuleLog.debug(TAG, "nearbyOwnerPresent=$nearby ownWindow=${activeWindow != null}")
+        }
         hostAvailability.report(ModuleSettingsRuntime.current.diagnosticLogging, reason) { message, error ->
             if (error == null) ModuleLog.debug(TAG, message) else ModuleLog.warn(TAG, message, error)
         }
@@ -194,6 +205,7 @@ internal class NativePresentationRuntime(
     @SuppressLint("PrivateApi")
     fun pluginReady(loader: ClassLoader) {
         if (windowAttempted) return
+        val started = SystemClock.elapsedRealtime()
         val modern = runCatching { Class.forName(AirPodsWindowBridge.CONTROLLER, false, loader) }.isSuccess
         val legacy = !modern && runCatching { LegacyNativeHostContract.isCandidate(context) &&
             Class.forName(LegacyWindowSymbols.CONTROLLER, false, loader) != null }.getOrDefault(false)
@@ -201,13 +213,16 @@ internal class NativePresentationRuntime(
         windowKind = if (legacy) NativeWindowKind.LEGACY_XIAOMI else NativeWindowKind.AIRPODS
         windowAttempted = true
         if (!uiProcess) {
-            runCatching { NativePresentationScene.resolve(loader, legacy) }
+            val sceneResult = runCatching { NativePresentationScene.resolve(loader, legacy) }
                 .onSuccess { scene = it }
-                .onFailure { ModuleLog.warn(TAG, "native scene query unavailable", it) }
+            hostAvailability.record("scene", sceneResult, SystemClock.elapsedRealtime() - started)
         }
-        popupCompatible = runCatching {
+        val popupResult = runCatching {
             if (legacy) LegacyWindowSymbols(loader) else AirPodsWindowSymbols(loader)
-        }.onFailure { ModuleLog.warn(TAG, "native popup contract unavailable kind=$windowKind", it) }.isSuccess
+        }
+        popupCompatible = popupResult.isSuccess
+        hostAvailability.record("popup-$windowKind", popupResult, SystemClock.elapsedRealtime() - started)
+        reportHostAvailability("plugin")
         ModuleLog.debug(TAG) {
             "plugin ready ui=$uiProcess popup=$popupCompatible scene=${scene != null} hint=${hint != null} kind=$windowKind"
         }
@@ -247,13 +262,16 @@ internal class NativePresentationRuntime(
     }
 
     private fun windowChanged(intent: Intent) {
-        if (intent.getStringExtra(NativePresentationContract.EXTRA_WINDOW) != activeWindow) return
+        val id = activeWindow ?: return
+        if (intent.getStringExtra(NativePresentationContract.EXTRA_WINDOW) != id) return
         windowDeadline?.let(handler::removeCallbacks)
         windowDeadline = null
         val token = intent.extras?.getBinder("lifetime")
         if (token == null) { releaseWindow(); return }
-        windowDeath?.let { previous -> windowLifetime?.unlinkToDeath(previous, 0) }
-        val death = IBinder.DeathRecipient { handler.post { releaseWindow() } }
+        windowDeath?.let { previous -> runCatching { windowLifetime?.unlinkToDeath(previous, 0) } }
+        val death = IBinder.DeathRecipient {
+            handler.post { if (activeWindow == id && windowLifetime == token) releaseWindow() }
+        }
         windowLifetime = token
         windowDeath = death
         runCatching { token.linkToDeath(death, 0) }.onFailure { releaseWindow() }
@@ -342,19 +360,24 @@ internal class NativePresentationRuntime(
     private fun prepareDetails() {
         if (uiProcess || !settings.headsetDetailNotification || detailResolutionStarted) return
         detailResolutionStarted = true
+        val started = SystemClock.elapsedRealtime()
         val executor = Executors.newSingleThreadExecutor { Thread(it, "HyperEars-native-symbols") }
         executor.execute {
             val result = runCatching { NativeDetailNotificationResolver.resolve(
                 context.applicationInfo.sourceDir, context.classLoader) }
             handler.post {
-                result.onSuccess { methods ->
-                    runCatching { NativeDetailNotification(context, methods, ::openNotificationSettings).also {
-                        configure(it, context.classLoader); it.install()
-                    } }.onSuccess {
-                        details = it
-                        records.values.toList().forEach { record -> render(record, false) }
-                    }.onFailure { ModuleLog.warn(TAG, "detail notification unavailable", it) }
-                }.onFailure { ModuleLog.warn(TAG, "detail notification fingerprint unavailable", it) }
+                val installed = result.mapCatching { methods ->
+                    NativeDetailNotification(context, methods, ::openNotificationSettings).also {
+                        configure(it, context.classLoader)
+                        it.install()
+                    }
+                }
+                hostAvailability.record("detail-notification", installed, SystemClock.elapsedRealtime() - started)
+                reportHostAvailability("notification")
+                installed.onSuccess {
+                    details = it
+                    records.values.toList().forEach { record -> render(record, false) }
+                }
             }
             executor.shutdown()
         }
@@ -382,7 +405,7 @@ internal class NativePresentationRuntime(
         if (uiProcess || settings.modulePaused || !record.active) return
         val p = NativeHeadsetProjection.from(record.state) ?: return
         if (record.metadata.replay || record.metadata.admission != NativeAdmission.HYPEREARS) {
-            attemptPresentation(record) { false }
+            attemptPresentation(record)
         }
         if (checkNativeOwnership(record) != NativeAdmission.HYPEREARS) return
         if (record.metadata.admission != NativeAdmission.HYPEREARS) return
@@ -393,14 +416,15 @@ internal class NativePresentationRuntime(
         }
         if (!allowTransient || record.metadata.replay ||
             settings.headsetConnectionPresentation == HeadsetConnectionPresentation.OFF) return
-        attemptPresentation(record) {
-            present(record, settings.headsetConnectionPresentation) == NativePresentationResult.SUBMITTED
-        }
+        attemptPresentation(record)
     }
 
-    private fun attemptPresentation(record: Record, submit: () -> Boolean): Boolean {
+    private fun attemptPresentation(record: Record) {
         val now = SystemClock.elapsedRealtime()
-        return gate.tryPresent(record.metadata, now, onDecision = { decision ->
+        var result: NativePresentationResult? = null
+        gate.tryPresent(record.metadata, now, onDecision = { gateState ->
+            if (!settings.diagnosticLogging) return@tryPresent
+            val decision = result?.name ?: gateState
             val address = record.state.address ?: return@tryPresent
             val value = record.metadata.connection.id to decision
             if (gateDecisions.put(address, value) != value) {
@@ -410,7 +434,10 @@ internal class NativePresentationRuntime(
                         "adapter=${record.state.adapter?.id} batterySource=${record.state.adapter?.batterySource}"
                 }
             }
-        }, submit = submit)
+        }) {
+            result = present(record, settings.headsetConnectionPresentation)
+            result == NativePresentationResult.SUBMITTED
+        }
     }
 
     private fun preview(intent: Intent) {
@@ -447,20 +474,16 @@ internal class NativePresentationRuntime(
     private fun presentResolved(record: Record, mode: HeadsetConnectionPresentation, manual: Boolean): NativePresentationResult {
         if (settings.modulePaused || mode == HeadsetConnectionPresentation.OFF) return NativePresentationResult.PAUSED
         val p = NativeHeadsetProjection.from(record.state) ?: return NativePresentationResult.NO_DEVICE
-        if (p.hasBattery && !p.hasLiveBattery && !manual) return NativePresentationResult.NO_DEVICE
+        if (p.hasBattery && !p.hasLiveBattery && !manual) return NativePresentationResult.NO_BATTERY
         val power = context.getSystemService(PowerManager::class.java)
         val keyguard = context.getSystemService(KeyguardManager::class.java)
         val user = context.getSystemService(UserManager::class.java)
-        // fast_connect_show_dialog is also written by ignorePairDialog/pairing paths without a UI.
-        // The native owner tag and per-device flow record represent presentation occupancy.
-        val busy = !Settings.Global.getString(context.contentResolver, "miui_nearby_show_dialog").isNullOrEmpty()
         if (!user.isUserUnlocked || !user.isUserForeground || !power.isInteractive || keyguard.isKeyguardLocked) {
             ModuleLog.debug(TAG, "presentation skipped: unlocked=${user.isUserUnlocked} " +
                 "foreground=${user.isUserForeground} interactive=${power.isInteractive} " +
-                "locked=${keyguard.isKeyguardLocked} nativeWindow=$busy ownWindow=${activeWindow != null}")
+                "locked=${keyguard.isKeyguardLocked}")
             return NativePresentationResult.SCREEN_UNAVAILABLE
         }
-        if (busy || activeWindow != null) return NativePresentationResult.BUSY
         if (Settings.Global.getInt(context.contentResolver, "miui_disable_fast_connect_bt_off", 1) != 0) {
             ModuleLog.debug(TAG, "presentation skipped: native FastConnect disabled")
             return NativePresentationResult.NATIVE_DISABLED
@@ -469,8 +492,8 @@ internal class NativePresentationRuntime(
             ?: return NativePresentationResult.NO_DEVICE
         if (BluetoothDevice::class.java.getMethod("isConnected").invoke(device) != true) return NativePresentationResult.NO_DEVICE
         val circulation = flow?.read(device) ?: return NativePresentationResult.HOST_UNAVAILABLE
-        if (circulation.blocks(manual)) {
-            ModuleLog.debug(TAG, "presentation skipped: native flow=$circulation manual=$manual")
+        circulation.busyReason(manual, activeWindow != null)?.let { reason ->
+            ModuleLog.debug(TAG) { "presentation busy reason=$reason manual=$manual" }
             return NativePresentationResult.BUSY
         }
         val onHomeOrCoverScreen = if (mode == HeadsetConnectionPresentation.SMART) {
