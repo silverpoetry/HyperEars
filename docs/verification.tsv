@@ -1,0 +1,9 @@
+id	feature	status	environment	commit	source
+huawei-freeclip	三项电量、重连	维护版实测	待补	3e9fb726	https://github.com/silverpoetry/HyperEars/pull/152
+dailing-t3	左右耳电量、三态、游戏模式、厂商退避	维护版实测	1.6.0	d31582c6	https://github.com/silverpoetry/HyperEars/pull/131
+dailing-t3	充电盒电量、充电标志	待确认	1.6.0	d31582c6	dailing-t3-protocol.md
+oneplus-buds-4	三态、弹窗与连接提示	维护版实测	待补	60810be2	https://github.com/silverpoetry/HyperEars/pull/115
+moondrop-pudding	降噪、抗风噪、卡片	维护版实测	3.5.6 / MiLink 18.2.2.2.2610091932	d88f5bae	https://github.com/silverpoetry/HyperEars/pull/103
+theastro-openpro-s2	电量、音效高亮、重连、厂商退避	维护版实测	待补	2f804558	https://github.com/silverpoetry/HyperEars/pull/96
+samsung-galaxy-buds2-pro	电量和模式	原版实测，维护版待复核	待补	-	samsung-buds2-pro-protocol.md
+sennheiser-momentum-4	四种模式	原版实测，维护版待复核	待补	-	https://github.com/silverpoetry/HyperEars/pull/125

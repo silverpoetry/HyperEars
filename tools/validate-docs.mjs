@@ -6,8 +6,13 @@ import {
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 
+import { renderCatalog } from "./compatibility.mjs";
+
 const repositoryRoot = process.cwd();
 const failures = [];
+if (readFileSync("docs/models.md", "utf8").replaceAll("\r\n", "\n") !== renderCatalog()) {
+  failures.push("docs/models.md is stale. Run node tools/compatibility.mjs");
+}
 const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
   encoding: "utf8",
 }).split("\0").filter(Boolean).map((file) => path.join(repositoryRoot, file)).filter(existsSync);

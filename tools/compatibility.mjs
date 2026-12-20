@@ -1,0 +1,78 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const read = file => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+const resources = "system-module/src/main/resources/hyperears";
+const output = "docs/models.md";
+
+function records(file) {
+  const [header, ...lines] = read(file).trimEnd().split("\n");
+  const names = header.split("\t");
+  return lines.map((line, index) => {
+    const values = line.split("\t");
+    if (values.length !== names.length || values.includes("")) throw Error(file + " line " + (index + 2));
+    return Object.fromEntries(names.map((key, i) => [key, values[i]]));
+  });
+}
+
+function translations(suffix) {
+  const entries = new Map();
+  for (const line of read(resources + "/i18n/messages" + suffix + ".properties").split("\n")) {
+    if (!line || line.startsWith("#")) continue;
+    const i = line.indexOf("=");
+    const key = line.slice(0, i);
+    if (i < 1 || entries.has(key)) throw Error("Invalid translation key " + key);
+    entries.set(key, line.slice(i + 1));
+  }
+  return entries;
+}
+
+export function renderCatalog() {
+  const locales = ["_zh", "", "_ko"].map(translations);
+  const label = key => {
+    if (locales.some(strings => !strings.get(key))) throw Error("Missing translation for " + key);
+    return locales[0].get(key);
+  };
+  const display = text => text.startsWith("@") ? label(text.slice(1)) : text;
+  const catalog = read("system-module/src/main/java/dev/hyperears/ui/about/CompatibilityCatalog.kt");
+  const labels = new Map([...catalog.matchAll(/^    ([A-Z_]+)\("([\w]+)"\)/gm)].map(m => [m[1], m[2]]));
+  const lines = [
+    "# 耳机型号速查", "",
+    "搜索完整型号，核对电量和可用模式。点击证据一栏查看协议记录。实际可用的功能取决于耳机回传的状态。", "",
+    "“原版实测”表示贡献者测试过原版，维护版仍待复核。更多信息见[确认条件与例外](compatibility.md)。", "",
+    "<!-- Generated with node tools/compatibility.mjs -->", "",
+  ];
+  const ids = new Set();
+  const names = new Set();
+  let group;
+  for (const row of records(resources + "/compatibility.tsv")) {
+    const { id, brand, model, evidence, battery, controls, source, form } = row;
+    const title = display(brand);
+    const name = display(model);
+    const identity = (title + "/" + name).toLowerCase();
+    if (ids.has(id) || names.has(identity)) throw Error("Duplicated catalog entry " + id);
+    ids.add(id);
+    names.add(identity);
+    if (!["HEADPHONES", "TWS", "MIXED"].includes(form)) throw Error("Invalid form " + id);
+    if (group !== title) {
+      if (group) lines.push("");
+      lines.push("## " + title, "", "| 型号 | 电量 | 模式 | 证据 |", "| --- | --- | --- | --- |");
+      group = title;
+    }
+    const proof = "[" + label(labels.get(evidence)) + "](" + source + ")";
+    lines.push("| " + [name, label(labels.get(battery)), label(controls), proof].join(" | ") + " |");
+  }
+  lines.push("", "## 分项复核记录", "",
+    "同一型号可以有多条记录。未列出的固件、系统版本和功能需要另行确认。", "",
+    "| 型号 | 功能 | 复核范围 | 固件或系统 | 提交 | 记录 |", "| --- | --- | --- | --- | --- | --- |");
+  for (const row of records("docs/verification.tsv")) {
+    if (!ids.has(row.id)) throw Error("Unknown model in verification.tsv " + row.id);
+    const ref = row.commit === "-" ? "待补" :
+      "[" + row.commit + "](https://github.com/silverpoetry/HyperEars/commit/" + row.commit + ")";
+    lines.push("| " + [row.id, row.feature, row.status, row.environment, ref, "[详情](" + row.source + ")"].join(" | ") + " |");
+  }
+  return lines.join("\n") + "\n";
+}
+
+if (path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) writeFileSync(output, renderCatalog());

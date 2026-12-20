@@ -32,30 +32,9 @@ internal object TranslationCatalog {
         return if (arguments.isEmpty()) template else String.format(locale, template, *arguments)
     }
 
-    private val sourceKeys by lazy {
-        chinese.stringPropertyNames().sorted().associateBy { chinese.getProperty(it) }
-    }
-
-    fun localizedValue(value: String, locale: Locale): String =
-        sourceKeys[value]?.let { text(it, locale) } ?: value
-
-    private val searchTerms by lazy {
-        buildMap<String, MutableSet<String>> {
-            for (key in english.stringPropertyNames()) {
-                val variants = listOfNotNull(english.getProperty(key), korean.getProperty(key), chinese.getProperty(key))
-                for (variant in variants) {
-                    getOrPut(variant.lowercase(Locale.ROOT)) { linkedSetOf() }.addAll(variants)
-                }
-            }
-        }
-    }
-
-    fun searchableText(value: String): String =
-        searchTerms[value.lowercase(Locale.ROOT)]?.joinToString(" ") ?: value
+    fun variants(key: String): List<String> =
+        listOfNotNull(english.getProperty(key), korean.getProperty(key), chinese.getProperty(key))
 }
 
 internal fun localizedText(key: String, vararg arguments: Any?): String =
     TranslationCatalog.text(key, Locale.getDefault(), *arguments)
-
-internal fun localizedValue(value: String): String =
-    TranslationCatalog.localizedValue(value, Locale.getDefault())

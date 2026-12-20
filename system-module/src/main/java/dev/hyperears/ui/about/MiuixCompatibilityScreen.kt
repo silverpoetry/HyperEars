@@ -1,7 +1,6 @@
 package dev.hyperears.ui.about
 
 import dev.hyperears.localization.localizedText
-import dev.hyperears.localization.localizedValue
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -107,7 +106,7 @@ fun MiuixCompatibilityScreen(onNavigateBack: () -> Unit) {
 private fun MiuixCompatibilityBrandCard(brand: SupportBrand) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = localizedValue(brand.name),
+            text = brand.name,
             modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 2.dp),
             style = MiuixTheme.textStyles.subtitle,
             color = MiuixTheme.colorScheme.onBackgroundVariant,
@@ -126,7 +125,7 @@ private fun MiuixCompatibilityBrandCard(brand: SupportBrand) {
                         verticalAlignment = Alignment.Top,
                     ) {
                         Text(
-                            text = localizedValue(entry.name),
+                            text = entry.name,
                             modifier = Modifier.weight(1f),
                             style = MiuixTheme.textStyles.body1,
                             fontWeight = FontWeight.Medium,
@@ -134,7 +133,7 @@ private fun MiuixCompatibilityBrandCard(brand: SupportBrand) {
                         MiuixCompatibilityEvidenceBadge(entry.evidence)
                     }
                     Text(
-                        text = localizedText("battery_noise_control", entry.battery.label, localizedValue(entry.noiseControl)),
+                        text = localizedText("battery_noise_control", entry.battery.label, entry.noiseControl),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )

@@ -1,7 +1,6 @@
 package dev.hyperears.ui.about
 
 import dev.hyperears.localization.localizedText
-import dev.hyperears.localization.localizedValue
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -47,32 +46,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import dev.hyperears.ui.components.HyperEarsPage
-
-internal fun filterSupportBrands(
-    query: String,
-    brands: List<SupportBrand> = supportBrands,
-): List<SupportBrand> {
-    val terms = query.trim().split(Regex("\\s+")).filter(String::isNotBlank)
-    if (terms.isEmpty()) return brands
-
-    return brands.mapNotNull { brand ->
-        val entries = brand.entries.filter { entry ->
-            val searchable = buildString {
-                append(CompatibilitySearchAliases.searchableText(brand.name))
-                append(' ')
-                append(CompatibilitySearchAliases.searchableText(entry.name))
-                append(' ')
-                append(CompatibilitySearchAliases.searchableText(entry.evidence.label))
-                append(' ')
-                append(CompatibilitySearchAliases.searchableText(entry.battery.label))
-                append(' ')
-                append(CompatibilitySearchAliases.searchableText(entry.noiseControl))
-            }
-            terms.all { term -> searchable.contains(term, ignoreCase = true) }
-        }
-        brand.copy(entries = entries).takeIf { entries.isNotEmpty() }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -153,7 +126,7 @@ private fun CompatibilityBrandCard(brand: SupportBrand) {
     ) {
         Column {
             Text(
-                text = localizedValue(brand.name),
+                text = brand.name,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -186,7 +159,7 @@ private fun CompatibilitySupportRow(entry: SupportEntry) {
             verticalAlignment = Alignment.Top,
         ) {
             Text(
-                text = localizedValue(entry.name),
+                text = entry.name,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
@@ -194,7 +167,7 @@ private fun CompatibilitySupportRow(entry: SupportEntry) {
             CompatibilityEvidenceBadge(entry.evidence)
         }
         Text(
-            text = localizedText("battery_noise_control", entry.battery.label, localizedValue(entry.noiseControl)),
+            text = localizedText("battery_noise_control", entry.battery.label, entry.noiseControl),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
