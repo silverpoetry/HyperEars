@@ -12,12 +12,14 @@ object PlatformReservedHeadsetPolicy {
         if (identity.nativeSystemEarbud) return true
         val appleName = APPLE_NAME_MARKERS.any(identity.normalizedName::contains)
         val appleService = identity.serviceUuids.any { uuid ->
-            AppleAirPodsAdapter.AAP_SERVICE_UUIDS.any {
+            AAP_SERVICE_UUIDS.any {
                 it.equals(uuid, ignoreCase = true)
             }
         }
         return appleName || appleService
     }
 
+    internal const val AAP_SERVICE_UUID = "74ec2172-0bad-4d01-8f77-997b2be0722a"
+    internal val AAP_SERVICE_UUIDS = setOf(AAP_SERVICE_UUID, "2a72e02b-7b99-778f-014d-ad0b7221ec74")
     private val APPLE_NAME_MARKERS = setOf("airpods")
 }

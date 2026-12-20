@@ -34,8 +34,8 @@ class TechnicsEarbudAdapter : StandardEarbudAdapter() {
 
     companion object {
         const val ID = "technics-eah-az"
-        const val TECHNICS_SPP_UUID = "00000000-0000-0000-0099-AABBCCDDEEFF"
-        const val STANDARD_SPP_UUID = "00001101-0000-1000-8000-00805F9B34FB"
+        const val TECHNICS_SPP_UUID = TechnicsRaceWireCodec.RFCOMM_SERVICE
+        const val STANDARD_SPP_UUID = TechnicsRaceWireCodec.RFCOMM_FALLBACK_SERVICE
 
         internal val SUPPORTED_NOISE_MODES = setOf(
             NoiseMode.ANC,

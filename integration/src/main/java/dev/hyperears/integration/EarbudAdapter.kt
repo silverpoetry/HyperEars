@@ -701,8 +701,6 @@ object EarbudAdapterRegistry {
         dev.hyperears.protocol.samsung.SamsungBudsCodec.Model.entries.forEach { model ->
             add(Registration(samsungGroup) { SamsungBuds2ProAdapter(model) })
         }
-        // Apple devices are handled by the platform; keep AAP code available for explicit use,
-        // but do not add Apple adapters to HyperEars' default matching chain.
         addAll(SennheiserAdapterRegistry.factories.map { Registration(sennheiserGroup, it) })
         addAll(SonyAdapterRegistry.factories.map { Registration(sonyGroup, it) })
         add(Registration(dailingGroup, ::DailingT3Adapter))
