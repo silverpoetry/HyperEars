@@ -9,6 +9,109 @@ import org.junit.Test
 
 class SonyEarbudAdapterTest {
     @Test
+    fun inzoneH9IIRequiresAnExactClassicHeadsetNameBeforeFamilyFallbacks() {
+        val headset = identity("INZONE H9 II", setOf(SonyHeadphonesWireCodec.RFCOMM_SERVICE_V2))
+            .copy(bluetoothDeviceClass = 0x0404)
+        val adapter = requireNotNull(EarbudAdapterRegistry.resolve(headset))
+        assertEquals("sony-wh-g910n", adapter.id)
+        assertEquals(AdapterResolution.EXACT_MATCH, adapter.resolution)
+        assertEquals(HeadsetFormFactor.HEADPHONES, adapter.formFactor)
+        assertEquals(listOf("sony-rfcomm-v2"), adapter.transports.map { it.id })
+        assertEquals(listOf(ControlAppCatalog.sonySoundConnect), adapter.controlApps)
+        for (alias in listOf("Sony INZONE H9 II", "inzone-h9_ii", "WH-G910N", "Sony WH-G910N")) {
+            assertEquals(adapter.id, resolve(alias).id)
+        }
+        for (other in listOf("H9 II", "INZONE H9", "INZONE H9 III", "WH-G910NX", "LE_INZONE H9 II")) {
+            assertFalse(adapter.matches(headset.copy(deviceName = other)))
+        }
+        assertFalse(adapter.matches(headset.copy(standardHeadset = false)))
+        assertFalse(adapter.matches(headset.copy(nativeSystemEarbud = true)))
+        val disabled = setOf(adapter.id)
+        val family = requireNotNull(EarbudAdapterRegistry.resolve(headset, disabled))
+        assertEquals("sony-headphones-protocol-family", family.id)
+        val sony = requireNotNull(EarbudAdapterRegistry.resolve(headset, disabled + family.id))
+        assertEquals(SonyEarbudAdapter.ID, sony.id)
+        assertEquals(
+            StandardEarbudAdapter.ID,
+            EarbudAdapterRegistry.resolve(headset, disabled + family.id + sony.id)?.id,
+        )
+    }
+
+    @Test
+    fun inzoneH9IIConfirmsSingleBatteryAndThreeModesIndependently() {
+        val adapter = resolve("INZONE H9 II")
+        val anc = StandardControlRequest.SetNoiseMode(NoiseMode.ANC)
+        assertArrayEquals(bytes("00 00"), decode(adapter.beginHandshake().commands.single()).payload)
+        adapter.receive(ack(1))
+        val init = adapter.receive(command(0, "01 00 03 00 30 06 00 00"))
+        assertEquals(HandshakeResult.Ready, init.handshake)
+        assertArrayEquals(bytes("22 00"), decode(init.commands.last()).payload)
+        assertArrayEquals(bytes("66 17"), decode(adapter.receive(ack(0)).commands.single()).payload)
+        assertTrue(adapter.receive(ack(1)).commands.isEmpty())
+
+        for (invalid in listOf("23 09 37 00 51 00", "23 0a 58 00", "23 00 ff 00", "23 00 46 02")) {
+            adapter.receive(command(1, invalid))
+        }
+        assertEquals(BatterySource.SYSTEM_AGGREGATE, adapter.snapshot().batterySource)
+        adapter.receive(command(1, "23 00 46 00"))
+        assertEquals(BatterySource.PRIVATE_PROTOCOL, adapter.snapshot().batterySource)
+        assertEquals(70, adapter.runtimeState().battery.overall.percent)
+        assertFalse(adapter.runtimeState().battery.overall.charging)
+        assertFalse(adapter.snapshot().capabilities.noiseControl)
+        assertFalse(adapter.executeControl(anc).accepted)
+
+        adapter.receive(command(0, "67 17 01 00 01 00 14"))
+        assertEquals(NoiseMode.OFF, adapter.runtimeState().noiseMode)
+        assertEquals(
+            setOf(NoiseMode.ANC, NoiseMode.OFF, NoiseMode.TRANSPARENCY),
+            adapter.snapshot().supportedNoiseModes,
+        )
+        val modes = listOf(
+            NoiseMode.ANC to "01 00",
+            NoiseMode.TRANSPARENCY to "01 01",
+            NoiseMode.OFF to "00 01",
+        )
+        modes.forEachIndexed { index, (mode, flags) ->
+            val result = adapter.executeControl(StandardControlRequest.SetNoiseMode(mode))
+            assertArrayEquals(bytes("68 17 01 $flags 00 14"), decode(result.commands.single()).payload)
+            assertFalse(result.stateChanged)
+            assertFalse(adapter.executeControl(anc).accepted)
+            assertTrue(adapter.receive(ack(index % 2)).commands.isEmpty())
+            adapter.receive(command(1, "69 17 01 $flags 00 14"))
+            assertEquals(mode, adapter.runtimeState().noiseMode)
+            adapter.receive(command(0, "67 17 01 $flags 00 14"))
+            assertEquals(mode, adapter.runtimeState().noiseMode)
+        }
+        adapter.resetProtocolSession()
+        assertEquals(BatterySource.SYSTEM_AGGREGATE, adapter.snapshot().batterySource)
+        assertFalse(adapter.executeControl(anc).accepted)
+    }
+
+    @Test
+    fun inzoneH9IIRejectsOtherDialectsAndPreservesReportedAmbientSettings() {
+        val adapter = resolve("WH-G910N")
+        adapter.beginHandshake()
+        assertEquals(HandshakeResult.Rejected, adapter.receive(command(0, "01 00 40 10")).handshake)
+        adapter.beginHandshake()
+        adapter.receive(command(0, "01 00 03 00 30 06 00 00"))
+        for (sequence in listOf(1, 0, 1)) adapter.receive(ack(sequence))
+        for (invalid in listOf(
+            "69 15 01 01 01 00 14", "69 19 00 01 01 00 14 00 00", "67 17 01 01 01 00",
+            "67 17 01 02 01 00 14", "67 17 01 00 02 00 14", "67 17 01 01 01 00 ff",
+        )) {
+            adapter.receive(command(1, invalid))
+        }
+        assertFalse(adapter.snapshot().capabilities.noiseControl)
+        // Synthetic non-default level to distinguish echoing the report from hardcoding 20.
+        adapter.receive(command(1, "69 17 01 01 01 00 09"))
+        assertEquals(BatterySource.SYSTEM_AGGREGATE, adapter.snapshot().batterySource)
+        val result = adapter.executeControl(StandardControlRequest.SetNoiseMode(NoiseMode.ANC))
+        assertArrayEquals(bytes("68 17 01 01 00 00 09"), decode(result.commands.single()).payload)
+        adapter.receive(ack(0))
+        assertEquals(NoiseMode.TRANSPARENCY, adapter.runtimeState().noiseMode)
+    }
+
+    @Test
     fun resolvesConcreteModelsBeforeProtocolFamilies() {
         assertEquals("sony-wh-1000xm5", resolve("WH-1000XM5").id)
         assertEquals(HeadsetFormFactor.HEADPHONES, resolve("WH-1000XM5").formFactor)

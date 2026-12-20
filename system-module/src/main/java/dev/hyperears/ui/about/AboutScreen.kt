@@ -478,6 +478,12 @@ internal val supportBrands = listOf(
         name = "Sony",
         entries = listOf(
             SupportEntry(
+                name = "INZONE H9 II（WH-G910N）",
+                evidence = EvidenceLevel.REFERENCE_PROTOCOL,
+                battery = BatteryCapability.DEVICE,
+                noiseControl = "降噪 / 关闭 / 通透（协议实测，卡片待复核）",
+            ),
+            SupportEntry(
                 name = "WH-1000XM2 / XM3 / XM4、WF-1000XM3 / XM4、WI-SP600N",
                 evidence = EvidenceLevel.PUBLIC_IMPLEMENTATION,
                 battery = BatteryCapability.DEVICE_OR_COMPONENT,
