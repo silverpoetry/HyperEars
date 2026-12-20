@@ -43,7 +43,7 @@ open class BoseEarbudAdapter(
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         val oui = identity.deviceAddress
             ?.uppercase(Locale.ROOT)
             ?.take(8)
@@ -142,7 +142,7 @@ open class BoseHeadphonesAdapter(
         super.matches(identity) &&
             (
                 identity.bluetoothDeviceClass == BLUETOOTH_DEVICE_CLASS_HEADPHONES ||
-                    normalizeDeviceName(identity.deviceName.orEmpty()).contains("headphones")
+                    identity.normalizedName.contains("headphones")
                 )
 
     companion object {

@@ -92,7 +92,7 @@ internal class HuaweiFreeBuds4Adapter : HuaweiFreebudsProtocolAdapter(
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+            identity.normalizedName in MODEL_NAMES
 
     companion object {
         const val ID = "huawei-freebuds-4"
@@ -120,7 +120,7 @@ internal class HuaweiFreeClipAdapter : HuaweiFreebudsProtocolAdapter(
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+            identity.normalizedName in MODEL_NAMES
 
     companion object {
         const val ID = "huawei-freeclip"
@@ -140,7 +140,7 @@ internal class HuaweiFreeClip2Adapter : HuaweiFreebudsProtocolAdapter(
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+            identity.normalizedName in MODEL_NAMES
 
     companion object {
         const val ID = "huawei-freeclip-2"
@@ -159,7 +159,7 @@ internal class HuaweiFreebudsFamilyAdapter : HuaweiFreebudsProtocolAdapter(
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!super.matches(identity)) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         return HUAWEI_AUDIO_PREFIXES.any(name::startsWith)
     }
 

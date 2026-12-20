@@ -10,10 +10,7 @@ package dev.hyperears.integration
 object PlatformReservedHeadsetPolicy {
     fun reserves(identity: EarbudIdentity): Boolean {
         if (identity.nativeSystemEarbud) return true
-        val normalizedName = identity.deviceName.orEmpty()
-            .lowercase()
-            .filter(Char::isLetterOrDigit)
-        val appleName = APPLE_NAME_MARKERS.any(normalizedName::contains)
+        val appleName = APPLE_NAME_MARKERS.any(identity.normalizedName::contains)
         val appleService = identity.serviceUuids.any { uuid ->
             AppleAirPodsAdapter.AAP_SERVICE_UUIDS.any {
                 it.equals(uuid, ignoreCase = true)

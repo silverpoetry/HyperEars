@@ -34,7 +34,7 @@ class EdifierFitBudsTurboAdapter : EdifierGameModeAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         identity.standardHeadset && !identity.nativeSystemEarbud &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+            identity.normalizedName in MODEL_NAMES
 
     companion object {
         const val ID = "edifier-fitbuds-turbo"

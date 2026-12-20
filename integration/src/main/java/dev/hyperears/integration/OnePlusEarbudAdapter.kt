@@ -15,7 +15,7 @@ open class OnePlusEarbudAdapter : OpoProtocolAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         identity.standardHeadset && !identity.nativeSystemEarbud &&
-            FAMILY_NAME.matches(normalizeDeviceName(identity.deviceName.orEmpty()))
+            FAMILY_NAME.matches(identity.normalizedName)
 
     companion object {
         const val ID = "oneplus-buds-opo-family"
@@ -30,7 +30,7 @@ class OnePlusBuds4Adapter : OnePlusEarbudAdapter() {
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
 
     override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) && normalizeDeviceName(identity.deviceName.orEmpty()) in EXACT_NAMES
+        super.matches(identity) && identity.normalizedName in EXACT_NAMES
 
     companion object {
         const val ID = "oneplus-buds-4"

@@ -15,7 +15,7 @@ open class StarRingEarbudAdapter : StandardEarbudAdapter() {
     override val controlApps: List<ControlAppSpec> = listOf(ControlAppCatalog.lightYear)
 
     override fun matches(identity: EarbudIdentity): Boolean {
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         return name.startsWith("starring") || name.startsWith("lightyear")
     }
 
@@ -53,7 +53,7 @@ class StarRingUltraAdapter : StarRingEarbudAdapter() {
     )
 
     override fun matches(identity: EarbudIdentity): Boolean =
-        normalizeDeviceName(identity.deviceName.orEmpty()) == "starringultra"
+        identity.normalizedName == "starringultra"
 
     override fun createProtocolSession(): ProtocolSession = StarRingUltraProtocolSession()
 

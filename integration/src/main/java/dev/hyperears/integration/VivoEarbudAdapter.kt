@@ -63,7 +63,7 @@ class VivoTwsAir3ProAdapter : VivoModelEarbudAdapter() {
         VivoTwsProtocol.WireConfig.AIR3_PRO_CAPTURED
 
     override fun matches(identity: EarbudIdentity): Boolean =
-        normalizeDeviceName(identity.deviceName.orEmpty()) == "vivotwsair3pro"
+        identity.normalizedName == "vivotwsair3pro"
 
     companion object {
         const val ID = "vivo-tws-air3-pro"
@@ -86,7 +86,7 @@ class VivoTws3eAdapter : VivoModelEarbudAdapter() {
         super.transports + RfcommEndpointSpec.Channel(number = 13)
 
     override fun matches(identity: EarbudIdentity): Boolean =
-        normalizeDeviceName(identity.deviceName.orEmpty()) == "vivotws3e"
+        identity.normalizedName == "vivotws3e"
 
     companion object {
         const val ID = "vivo-tws-3e"

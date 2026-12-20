@@ -10,7 +10,7 @@ class MoondropMirageAdapter : MoondropJieliAdapter("moondrop-mirage-spp") {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         return ("moondrop" in name || "水月雨" in name) && "mirage" in name
     }
 

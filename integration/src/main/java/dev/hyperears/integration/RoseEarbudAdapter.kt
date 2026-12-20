@@ -17,7 +17,7 @@ open class RoseEarbudAdapter(
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         return name.startsWith("roseselsa") ||
             name.startsWith("roseear") ||
             name.startsWith("rosebudsfeel") ||
@@ -63,7 +63,7 @@ open class RoseEarfreeProtocolFamilyAdapter(
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         val namedProductLine = name.startsWith("roseselsaearfree") ||
             name.startsWith("roseearfree") ||
             name.startsWith("roseearfeel")
@@ -106,7 +106,7 @@ class FurinaEndlessAdapter : RoseBudsFeelProtocolFamilyAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+        return identity.normalizedName in MODEL_NAMES
     }
 
     override fun onInitialProtocolUnavailable(): InitialProtocolFailureResolution =
@@ -156,7 +156,7 @@ class RoseLuliXAdapter : RoseEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+        return identity.normalizedName in MODEL_NAMES
     }
 
     override fun createProtocolSession(): ProtocolSession = RoseLuliXProtocolSession()
@@ -232,7 +232,7 @@ class RoseLuliUltraAdapter : RoseBudsFeelProtocolFamilyAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+        return identity.normalizedName in MODEL_NAMES
     }
 
     override fun onInitialProtocolUnavailable(): InitialProtocolFailureResolution =
@@ -256,7 +256,7 @@ class RoseEarfreeI5Adapter : RoseEarfreeProtocolFamilyAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+        return identity.normalizedName in MODEL_NAMES
     }
 
     override fun onInitialProtocolUnavailable(): InitialProtocolFailureResolution =
@@ -299,7 +299,7 @@ open class RoseBudsFeelProtocolFamilyAdapter(
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         val namedProductLine = name.startsWith("rosebudsfeel") || name.startsWith("budsfeel")
         val advertisedService = identity.serviceUuids.any {
             it.equals(DATA_CHANNEL_UUID, ignoreCase = true)
@@ -331,7 +331,7 @@ class RoseBudsFeelMk2Adapter : RoseBudsFeelProtocolFamilyAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+        return identity.normalizedName in MODEL_NAMES
     }
 
     override fun onInitialProtocolUnavailable(): InitialProtocolFailureResolution =

@@ -44,7 +44,7 @@ class HonorX5sProAdapter : StandardEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) == "荣耀亲选耳机x5spro"
+            identity.normalizedName == "荣耀亲选耳机x5spro"
 
     override fun createProtocolSession(): ProtocolSession = HonorX5sProProtocolSession()
 

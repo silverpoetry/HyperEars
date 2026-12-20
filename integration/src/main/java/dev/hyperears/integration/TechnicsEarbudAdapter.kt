@@ -24,7 +24,7 @@ class TechnicsEarbudAdapter : StandardEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!super.matches(identity)) return false
-        return AZ_TWS_NAME.matches(normalizeDeviceName(identity.deviceName.orEmpty()))
+        return AZ_TWS_NAME.matches(identity.normalizedName)
     }
 
     override fun createProtocolSession(): ProtocolSession = TechnicsRaceProtocolSession()

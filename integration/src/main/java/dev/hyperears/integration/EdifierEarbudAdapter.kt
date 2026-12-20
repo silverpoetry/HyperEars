@@ -37,7 +37,7 @@ open class EdifierEarbudAdapter : StandardEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         val advertisedService = identity.serviceUuids.any {
             it.equals(EDF_SPP_UUID, ignoreCase = true)
         }
@@ -80,7 +80,7 @@ open class EdifierHeadphonesAdapter : EdifierEarbudAdapter() {
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) && (
             identity.bluetoothDeviceClass == BLUETOOTH_DEVICE_CLASS_HEADPHONES ||
-                normalizeDeviceName(identity.deviceName.orEmpty()).let { name ->
+                identity.normalizedName.let { name ->
                     HEADPHONE_MARKERS.any(name::contains)
                 }
         )
@@ -134,7 +134,7 @@ class EdifierW860NBProAdapter : EdifierHeadphonesAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) == "edifierw860nbpro"
+            identity.normalizedName == "edifierw860nbpro"
 
     companion object {
         const val ID = "edifier-w860nb-pro"
@@ -168,7 +168,7 @@ class EdifierEvoProAdapter : EdifierEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            "evopro" in normalizeDeviceName(identity.deviceName.orEmpty())
+            "evopro" in identity.normalizedName
 
     companion object {
         const val ID = "edifier-evo-pro"
@@ -204,7 +204,7 @@ class EdifierFitClipUltraAdapter : EdifierGameModeAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+        return identity.normalizedName in MODEL_NAMES
     }
 
     companion object {

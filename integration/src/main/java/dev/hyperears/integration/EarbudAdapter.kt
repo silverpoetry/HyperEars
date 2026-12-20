@@ -7,7 +7,9 @@ data class EarbudIdentity(
     val deviceAddress: String? = null,
     val bluetoothDeviceClass: Int? = null,
     val serviceUuids: Set<String> = emptySet(),
-)
+) {
+    internal val normalizedName: String = deviceName.orEmpty().lowercase().filter(Char::isLetterOrDigit)
+}
 
 /**
  * A complete earbud-model adapter.
@@ -70,6 +72,7 @@ abstract class EarbudAdapter(
     open val featureStateContract: DeviceFeatureStateContract =
         StandardDeviceFeatureStateContract
 
+    /** Pure metadata check. The registry may call it concurrently before any session exists. */
     abstract fun matches(identity: EarbudIdentity): Boolean
 
     /**
@@ -459,8 +462,6 @@ abstract class EarbudAdapter(
     /** Clears model-owned transient protocol state whenever the physical conversation is reset. */
     protected open fun onProtocolReset() = Unit
 
-    protected fun normalizeDeviceName(value: String): String =
-        value.lowercase().filter(Char::isLetterOrDigit)
 }
 
 private class RecordingAdapterEventScope : AdapterEventScope {
@@ -562,6 +563,14 @@ data class EarbudAdapterGroup(
 }
 
 object EarbudAdapterRegistry {
+    class Choice internal constructor(
+        val id: String,
+        internal val enabled: Boolean,
+        private val factory: () -> EarbudAdapter,
+    ) {
+        fun create(): EarbudAdapter = factory()
+    }
+
     private data class GroupMetadata(
         val id: String,
         val displayName: String,
@@ -572,10 +581,15 @@ object EarbudAdapterRegistry {
         val factory: () -> EarbudAdapter,
     ) {
         val descriptor: EarbudAdapterDescriptor
+        val choice: Choice
+        val matches: (EarbudIdentity) -> Boolean
         val privateCapabilitiesInitiallyLocked: Boolean
 
         init {
+            // This descriptor instance is never returned, bound to a device or given protocol data.
             val adapter = factory()
+            matches = adapter::matches
+            choice = Choice(adapter.id, adapter.integrationEnabled, factory)
             descriptor = EarbudAdapterDescriptor(
                 id = adapter.id,
                 displayName = adapter.displayName,
@@ -743,33 +757,38 @@ object EarbudAdapterRegistry {
         requireInitialPrivateCapabilitiesLocked(initialRegistrations)
     }
 
-    fun resolve(
+    private val byId = initialRegistrations.associateBy { it.descriptor.id }
+
+    private fun automatic(identity: EarbudIdentity, disabled: Set<String>): Choice? =
+        initialRegistrations.firstOrNull { it.descriptor.id !in disabled && it.matches(identity) }?.choice
+
+    fun resolve(identity: EarbudIdentity, disabledAdapterIds: Set<String> = emptySet()): EarbudAdapter? {
+        if (PlatformReservedHeadsetPolicy.reserves(identity)) return null
+        return automatic(identity, disabledAdapterIds)?.create()
+    }
+
+    fun select(
         identity: EarbudIdentity,
         disabledAdapterIds: Set<String> = emptySet(),
-    ): EarbudAdapter? {
+        forcedAdapterId: String? = null,
+    ): Choice? {
         if (PlatformReservedHeadsetPolicy.reserves(identity)) return null
-        return initialRegistrations.asSequence()
-            .filterNot { it.descriptor.id in disabledAdapterIds }
-            .map { it.factory() }
-            .firstOrNull { it.matches(identity) }
+        val choice = if (forcedAdapterId == null) {
+            automatic(identity, disabledAdapterIds)
+        } else {
+            if (!identity.standardHeadset) return null
+            // A disabled, removed or protocol-only override can only fall back to standard.
+            val forced = byId[forcedAdapterId]?.choice?.takeUnless { it.id in disabledAdapterIds }
+            forced ?: byId[StandardEarbudAdapter.ID]?.choice?.takeUnless { it.id in disabledAdapterIds }
+        }
+        return choice?.takeIf { it.enabled }
     }
 
     fun forIntegration(
         identity: EarbudIdentity,
         disabledAdapterIds: Set<String> = emptySet(),
         forcedAdapterId: String? = null,
-    ): EarbudAdapter? {
-        if (forcedAdapterId == null) {
-            return resolve(identity, disabledAdapterIds)?.takeIf(EarbudAdapter::integrationEnabled)
-        }
-        if (!identity.standardHeadset || PlatformReservedHeadsetPolicy.reserves(identity)) return null
-        val candidate = initialRegistrations.firstOrNull {
-            it.descriptor.id == forcedAdapterId && it.descriptor.id !in disabledAdapterIds
-        }?.factory?.invoke()
-        // A removed/disabled/confirmation-only entry never selects a different private protocol.
-        return (candidate ?: StandardEarbudAdapter().takeUnless { it.id in disabledAdapterIds })
-            ?.takeIf(EarbudAdapter::integrationEnabled)
-    }
+    ): EarbudAdapter? = select(identity, disabledAdapterIds, forcedAdapterId)?.create()
 
     private fun requireUniqueIds(registrations: List<Registration>) {
         val duplicates = registrations

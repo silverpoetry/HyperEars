@@ -141,13 +141,13 @@ class SamsungBuds2ProAdapter(
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         val privateService = identity.serviceUuids.any { it.equals(BUDS2_PRO_UUID, ignoreCase = true) }
         if (model == SamsungBudsCodec.Model.UNKNOWN) return privateService
         val aliases = MODEL_ALIASES.getValue(model)
         val officialName = aliases.any { alias ->
             name == alias || (name.startsWith(alias) &&
-                name.removePrefix(alias).matches(Regex("[a-f0-9]{4}")))
+                name.removePrefix(alias).matches(SERIAL_SUFFIX))
         }
         return officialName || (privateService && MODEL_SUFFIXES.getValue(model).any(name::endsWith))
     }
@@ -162,6 +162,7 @@ class SamsungBuds2ProAdapter(
         const val ID = "samsung-galaxy-buds2-pro"
         const val BUDS2_PRO_UUID = "2e73a4ad-332d-41fc-90e2-16bef06523f2"
         const val STANDARD_SPP_UUID = "00001101-0000-1000-8000-00805f9b34fb"
+        private val SERIAL_SUFFIX = Regex("[a-f0-9]{4}")
         private val MODEL_SUFFIXES = mapOf(
             SamsungBudsCodec.Model.BUDS2_PRO to setOf("buds2pro", "smr510"),
             SamsungBudsCodec.Model.BUDS2 to setOf("buds2", "smr177"),

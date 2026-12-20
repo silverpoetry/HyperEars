@@ -30,7 +30,7 @@ class DailingT3Adapter : StandardEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+            identity.normalizedName in MODEL_NAMES
 
     override fun createProtocolSession(): ProtocolSession = DailingT3ProtocolSession()
 

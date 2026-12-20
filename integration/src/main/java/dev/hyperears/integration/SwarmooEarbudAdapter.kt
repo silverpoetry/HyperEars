@@ -11,7 +11,7 @@ open class SwarmooEarbudAdapter : StandardEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         identity.standardHeadset && !identity.nativeSystemEarbud &&
-            normalizeDeviceName(identity.deviceName.orEmpty()).startsWith("swarmoo")
+            identity.normalizedName.startsWith("swarmoo")
 }
 
 /** Exact MO3/MO3 PRO candidate; shared FFF0/2A19 UUIDs never identify a brand. */
@@ -47,7 +47,7 @@ class SwarmooMo3ProAdapter : SwarmooEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         identity.standardHeadset && !identity.nativeSystemEarbud &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) in setOf("swarmoomo3", "swarmoomo3pro")
+            identity.normalizedName in setOf("swarmoomo3", "swarmoomo3pro")
 
     override fun createProtocolSession(): ProtocolSession = SwarmooMo3ProtocolSession()
 

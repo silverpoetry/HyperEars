@@ -101,7 +101,7 @@ private class SonyModelAdapter(
 ) : SonyProtocolFamilyAdapter(
     configuration = configuration,
     matcher = { identity ->
-        val name = identity.normalizedSonyName()
+        val name = identity.normalizedName
         if (configuration.exactName) {
             name in configuration.nameMarkers
         } else {
@@ -734,11 +734,8 @@ private fun sonyTw(
 private fun EarbudIdentity.isEligibleSonyHeadset(): Boolean =
     standardHeadset && !nativeSystemEarbud && !deviceName.orEmpty().startsWith("LE_", ignoreCase = true)
 
-private fun EarbudIdentity.normalizedSonyName(): String =
-    deviceName.orEmpty().lowercase().filter(Char::isLetterOrDigit)
-
 private fun EarbudIdentity.hasSonyName(): Boolean =
-    normalizedSonyName().let { name -> name.startsWith("sony") || hasSonyModelName() }
+    normalizedName.let { name -> name.startsWith("sony") || hasSonyModelName() }
 
 private fun EarbudIdentity.hasSonyModelName(): Boolean = sonyProductName().let { name ->
     name.startsWith("wh") ||
@@ -782,4 +779,4 @@ private fun EarbudIdentity.impliesSonyNoiseControl(): Boolean {
         name == "linkbudss"
 }
 
-private fun EarbudIdentity.sonyProductName(): String = normalizedSonyName().removePrefix("sony")
+private fun EarbudIdentity.sonyProductName(): String = normalizedName.removePrefix("sony")

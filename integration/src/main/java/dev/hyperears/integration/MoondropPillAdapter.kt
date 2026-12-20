@@ -53,7 +53,7 @@ class MoondropPillAdapter : MoondropEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         return name in EXACT_NAMES
     }
 

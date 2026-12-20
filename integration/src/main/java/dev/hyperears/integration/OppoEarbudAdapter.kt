@@ -41,7 +41,7 @@ open class OppoEarbudAdapter : OpoProtocolAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         return name.contains("oppo") || name.contains("enco")
     }
 
@@ -64,7 +64,7 @@ class OppoEncoAir2ProAdapter : OppoModelEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()).contains("encoair2pro")
+            identity.normalizedName.contains("encoair2pro")
 
     companion object { const val ID = "oppo-enco-air2-pro" }
 }
@@ -77,7 +77,7 @@ class OppoEncoFree4Adapter : OppoModelEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()).contains("encofree4")
+            identity.normalizedName.contains("encofree4")
 
     companion object { const val ID = "oppo-enco-free4" }
 }
@@ -90,7 +90,7 @@ class OppoEncoX3Adapter : OppoModelEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()).contains("encox3")
+            identity.normalizedName.contains("encox3")
 
     companion object { const val ID = "oppo-enco-x3" }
 }
@@ -103,7 +103,7 @@ class OppoEncoAir5Adapter : OppoModelEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()).contains("encoair5")
+            identity.normalizedName.contains("encoair5")
 
     companion object { const val ID = "oppo-enco-air5" }
 }

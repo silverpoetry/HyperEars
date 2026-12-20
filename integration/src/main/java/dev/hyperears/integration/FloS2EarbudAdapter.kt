@@ -13,7 +13,7 @@ abstract class FloS2EarbudAdapter(
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         return name in CANDIDATE_NAMES
     }
 
@@ -108,7 +108,7 @@ class TheAstroOpenProS2Adapter : FloS2SportGattAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+        return identity.normalizedName in MODEL_NAMES
     }
 
     companion object {

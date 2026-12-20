@@ -44,7 +44,7 @@ class AppleAirPodsProAdapter : AppleAirPodsAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()).contains("airpodspro")
+            identity.normalizedName.contains("airpodspro")
 
     companion object { const val ID = "apple-airpods-pro" }
 }
@@ -58,7 +58,7 @@ class AppleAirPodsMaxAdapter : AppleAirPodsAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()).contains("airpodsmax")
+            identity.normalizedName.contains("airpodsmax")
 
     companion object { const val ID = "apple-airpods-max" }
 }

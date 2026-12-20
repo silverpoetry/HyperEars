@@ -11,7 +11,7 @@ open class NiceHckEarbudAdapter : StandardEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         return name.contains("nicehck") || name.contains("yuandao")
     }
 
@@ -38,7 +38,7 @@ class NiceHckYuanDaoOrigAdapter : NiceHckEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         return name in ORIG_MODEL_NAMES
     }
 

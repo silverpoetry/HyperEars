@@ -13,7 +13,7 @@ open class MoondropEarbudAdapter(
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         return "moondrop" in name || "水月雨" in name || name in UNBRANDED_MODEL_NAMES
     }
 
@@ -55,7 +55,7 @@ class MoondropRobinAdapter : MoondropEarbudAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean {
         if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
+        val name = identity.normalizedName
         return name in EXACT_NAMES ||
             ("moondrop" in name && "robin" in name) ||
             ("水月雨" in name && "知更鸟" in name)
