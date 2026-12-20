@@ -29,9 +29,16 @@ internal class PresenceQueries {
  * force-stopped or crashes. Multiple processes of one controller package are reference-counted.
  */
 internal class ControlAppPresenceRegistry(
-    private val context: Context,
     private val onChanged: (Set<String>) -> Unit,
+    private val isUidOwner: (Int, String) -> Boolean,
+    private val sendQuery: (String) -> Unit,
 ) : Closeable {
+    constructor(context: Context, onChanged: (Set<String>) -> Unit) : this(
+        onChanged,
+        { uid, name -> runCatching { name in context.packageManager.getPackagesForUid(uid).orEmpty() }.getOrDefault(false) },
+        { name -> context.sendBroadcast(ModuleContract.controlAppQuery(name)) },
+    )
+
     private data class Entry(
         val packageName: String,
         val processName: String,
@@ -41,6 +48,7 @@ internal class ControlAppPresenceRegistry(
 
     private val lock = Any()
     private val entries = linkedMapOf<IBinder, Entry>()
+    private var published = emptySet<String>()
 
     fun register(
         registration: ModuleContract.ControlAppRegistration,
@@ -76,7 +84,7 @@ internal class ControlAppPresenceRegistry(
             }
         }
         old?.let { unlink(it) }
-        if (!runCatching { token.linkToDeath(deathRecipient, 0) }.isSuccess) {
+        if (runCatching { token.linkToDeath(deathRecipient, 0) }.isFailure) {
             ModuleLog.debug(COMPONENT, "registration token already dead package=$packageName")
             remove(token, "already dead")
             return false
@@ -93,7 +101,7 @@ internal class ControlAppPresenceRegistry(
         ModuleLog.debug(COMPONENT) { "requesting controller presence count=${ControlAppCatalog.packageNames.size}" }
         ControlAppCatalog.packageNames.forEach { packageName ->
             runCatching {
-                context.sendBroadcast(ModuleContract.controlAppQuery(packageName))
+                sendQuery(packageName)
             }.onFailure {
                 ModuleLog.debug(COMPONENT, "presence query failed for $packageName")
             }
@@ -126,9 +134,13 @@ internal class ControlAppPresenceRegistry(
         runCatching { entry.token.unlinkToDeath(entry.deathRecipient, 0) }
     }
 
+    // Binder death and registration may run on different threads. Publish snapshots in order.
+    @Synchronized
     private fun notifyChanged() {
         val active = activePackages()
-        ModuleLog.debug(COMPONENT, "active controller packages=$active")
+        if (active == published) return
+        published = active
+        ModuleLog.debug(COMPONENT) { "active controller packages=$active" }
         onChanged(active)
     }
 
@@ -143,12 +155,6 @@ internal class ControlAppPresenceRegistry(
         if (packageIdentityAvailable && senderPackage != declaredPackage) return false
         if (uidIdentityAvailable && !isUidOwner(senderUid, declaredPackage)) return false
         return true
-    }
-
-    private fun isUidOwner(uid: Int, packageName: String): Boolean {
-        return runCatching {
-            context.packageManager.getPackagesForUid(uid).orEmpty().contains(packageName)
-        }.getOrDefault(false)
     }
 
     private companion object {

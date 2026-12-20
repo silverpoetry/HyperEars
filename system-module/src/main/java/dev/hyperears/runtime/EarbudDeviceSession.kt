@@ -842,9 +842,7 @@ internal class EarbudDeviceSession(
     ) {
         val writer = adapter
         val writes = writer.routeCommands(commands)
-        writeCommandSequence(writes, gapMs) { packet ->
-            currentCoroutineContext().ensureActive()
-            if (!owns(activeChannel) || adapter !== writer) throw CancellationException("stale vendor-channel writer")
+        writeCommandSequence(writes, gapMs, isCurrent = { owns(activeChannel) && adapter === writer }) { packet ->
             val unconfirmed = writeAdapterCommand(writer, activeChannel, packet)
             ModuleLog.debug(COMPONENT) {
                 val outcome = if (unconfirmed == null) "wrote" else "unconfirmed GATT status=${unconfirmed.status}"
@@ -868,14 +866,7 @@ internal class EarbudDeviceSession(
                         task = {
                             transactionMutex.withLock {
                                 currentCoroutineContext().ensureActive()
-                                if (
-                                    closed.get() ||
-                                    externalControlApp != null ||
-                                    channel !== activeChannel ||
-                                    adapter !== expectedAdapter
-                                ) {
-                                    return@withLock
-                                }
+                                if (!owns(activeChannel) || adapter !== expectedAdapter) return@withLock
                                 val commands = expectedAdapter.queryState(effect.featureId)
                                 if (commands.isEmpty()) {
                                     ModuleLog.debug(
