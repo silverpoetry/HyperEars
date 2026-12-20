@@ -1,34 +1,17 @@
 import {
   existsSync,
   readFileSync,
-  readdirSync,
   statSync,
 } from "node:fs";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 const repositoryRoot = process.cwd();
-const ignoredDirectories = new Set([
-  ".git",
-  ".gradle",
-  ".idea",
-  ".kotlin",
-  "build",
-]);
 const failures = [];
-
-function collectFiles(directory, predicate) {
-  const files = [];
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if (entry.isDirectory() && ignoredDirectories.has(entry.name)) continue;
-    const absolutePath = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...collectFiles(absolutePath, predicate));
-    } else if (predicate(absolutePath)) {
-      files.push(absolutePath);
-    }
-  }
-  return files;
-}
+const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+  encoding: "utf8",
+}).split("\0").filter(Boolean).map((file) => path.join(repositoryRoot, file)).filter(existsSync);
+const projectFiles = new Set(files);
 
 function relative(file) {
   return path.relative(repositoryRoot, file).replaceAll(path.sep, "/");
@@ -55,10 +38,7 @@ function githubHeadingSlugs(file) {
   return slugs;
 }
 
-const markdownFiles = collectFiles(
-  repositoryRoot,
-  (file) => path.extname(file).toLowerCase() === ".md",
-).sort();
+const markdownFiles = files.filter((file) => path.extname(file).toLowerCase() === ".md").sort();
 const slugCache = new Map();
 
 function checkLocalLink(source, rawTarget) {
@@ -80,7 +60,7 @@ function checkLocalLink(source, rawTarget) {
     failures.push(`${relative(source)}: link escapes repository: ${target}`);
     return;
   }
-  if (!existsSync(destination)) {
+  if (!projectFiles.has(destination) && !(existsSync(destination) && statSync(destination).isDirectory())) {
     failures.push(`${relative(source)}: missing local target: ${target}`);
     return;
   }
@@ -144,9 +124,9 @@ const legacyScopes = new Set(
   [...(legacyScopeBlock ?? "").matchAll(/<item>\s*([^<]+?)\s*<\/item>/g)].map((match) => match[1]),
 );
 const registrations = new Set((registrationsBlock ?? "").split(",").map((entry) => entry.trim()).filter(Boolean));
-const adapterSources = collectFiles(
-  path.join(repositoryRoot, "integration/src/main/java"),
-  (file) => path.extname(file) === ".kt" && file !== catalogPath,
+const adapterRoot = path.join(repositoryRoot, "integration/src/main/java") + path.sep;
+const adapterSources = files.filter((file) =>
+  file.startsWith(adapterRoot) && file.endsWith(".kt") && file !== catalogPath,
 ).map((file) => readFileSync(file, "utf8")).join("\n");
 
 for (const app of controlApps) {
