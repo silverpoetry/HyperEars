@@ -73,7 +73,7 @@ node tools/validate-docs.mjs
 ## 文档规则
 
 1. `README.md` 和 `README_EN.md` 只提供项目概览，不复制完整型号矩阵。
-2. `docs/compatibility.md` 必须按代码实际开放的电量、噪声模式和确认条件描述能力。
+2. 型号和能力从目录生成到 [型号速查](docs/models.md)。[兼容性说明](docs/compatibility.md) 记录判断依据、使用条件和容易混淆的例外。
 3. 协议文档必须区分实机验证、公开实现、参考协议和家族外推，不把候选协议写成已验证支持。
 4. 控制 App 显示名、包名和声明顺序以 `ControlAppCatalog` 与 `docs/control-apps.md` 为准。
 5. 外部协议来源和适用许可同步维护在 `THIRD_PARTY_NOTICES.md`。

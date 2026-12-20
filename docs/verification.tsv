@@ -7,3 +7,8 @@ moondrop-pudding	降噪、抗风噪、卡片	维护版实测	3.5.6 / MiLink 18.2
 theastro-openpro-s2	电量、音效高亮、重连、厂商退避	维护版实测	待补	2f804558	https://github.com/silverpoetry/HyperEars/pull/96
 samsung-galaxy-buds2-pro	电量和模式	原版实测，维护版待复核	待补	-	samsung-buds2-pro-protocol.md
 sennheiser-momentum-4	四种模式	原版实测，维护版待复核	待补	-	https://github.com/silverpoetry/HyperEars/pull/125
+edifier-fitbuds-turbo	左右耳电量、降噪	原版实测，维护版卡片待复核	待补	-	https://github.com/silverpoetry/HyperEars/pull/62
+edifier-fitbuds-turbo	盒电量	待确认	待补	-	edifier-bes-protocol.md
+swarmoo-mo3-pro	单耳、恢复双耳后的电量与模式	维护版实测	待补	-	https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-7641694782
+moondrop-pill	左右耳电量、重连、厂商 App 跳转与退避恢复	贡献者实测	1.6.0	-	moondrop-pill-protocol.md
+technics-eah-az80	组件电量、三态切换与回读	贡献者实测	待补	-	technics-race-protocol.md

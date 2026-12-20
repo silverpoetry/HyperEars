@@ -43,34 +43,44 @@ export function renderCatalog() {
     "“原版实测”表示贡献者测试过原版，维护版仍待复核。更多信息见[确认条件与例外](compatibility.md)。", "",
     "<!-- Generated with node tools/compatibility.mjs -->", "",
   ];
-  const ids = new Set();
+  const modelNames = new Map();
   const names = new Set();
-  let group;
+  const groups = new Map();
+  const aliases = [];
   for (const row of records(resources + "/compatibility.tsv")) {
     const { id, brand, model, evidence, battery, controls, source, form } = row;
     const title = display(brand);
     const name = display(model);
     const identity = (title + "/" + name).toLowerCase();
-    if (ids.has(id) || names.has(identity)) throw Error("Duplicated catalog entry " + id);
-    ids.add(id);
+    if (modelNames.has(id) || names.has(identity)) throw Error("Duplicated catalog entry " + id);
+    modelNames.set(id, name);
     names.add(identity);
     if (!["HEADPHONES", "TWS", "MIXED"].includes(form)) throw Error("Invalid form " + id);
-    if (group !== title) {
-      if (group) lines.push("");
-      lines.push("## " + title, "", "| 型号 | 电量 | 模式 | 证据 |", "| --- | --- | --- | --- |");
-      group = title;
-    }
+    if (!groups.has(title)) groups.set(title, []);
     const proof = "[" + label(labels.get(evidence)) + "](" + source + ")";
-    lines.push("| " + [name, label(labels.get(battery)), label(controls), proof].join(" | ") + " |");
+    groups.get(title).push("| " + [name, label(labels.get(battery)), label(controls), proof].join(" | ") + " |");
+    const terms = row.aliases.split("|").filter(term =>
+      term !== "-" && !name.toLowerCase().includes(term.toLowerCase()),
+    );
+    if (terms.length) aliases.push("| " + [title, name, terms.join("、")].join(" | ") + " |");
+  }
+  for (const [title, models] of groups) {
+    lines.push("## " + title, "", "| 型号 | 电量 | 模式 | 证据 |", "| --- | --- | --- | --- |", ...models, "");
+  }
+  if (aliases.length) {
+    lines.push("## 型号编号和搜索词", "",
+      "部分搜索词会匹配到一个系列。请对照上方的证据等级确认具体型号的测试范围。", "",
+      "| 品牌 | 目录条目 | 搜索词 |", "| --- | --- | --- |", ...aliases);
   }
   lines.push("", "## 分项复核记录", "",
     "同一型号可以有多条记录。未列出的固件、系统版本和功能需要另行确认。", "",
     "| 型号 | 功能 | 复核范围 | 固件或系统 | 提交 | 记录 |", "| --- | --- | --- | --- | --- | --- |");
   for (const row of records("docs/verification.tsv")) {
-    if (!ids.has(row.id)) throw Error("Unknown model in verification.tsv " + row.id);
+    if (!modelNames.has(row.id)) throw Error("Unknown model in verification.tsv " + row.id);
+    if (!/^(-|[0-9a-f]{7,40})$/.test(row.commit)) throw Error("Invalid verification commit for " + row.id);
     const ref = row.commit === "-" ? "待补" :
       "[" + row.commit + "](https://github.com/silverpoetry/HyperEars/commit/" + row.commit + ")";
-    lines.push("| " + [row.id, row.feature, row.status, row.environment, ref, "[详情](" + row.source + ")"].join(" | ") + " |");
+    lines.push("| " + [modelNames.get(row.id), row.feature, row.status, row.environment, ref, "[详情](" + row.source + ")"].join(" | ") + " |");
   }
   return lines.join("\n") + "\n";
 }
