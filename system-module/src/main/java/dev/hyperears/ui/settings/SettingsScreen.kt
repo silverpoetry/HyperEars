@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import dev.hyperears.ui.components.MiuixHyperEarsPage
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -81,201 +84,170 @@ fun SettingsScreen(
 ) {
     val battery = settings.batteryPresentation
     val notificationPermission = rememberBatteryNotificationPermission()
-    HyperEarsPage(title = localizedText("settings")) { pagePadding, scrollBehavior ->
-        val listState = rememberLazyListState()
-
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(pagePadding)
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
-                bottom = bottomContentPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item(key = "module-header") {
-                PreferenceSectionTitle(localizedText("module"))
+    val style = uiPreferences.style
+    SettingsList(style, localizedText("settings"), bottomContentPadding) {
+        item(key = "module-header") {
+            style.Section(localizedText("module"))
+        }
+        item(key = "module-preferences") {
+            style.Group {
+                style.Toggle(
+                    title = localizedText("pause_module"),
+                    detail = localizedText("disable_third_party_headset_integration"),
+                    checked = settings.modulePaused,
+                    onCheckedChange = {
+                        onSettingsChanged(settings.copy(modulePaused = it))
+                    },
+                )
+                style.Divider()
+                style.Toggle(
+                    title = localizedText("yield_control_at_runtime"),
+                    detail = localizedText("automatically_yield_the_private_control_channel_wh"),
+                    checked = settings.yieldToVendorControlApp,
+                    onCheckedChange = {
+                        onSettingsChanged(settings.copy(yieldToVendorControlApp = it))
+                    },
+                )
             }
-            item(key = "module-preferences") {
-                SettingsGroupCard {
-                    TogglePreference(
-                        title = localizedText("pause_module"),
-                        detail = localizedText("disable_third_party_headset_integration"),
-                        checked = settings.modulePaused,
-                        onCheckedChange = {
-                            onSettingsChanged(settings.copy(modulePaused = it))
-                        },
-                    )
-                    PreferenceDivider()
-                    TogglePreference(
-                        title = localizedText("yield_control_at_runtime"),
-                        detail = localizedText("automatically_yield_the_private_control_channel_wh"),
-                        checked = settings.yieldToVendorControlApp,
-                        onCheckedChange = {
-                            onSettingsChanged(settings.copy(yieldToVendorControlApp = it))
-                        },
+        }
+        item(key = "native-presentation-header") {
+            style.Section(localizedText("system_presentation"))
+        }
+        item(key = "native-presentation-preferences") {
+            style.Group {
+                style.Choice(
+                    title = localizedText("show_on_connection"),
+                    detail = localizedText("smart_popup_on_the_home_screen_super_island_in_app"),
+                    selected = settings.headsetConnectionPresentation,
+                    choices = HeadsetConnectionPresentation.entries,
+                    label = HeadsetConnectionPresentation::title,
+                ) {
+                    onSettingsChanged(settings.copy(headsetConnectionPresentation = it))
+                }
+                style.Divider()
+                style.Toggle(
+                    title = localizedText("headset_battery_notification"),
+                    detail = localizedText("show_connected_headset_battery_levels_in_notificat"),
+                    checked = settings.headsetDetailNotification,
+                    onCheckedChange = { onSettingsChanged(settings.copy(headsetDetailNotification = it)) },
+                )
+            }
+        }
+        item(key = "battery-header") {
+            style.Section(localizedText("battery"))
+        }
+        item(key = "battery-preferences") {
+            style.Group {
+                style.Toggle(
+                    title = localizedText("retain_charging_case_battery"),
+                    detail = localizedText("keep_the_last_case_battery_reading_from_this_conne"),
+                    checked = battery.retainCase,
+                    onCheckedChange = { onSettingsChanged(settings.copy(
+                        batteryPresentation = battery.copy(retainCase = it),
+                    )) },
+                )
+                BatteryReminderPreference.entries.forEach { reminder ->
+                    style.Divider()
+                    style.Choice(
+                        title = reminder.title,
+                        selected = reminder.selected(battery),
+                        choices = BatteryReminderThreshold.entries,
+                        label = BatteryReminderThreshold::title,
+                    ) { choice ->
+                        val next = reminder.change(battery, choice)
+                        onSettingsChanged(settings.copy(batteryPresentation = next))
+                        if (!battery.remindersEnabled && next.remindersEnabled) notificationPermission.request()
+                    }
+                }
+                if (battery.remindersEnabled && !notificationPermission.granted) {
+                    style.Divider()
+                    style.Link(
+                        title = localizedText("notification_permission"),
+                        detail = localizedText("allow_hyperears_to_send_low_battery_reminders"),
+                        onClick = notificationPermission.openSettings,
                     )
                 }
             }
-            item(key = "native-presentation-header") {
-                PreferenceSectionTitle(localizedText("system_presentation"))
+        }
+        item(key = "application-header") {
+            style.Section(localizedText("interface"))
+        }
+        item(key = "application-preferences") {
+            style.Group {
+                style.Choice(
+                    title = localizedText("interface_style"),
+                    choices = UiStyle.entries,
+                    label = UiStyle::displayName,
+                    selected = uiPreferences.style,
+                    onSelected = { style ->
+                        onUiPreferencesChanged(uiPreferences.copy(style = style))
+                    },
+                )
+                style.Divider()
+                style.Link(
+                    title = localizedText("interface_settings"),
+                    detail = if (uiPreferences.style == UiStyle.MIUIX) {
+                        localizedText("theme_navigation_bar_and_interface_scale")
+                    } else {
+                        localizedText("theme_and_interface_scale")
+                    },
+                    onClick = onOpenAppearance,
+                )
             }
-            item(key = "native-presentation-preferences") {
-                SettingsGroupCard {
-                    HeadsetPresentationPreference(settings.headsetConnectionPresentation) {
-                        onSettingsChanged(settings.copy(headsetConnectionPresentation = it))
-                    }
-                    PreferenceDivider()
-                    TogglePreference(
-                        title = localizedText("headset_battery_notification"),
-                        detail = localizedText("show_connected_headset_battery_levels_in_notificat"),
-                        checked = settings.headsetDetailNotification,
-                        onCheckedChange = { onSettingsChanged(settings.copy(headsetDetailNotification = it)) },
-                    )
-                }
+        }
+        item(key = "behavior-header") {
+            style.Section(localizedText("behavior"))
+        }
+        item(key = "behavior-preferences") {
+            style.Group {
+                style.Choice(
+                    title = localizedText("tap_more_settings_on_the_card"),
+                    choices = MoreSettingsTarget.entries,
+                    label = MoreSettingsTarget::actionLabel,
+                    selected = settings.moreSettingsTarget,
+                    onSelected = { target ->
+                        onSettingsChanged(settings.copy(moreSettingsTarget = target))
+                    },
+                )
+                style.Divider()
+                style.Toggle(
+                    title = localizedText("automatically_check_for_updates"),
+                    detail = localizedText("check_github_releases_when_opening_the_app_at_most"),
+                    checked = autoCheckUpdates,
+                    onCheckedChange = onAutoCheckUpdatesChanged,
+                )
+                style.Divider()
+                style.Link(
+                    title = localizedText("debug"),
+                    detail = localizedText("adapters_detailed_logs_and_log_export"),
+                    onClick = onOpenDebug,
+                )
             }
-            item(key = "battery-header") {
-                PreferenceSectionTitle(localizedText("battery"))
-            }
-            item(key = "battery-preferences") {
-                SettingsGroupCard {
-                    TogglePreference(
-                        title = localizedText("retain_charging_case_battery"),
-                        detail = localizedText("keep_the_last_case_battery_reading_from_this_conne"),
-                        checked = battery.retainCase,
-                        onCheckedChange = { onSettingsChanged(settings.copy(
-                            batteryPresentation = battery.copy(retainCase = it),
-                        )) },
-                    )
-                    BatteryReminderPreference.entries.forEach { reminder ->
-                        PreferenceDivider()
-                        SelectionPreference(
-                            title = reminder.title,
-                            selected = reminder.selected(battery),
-                            choices = BatteryReminderThreshold.entries,
-                            label = BatteryReminderThreshold::title,
-                        ) { choice ->
-                            val next = reminder.change(battery, choice)
-                            onSettingsChanged(settings.copy(batteryPresentation = next))
-                            if (!battery.remindersEnabled && next.remindersEnabled) notificationPermission.request()
-                        }
-                    }
-                    if (battery.remindersEnabled && !notificationPermission.granted) {
-                        PreferenceDivider()
-                        NavigationPreference(
-                            title = localizedText("notification_permission"),
-                            detail = localizedText("allow_hyperears_to_send_low_battery_reminders"),
-                            onClick = notificationPermission.openSettings,
+        }
+        item(key = "quick-actions-header") {
+            style.Section(localizedText("quick_controls"))
+        }
+        item(key = "quick-actions") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                style.Requirement(rootAvailable, "root_permission_required")
+                style.Group {
+                    RootAction.entries.forEachIndexed { index, action ->
+                        style.Action(
+                            title = action.title,
+                            detail = action.detail,
+                            available = rootAvailable == true,
+                            running = rootActionState is RootActionState.Running &&
+                                rootActionState.action == action,
+                            onClick = { onRunRootAction(action) },
                         )
-                    }
-                }
-            }
-            item(key = "application-header") {
-                PreferenceSectionTitle(localizedText("interface"))
-            }
-            item(key = "application-preferences") {
-                SettingsGroupCard {
-                    UiStylePreference(
-                        selected = uiPreferences.style,
-                        onSelected = { style ->
-                            onUiPreferencesChanged(uiPreferences.copy(style = style))
-                        },
-                    )
-                    PreferenceDivider()
-                    NavigationPreference(
-                        title = localizedText("interface_settings"),
-                        detail = if (uiPreferences.style == UiStyle.MIUIX) {
-                            localizedText("theme_navigation_bar_and_interface_scale")
-                        } else {
-                            localizedText("theme_and_interface_scale")
-                        },
-                        onClick = onOpenAppearance,
-                    )
-                }
-            }
-            item(key = "behavior-header") {
-                PreferenceSectionTitle(localizedText("behavior"))
-            }
-            item(key = "behavior-preferences") {
-                SettingsGroupCard {
-                    MoreSettingsTargetPreference(
-                        selected = settings.moreSettingsTarget,
-                        onSelected = { target ->
-                            onSettingsChanged(settings.copy(moreSettingsTarget = target))
-                        },
-                    )
-                    PreferenceDivider()
-                    TogglePreference(
-                        title = localizedText("automatically_check_for_updates"),
-                        detail = localizedText("check_github_releases_when_opening_the_app_at_most"),
-                        checked = autoCheckUpdates,
-                        onCheckedChange = onAutoCheckUpdatesChanged,
-                    )
-                    PreferenceDivider()
-                    NavigationPreference(
-                        title = localizedText("debug"),
-                        detail = localizedText("adapters_detailed_logs_and_log_export"),
-                        onClick = onOpenDebug,
-                    )
-                }
-            }
-            item(key = "quick-actions-header") {
-                PreferenceSectionTitle(localizedText("quick_controls"))
-            }
-            item(key = "quick-actions") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (rootAvailable != true) {
-                        Text(
-                            text = if (rootAvailable == false) {
-                                localizedText("root_permission_required")
-                            } else {
-                                localizedText("checking_root_permission")
-                            },
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    SettingsGroupCard {
-                        RootAction.entries.forEachIndexed { index, action ->
-                            ActionPreference(
-                                title = action.title,
-                                detail = action.detail,
-                                available = rootAvailable == true,
-                                running = rootActionState is RootActionState.Running &&
-                                    rootActionState.action == action,
-                                onClick = { onRunRootAction(action) },
-                            )
-                            if (index != RootAction.entries.lastIndex) {
-                                PreferenceDivider()
-                            }
+                        if (index != RootAction.entries.lastIndex) {
+                            style.Divider()
                         }
                     }
                 }
             }
         }
-
     }
-}
-
-@Composable
-private fun HeadsetPresentationPreference(
-    selected: HeadsetConnectionPresentation,
-    onSelected: (HeadsetConnectionPresentation) -> Unit,
-) {
-    SelectionPreference(
-        title = localizedText("show_on_connection"),
-        detail = localizedText("smart_popup_on_the_home_screen_super_island_in_app"),
-        selected = selected,
-        choices = HeadsetConnectionPresentation.entries,
-        label = HeadsetConnectionPresentation::title,
-        onSelected = onSelected,
-    )
 }
 
 @Composable
@@ -305,67 +277,12 @@ private fun <T> SelectionPreference(
             choices.forEach { choice ->
                 DropdownMenuItem(text = { Text(label(choice)) }, onClick = {
                     expanded = false
-                    onSelected(choice)
-                })
+                    if (choice != selected) onSelected(choice)
+                }, trailingIcon = if (choice == selected) {
+                    { Icon(Icons.Default.Check, contentDescription = localizedText("current_selection")) }
+                } else null)
             }
         }
-    }
-}
-
-@Composable
-private fun UiStylePreference(
-    selected: UiStyle,
-    onSelected: (UiStyle) -> Unit,
-) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        ListItem(
-            headlineContent = {
-                Text(
-                    text = localizedText("interface_style"),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                )
-            },
-            trailingContent = {
-                Box {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = selected.displayName,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = localizedText("select_interface_style"))
-                    }
-                    DropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false },
-                    ) {
-                        UiStyle.entries.forEach { style ->
-                            DropdownMenuItem(
-                                text = { Text(style.displayName) },
-                                onClick = {
-                                    expanded = false
-                                    if (style != selected) onSelected(style)
-                                },
-                                trailingIcon = if (style == selected) {
-                                    {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = localizedText("current_selection"),
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                            )
-                        }
-                    }
-                }
-            },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier.clickable { expanded = true },
-        )
     }
 }
 
@@ -380,71 +297,8 @@ private fun PreferenceSectionTitle(title: String) {
 }
 
 @Composable
-private fun MoreSettingsTargetPreference(
-    selected: MoreSettingsTarget,
-    onSelected: (MoreSettingsTarget) -> Unit,
-) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        ListItem(
-            headlineContent = {
-                Text(
-                    text = localizedText("tap_more_settings_on_the_card"),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                )
-            },
-            trailingContent = {
-                Box {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = selected.actionLabel,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = localizedText("select_how_to_open"),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false },
-                    ) {
-                        MoreSettingsTarget.entries.forEach { target ->
-                            DropdownMenuItem(
-                                text = { Text(target.actionLabel) },
-                                onClick = {
-                                    expanded = false
-                                    if (target != selected) onSelected(target)
-                                },
-                                trailingIcon = if (target == selected) {
-                                    {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = localizedText("current_selection"),
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                            )
-                        }
-                    }
-                }
-            },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true },
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 fun DebugSettingsScreen(
+    style: UiStyle,
     settings: ModuleSettings,
     rootAvailable: Boolean?,
     onSettingsChanged: (ModuleSettings) -> Unit,
@@ -454,79 +308,52 @@ fun DebugSettingsScreen(
     onNavigateBack: () -> Unit,
 ) {
     val preview = rememberNativePreviewAction()
-    HyperEarsPage(title = localizedText("debug"), onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
-        val listState = rememberLazyListState()
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(pagePadding)
-                .navigationBarsPadding()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
-                bottom = 16.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            item(key = "debug-preferences") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (rootAvailable != true) {
-                        Text(
-                            text = if (rootAvailable == false) {
-                                localizedText("root_is_required_to_export_lsposed_logs")
-                            } else {
-                                localizedText("checking_root_permission")
-                            },
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    SettingsGroupCard {
-                        NavigationPreference(
-                            title = localizedText("adapter"),
-                            detail = localizedText("manage_model_and_family_fallback_settings_by_brand"),
-                            onClick = onOpenAdapters,
-                        )
-                        PreferenceDivider()
-                        NavigationPreference(
-                            title = localizedText("force_adapter"),
-                            detail = localizedText("select_a_protocol_probe_entry_for_the_device"),
-                            onClick = onOpenForcedAdapters,
-                        )
-                        PreferenceDivider()
-                        TogglePreference(
-                            title = localizedText("detailed_logging"),
-                            detail = localizedText("record_module_lifecycle_protocol_and_yielding_stat"),
-                            checked = settings.diagnosticLogging,
-                            onCheckedChange = {
-                                onSettingsChanged(settings.copy(diagnosticLogging = it))
-                            },
-                        )
-                        PreferenceDivider()
-                        ActionPreference(
-                            title = localizedText("export_logs"),
-                            detail = localizedText("export_lsposed_module_logs_and_app_activity_logs"),
-                            available = rootAvailable == true,
-                            running = false,
-                            onClick = onExportLogs,
-                        )
-                        PreferenceDivider()
-                        ActionPreference(
-                            title = localizedText("preview_super_island"), detail = localizedText("show_the_connection_presentation_for_the_current_h"),
-                            available = !settings.modulePaused, running = false,
-                            onClick = { preview("hint") },
-                        )
-                        PreferenceDivider()
-                        ActionPreference(
-                            title = localizedText("preview_battery_popup"), detail = localizedText("view_the_native_battery_window_for_the_current_hea"),
-                            available = !settings.modulePaused, running = false,
-                            onClick = { preview("popup") },
-                        )
-                    }
+    SettingsList(style, localizedText("debug"), onNavigateBack = onNavigateBack) {
+        item(key = "debug-header") { style.Section(localizedText("diagnostics")) }
+        item(key = "debug-preferences") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                style.Requirement(rootAvailable, "root_is_required_to_export_lsposed_logs")
+                style.Group {
+                    style.Link(
+                        title = localizedText("adapter"),
+                        detail = localizedText("manage_model_and_family_fallback_settings_by_brand"),
+                        onClick = onOpenAdapters,
+                    )
+                    style.Divider()
+                    style.Link(
+                        title = localizedText("force_adapter"),
+                        detail = localizedText("select_a_protocol_probe_entry_for_the_device"),
+                        onClick = onOpenForcedAdapters,
+                    )
+                    style.Divider()
+                    style.Toggle(
+                        title = localizedText("detailed_logging"),
+                        detail = localizedText("record_module_lifecycle_protocol_and_yielding_stat"),
+                        checked = settings.diagnosticLogging,
+                        onCheckedChange = {
+                            onSettingsChanged(settings.copy(diagnosticLogging = it))
+                        },
+                    )
+                    style.Divider()
+                    style.Action(
+                        title = localizedText("export_logs"),
+                        detail = localizedText("export_lsposed_module_logs_and_app_activity_logs"),
+                        available = rootAvailable == true,
+                        running = false,
+                        onClick = onExportLogs,
+                    )
+                    style.Divider()
+                    style.Action(
+                        title = localizedText("preview_super_island"), detail = localizedText("show_the_connection_presentation_for_the_current_h"),
+                        available = !settings.modulePaused, running = false,
+                        onClick = { preview("hint") },
+                    )
+                    style.Divider()
+                    style.Action(
+                        title = localizedText("preview_battery_popup"), detail = localizedText("view_the_native_battery_window_for_the_current_hea"),
+                        available = !settings.modulePaused, running = false,
+                        onClick = { preview("popup") },
+                    )
                 }
             }
         }
@@ -925,4 +752,85 @@ private fun ActionPreference(
         ),
         modifier = Modifier.clickable(enabled = available && !running, onClick = onClick),
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsList(
+    style: UiStyle,
+    title: String,
+    bottom: Dp = 12.dp,
+    onNavigateBack: (() -> Unit)? = null,
+    content: LazyListScope.() -> Unit,
+) {
+    val state = rememberLazyListState()
+    val spacing = if (style == UiStyle.MIUIX) 12.dp else 16.dp
+    val list: @Composable (PaddingValues, NestedScrollConnection) -> Unit = { padding, scroll ->
+        LazyColumn(
+            state = state,
+            modifier = Modifier.fillMaxSize().padding(padding)
+                .then(if (onNavigateBack != null) Modifier.navigationBarsPadding() else Modifier)
+                .nestedScroll(scroll),
+            contentPadding = PaddingValues(start = spacing, end = spacing, top = 12.dp, bottom = bottom),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+            content = content,
+        )
+    }
+    when (style) {
+        UiStyle.MIUIX -> MiuixHyperEarsPage(title, onNavigateBack = onNavigateBack) { padding, scroll ->
+            list(padding, scroll.nestedScrollConnection)
+        }
+        UiStyle.MATERIAL3 -> HyperEarsPage(title, onNavigateBack = onNavigateBack) { padding, scroll ->
+            list(padding, scroll.nestedScrollConnection)
+        }
+    }
+}
+
+@Composable
+private fun UiStyle.Section(title: String) {
+    if (this == UiStyle.MIUIX) MiuixPreferenceSectionTitle(title) else PreferenceSectionTitle(title)
+}
+
+@Composable
+private fun UiStyle.Group(content: @Composable () -> Unit) {
+    if (this == UiStyle.MIUIX) MiuixGroup(content) else SettingsGroupCard(content)
+}
+
+@Composable
+private fun UiStyle.Divider() {
+    if (this == UiStyle.MATERIAL3) PreferenceDivider()
+}
+
+@Composable
+private fun UiStyle.Toggle(title: String, detail: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    if (this == UiStyle.MIUIX) MiuixSwitchPreference(title, detail, checked, onCheckedChange)
+    else TogglePreference(title, detail, checked, onCheckedChange)
+}
+
+@Composable
+private fun UiStyle.Action(title: String, detail: String, available: Boolean, running: Boolean, onClick: () -> Unit) {
+    if (this == UiStyle.MIUIX) MiuixActionPreference(title, detail, available, running, onClick)
+    else ActionPreference(title, detail, available, running, onClick)
+}
+
+@Composable
+private fun UiStyle.Link(title: String, detail: String, onClick: () -> Unit) {
+    if (this == UiStyle.MIUIX) MiuixLink(title, detail, onClick) else NavigationPreference(title, detail, onClick)
+}
+
+@Composable
+private fun <T> UiStyle.Choice(
+    title: String, selected: T, choices: List<T>, label: (T) -> String, detail: String? = null, onSelected: (T) -> Unit,
+) {
+    if (this == UiStyle.MIUIX) MiuixChoice(title, detail, choices, selected, label, onSelected)
+    else SelectionPreference(title, selected, choices, label, detail, onSelected)
+}
+
+@Composable
+private fun UiStyle.Requirement(available: Boolean?, reason: String) {
+    if (available == true) return
+    val message = localizedText(if (available == false) reason else "checking_root_permission")
+    if (this == UiStyle.MIUIX) MiuixRequirement(message)
+    else Text(message, Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall)
 }

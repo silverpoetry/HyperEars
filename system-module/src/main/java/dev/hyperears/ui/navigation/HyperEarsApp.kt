@@ -1,6 +1,8 @@
 package dev.hyperears.ui.navigation
 
 import dev.hyperears.localization.localizedText
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -35,16 +37,12 @@ import dev.hyperears.ui.settings.DebugSettingsScreen
 import dev.hyperears.ui.settings.ForcedAdapterSettingsScreen
 import dev.hyperears.ui.settings.MiuixAdapterSettingsScreen
 import dev.hyperears.ui.settings.MiuixAppearanceSettingsScreen
-import dev.hyperears.ui.settings.MiuixDebugSettingsScreen
-import dev.hyperears.ui.settings.MiuixSettingsScreen
 import dev.hyperears.ui.settings.SettingsScreen
 import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiStyle
 import dev.hyperears.update.ReleaseInfo
 import dev.hyperears.update.UpdateCheckResult
 import dev.hyperears.update.UpdateCheckUiState
-import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.window.WindowDialog
 
 private enum class SecondaryDestination {
@@ -120,7 +118,24 @@ fun HyperEarsApp(
             preferences = uiPreferences,
             onDashboardVisibilityChanged = onDashboardVisibilityChanged,
         ) { destination, bottomContentPadding ->
-            when (uiStyle) {
+            if (destination == TopLevelDestination.SETTINGS) {
+                SettingsScreen(
+                    settings = settings,
+                    autoCheckUpdates = autoCheckUpdates,
+                    rootAvailable = rootAvailable,
+                    rootActionState = rootActionState,
+                    onSettingsChanged = onSettingsChanged,
+                    onAutoCheckUpdatesChanged = onAutoCheckUpdatesChanged,
+                    onRunRootAction = onRunRootAction,
+                    uiPreferences = uiPreferences,
+                    onUiPreferencesChanged = onUiPreferencesChanged,
+                    onOpenAppearance = {
+                        secondaryDestination = SecondaryDestination.APPEARANCE
+                    },
+                    onOpenDebug = { secondaryDestination = SecondaryDestination.DEBUG },
+                    bottomContentPadding = bottomContentPadding,
+                )
+            } else when (uiStyle) {
                 UiStyle.MATERIAL3 -> when (destination) {
                     TopLevelDestination.DASHBOARD -> DashboardScreen(
                         onRequestSessionHistory = onRequestSessionHistory,
@@ -129,24 +144,7 @@ fun HyperEarsApp(
                         onSetNoiseMode = onSetNoiseMode,
                         bottomContentPadding = bottomContentPadding,
                     )
-                    TopLevelDestination.SETTINGS -> SettingsScreen(
-                        settings = settings,
-                        autoCheckUpdates = autoCheckUpdates,
-                        rootAvailable = rootAvailable,
-                        rootActionState = rootActionState,
-                        onSettingsChanged = onSettingsChanged,
-                        onAutoCheckUpdatesChanged = onAutoCheckUpdatesChanged,
-                        onRunRootAction = onRunRootAction,
-                        uiPreferences = uiPreferences,
-                        onUiPreferencesChanged = onUiPreferencesChanged,
-                        onOpenAppearance = {
-                            secondaryDestination = SecondaryDestination.APPEARANCE
-                        },
-                        onOpenDebug = { secondaryDestination = SecondaryDestination.DEBUG },
-                        bottomContentPadding = bottomContentPadding,
-                    )
-
-                    TopLevelDestination.ABOUT -> AboutScreen(
+                    else -> AboutScreen(
                         updateCheckState = updateCheckState,
                         onCheckUpdates = onCheckUpdates,
                         onOpenRelease = onOpenRelease,
@@ -165,24 +163,7 @@ fun HyperEarsApp(
                         onSetNoiseMode = onSetNoiseMode,
                         bottomContentPadding = bottomContentPadding,
                     )
-                    TopLevelDestination.SETTINGS -> MiuixSettingsScreen(
-                        settings = settings,
-                        autoCheckUpdates = autoCheckUpdates,
-                        rootAvailable = rootAvailable,
-                        rootActionState = rootActionState,
-                        onSettingsChanged = onSettingsChanged,
-                        onAutoCheckUpdatesChanged = onAutoCheckUpdatesChanged,
-                        onRunRootAction = onRunRootAction,
-                        uiPreferences = uiPreferences,
-                        onUiPreferencesChanged = onUiPreferencesChanged,
-                        onOpenAppearance = {
-                            secondaryDestination = SecondaryDestination.APPEARANCE
-                        },
-                        onOpenDebug = { secondaryDestination = SecondaryDestination.DEBUG },
-                        bottomContentPadding = bottomContentPadding,
-                    )
-
-                    TopLevelDestination.ABOUT -> MiuixAboutScreen(
+                    else -> MiuixAboutScreen(
                         updateCheckState = updateCheckState,
                         onCheckUpdates = onCheckUpdates,
                         onOpenRelease = onOpenRelease,
@@ -247,71 +228,30 @@ private fun RenderSecondaryDestination(
     onOpenForcedAdapters: () -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    when (style) {
-        UiStyle.MATERIAL3 -> when (destination) {
-            SecondaryDestination.APPEARANCE -> AppearanceSettingsScreen(
-                preferences = uiPreferences,
-                onPreferencesChanged = onUiPreferencesChanged,
-                onNavigateBack = onNavigateBack,
+    when (destination) {
+        SecondaryDestination.DEBUG -> DebugSettingsScreen(
+            style, settings, rootAvailable, onSettingsChanged, onExportLogs, onOpenAdapters,
+            onOpenForcedAdapters, onNavigateBack,
+        )
+        SecondaryDestination.FORCED_ADAPTERS -> ForcedAdapterSettingsScreen(
+            style = style, states = states, groups = EarbudAdapterRegistry.probeGroups,
+            settings = settings, onSettingsChanged = onSettingsChanged, onNavigateBack = onNavigateBack,
+        )
+        SecondaryDestination.APPEARANCE -> when (style) {
+            UiStyle.MATERIAL3 -> AppearanceSettingsScreen(uiPreferences, onUiPreferencesChanged, onNavigateBack)
+            UiStyle.MIUIX -> MiuixAppearanceSettingsScreen(uiPreferences, onUiPreferencesChanged, onNavigateBack)
+        }
+        SecondaryDestination.ADAPTERS -> when (style) {
+            UiStyle.MATERIAL3 -> AdapterSettingsScreen(
+                EarbudAdapterRegistry.groups, settings, onSettingsChanged, onNavigateBack,
             )
-
-            SecondaryDestination.ADAPTERS -> AdapterSettingsScreen(
-                groups = EarbudAdapterRegistry.groups,
-                settings = settings,
-                onSettingsChanged = onSettingsChanged,
-                onNavigateBack = onNavigateBack,
-            )
-
-            SecondaryDestination.DEBUG -> DebugSettingsScreen(
-                settings = settings,
-                rootAvailable = rootAvailable,
-                onSettingsChanged = onSettingsChanged,
-                onExportLogs = onExportLogs,
-                onOpenAdapters = onOpenAdapters,
-                onOpenForcedAdapters = onOpenForcedAdapters,
-                onNavigateBack = onNavigateBack,
-            )
-
-            SecondaryDestination.COMPATIBILITY -> CompatibilityScreen(
-                onNavigateBack = onNavigateBack,
-            )
-            SecondaryDestination.FORCED_ADAPTERS -> ForcedAdapterSettingsScreen(
-                style = style, states = states, groups = EarbudAdapterRegistry.probeGroups,
-                settings = settings, onSettingsChanged = onSettingsChanged, onNavigateBack = onNavigateBack,
+            UiStyle.MIUIX -> MiuixAdapterSettingsScreen(
+                EarbudAdapterRegistry.groups, settings, onSettingsChanged, onNavigateBack,
             )
         }
-
-        UiStyle.MIUIX -> when (destination) {
-            SecondaryDestination.APPEARANCE -> MiuixAppearanceSettingsScreen(
-                preferences = uiPreferences,
-                onPreferencesChanged = onUiPreferencesChanged,
-                onNavigateBack = onNavigateBack,
-            )
-
-            SecondaryDestination.ADAPTERS -> MiuixAdapterSettingsScreen(
-                groups = EarbudAdapterRegistry.groups,
-                settings = settings,
-                onSettingsChanged = onSettingsChanged,
-                onNavigateBack = onNavigateBack,
-            )
-
-            SecondaryDestination.DEBUG -> MiuixDebugSettingsScreen(
-                settings = settings,
-                rootAvailable = rootAvailable,
-                onSettingsChanged = onSettingsChanged,
-                onExportLogs = onExportLogs,
-                onOpenAdapters = onOpenAdapters,
-                onOpenForcedAdapters = onOpenForcedAdapters,
-                onNavigateBack = onNavigateBack,
-            )
-
-            SecondaryDestination.COMPATIBILITY -> MiuixCompatibilityScreen(
-                onNavigateBack = onNavigateBack,
-            )
-            SecondaryDestination.FORCED_ADAPTERS -> ForcedAdapterSettingsScreen(
-                style = style, states = states, groups = EarbudAdapterRegistry.probeGroups,
-                settings = settings, onSettingsChanged = onSettingsChanged, onNavigateBack = onNavigateBack,
-            )
+        SecondaryDestination.COMPATIBILITY -> when (style) {
+            UiStyle.MATERIAL3 -> CompatibilityScreen(onNavigateBack)
+            UiStyle.MIUIX -> MiuixCompatibilityScreen(onNavigateBack)
         }
     }
 }
