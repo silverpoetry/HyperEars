@@ -146,7 +146,7 @@ internal class NativeDetailNotification(
     companion object {
         private const val TAG = "NativeDetail"
         private const val NOTIFICATION_ID = 10003
-        private const val CLICK_ACTION = "dev.hyperears.action.NATIVE_DETAIL_SETTINGS"
+        private const val CLICK_ACTION = "dev.hyperears.esnative.action.NATIVE_DETAIL_SETTINGS"
         private const val EXTRA_TOKEN = "dev.hyperears.native_notification_token"
         private const val EXTRA_ADDRESS = "dev.hyperears.native_notification_address"
         private fun tag(address: String) = "BTHeadset$address"

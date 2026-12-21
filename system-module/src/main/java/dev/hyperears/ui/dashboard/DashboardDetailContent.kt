@@ -151,10 +151,13 @@ private fun SessionEvent.toUiRecord(): EventRecord {
         SessionEventKind.MODE_READBACK_FAILED -> "切换后的状态查询失败"
         SessionEventKind.MODE_CANCELLED -> "${mode}切换中断"
         SessionEventKind.MODE_REPORTED -> "耳机回报：$mode"
+        SessionEventKind.RESPONSE_TIMEOUT -> "等待设备响应超时"
+        SessionEventKind.NATIVE_TRANSACTION -> subject.orEmpty()
     }
     val description = when (kind) {
         SessionEventKind.ADAPTER_SELECTED, SessionEventKind.PROBE_STARTED, SessionEventKind.PROBE_FAILED,
         SessionEventKind.PROTOCOL_CONFIRMED, SessionEventKind.PROTOCOL_REJECTED -> subject
+        SessionEventKind.NATIVE_TRANSACTION -> previous
         SessionEventKind.ADAPTER_CHANGED, SessionEventKind.ADAPTER_FALLBACK -> listOfNotNull(previous, subject).joinToString(" → ")
         else -> null
     }

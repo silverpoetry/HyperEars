@@ -23,11 +23,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.hyperears"
+        applicationId = "dev.hyperears.esnative"
         minSdk = 35
         targetSdk = 36
-        versionCode = 41000
-        versionName = "4.1.0"
+        versionCode = 43000
+        versionName = "4.1.0-esnative-2.7"
     }
 
     signingConfigs {
@@ -47,6 +47,7 @@ android {
 
     buildTypes {
         debug {
+            versionNameSuffix = "-debug"
             isDebuggable = true
             isMinifyEnabled = false
         }

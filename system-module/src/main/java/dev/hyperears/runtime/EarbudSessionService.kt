@@ -122,12 +122,18 @@ internal object EarbudSessionService {
                     }
 
                     ModuleContract.ACTION_CONTROL -> {
-                        val request = with(ModuleContract) { intent.readControl() } ?: return
-                        val token = with(ModuleContract) {
-                            intent.readSessionToken()
-                        } ?: return
-                        val address = with(ModuleContract) { intent.readAddress() } ?: return
-                        if (!connectionManager.execute(request, address, token)) {
+                        val sender = sentFromPackage ?: return
+                        if (sender !in ModuleContract.stateConsumerPackages ||
+                            !runCatching { BroadcastIdentity.accepts(context, sender, sentFromUid, sender) }
+                                .getOrDefault(false)) return
+                        val accepted = runCatching {
+                            val request = with(ModuleContract) { intent.readControl() } ?: return
+                            if (!NativeSafety.senderAllowed(sender, request)) return
+                            val token = with(ModuleContract) { intent.readSessionToken() } ?: return
+                            val address = with(ModuleContract) { intent.readAddress() } ?: return
+                            connectionManager.execute(request, address, token, intent.getLongExtra("es27.revision", -1))
+                        }.getOrDefault(false)
+                        if (!accepted) {
                             ModuleLog.warn(
                                 COMPONENT,
                                 "rejected stale, disconnected, or unauthenticated control",
@@ -241,7 +247,7 @@ internal object EarbudSessionService {
 
         private fun applySettings(settings: ModuleSettings) {
             connectionManager.setModulePaused(settings.modulePaused)
-            connectionManager.updateExternalControlEnabled(settings.yieldToVendorControlApp)
+            connectionManager.updateExternalControlEnabled(true)
             connectionManager.updateAdapterSelection(settings.disabledAdapterIds, settings.forcedAdapterIds)
             connectionManager.updateBatteryPresentation(settings.batteryPresentation)
         }

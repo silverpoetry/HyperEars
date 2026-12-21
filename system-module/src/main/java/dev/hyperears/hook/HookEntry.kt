@@ -11,7 +11,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
 class HookEntry : XposedModule() {
     override fun onPackageLoaded(param: PackageLoadedParam) {
-        if (!param.isFirstPackage) return
+        if (!param.isFirstPackage || param.packageName !in NativeScope.hosts) return
         ModuleLog.module = this
         runCatching {
             getRemotePreferences(ModuleSettingsStore.PREFERENCES_GROUP)

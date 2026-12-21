@@ -8,6 +8,8 @@ import android.os.SystemClock
 import dev.hyperears.diagnostics.SessionEvent
 import dev.hyperears.diagnostics.SessionEventKind
 import dev.hyperears.integration.NoiseModeFeatureState
+import dev.hyperears.integration.NoiseMode
+import dev.hyperears.integration.EndlessSummerAdapter
 import dev.hyperears.hook.ModuleLog
 import dev.hyperears.hook.maskBluetoothAddress
 import dev.hyperears.integration.ControlRequest
@@ -34,6 +36,7 @@ import dev.hyperears.integration.ProtocolHandshakeState
 import dev.hyperears.integration.SystemProfileState
 import dev.hyperears.integration.TransportReadiness
 import dev.hyperears.integration.standardIntegrationProjection
+import dev.hyperears.settings.ModuleSettingsRuntime
 import java.io.Closeable
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -84,6 +87,7 @@ internal class EarbudDeviceSession(
         val adapter: AdapterSnapshot,
         val runtime: AdapterRuntimeState,
         val lifecycle: DeviceLifecycle,
+        val completed: Long,
     )
 
     private val sessionJob = SupervisorJob()
@@ -92,11 +96,16 @@ internal class EarbudDeviceSession(
     private val connectionJobLock = Any()
     private val transportLock = Any()
     private val transactionMutex = Mutex()
+    // A cancelled reader must finish retiring its channel before a resumed cycle can start.
+    private val cycleMutex = Mutex()
     private val unknownFrameLogTimes = mutableMapOf<Int, Long>()
     private val controlPacingLock = Any()
     private val refreshRequestGate = RefreshRequestGate(REFRESH_COALESCE_MS)
     private val stateRequests = StateRequestDispatcher(scope)
     private val eventHistory = SessionEventHistory()
+    private val transactions = NativeTransaction { title, counters ->
+        eventHistory.record(SessionEventKind.NATIVE_TRANSACTION, title, counters)
+    }
     private var lastControlAt = Long.MIN_VALUE
 
     @Volatile
@@ -173,6 +182,7 @@ internal class EarbudDeviceSession(
                 )
             },
             lifecycle = lifecycle,
+            completed = transactions.completed,
         )
     }
 
@@ -272,7 +282,7 @@ internal class EarbudDeviceSession(
             if (closed.get()) return false
             if (channel != null || connectionJob?.isActive == true) return true
             scope.launch(start = CoroutineStart.LAZY) {
-                runConnectionCycle()
+                cycleMutex.withLock { runConnectionCycle() }
             }.also { created ->
                 createdNewJob = true
                 connectionJob = created
@@ -294,10 +304,15 @@ internal class EarbudDeviceSession(
         return true
     }
 
-    fun execute(request: ControlRequest): Boolean {
+    fun execute(request: ControlRequest, revision: Long): Boolean {
         if (closed.get()) return false
+        if (adapter !is EndlessSummerAdapter || !ControlledWritePolicy.permits(request)) return false
         val mode = (request as? StandardControlRequest.SetNoiseMode)?.mode
-        mode?.let { eventHistory.record(SessionEventKind.MODE_REQUESTED, it.name) }
+        if (!EndlessSummerWritePolicy.allows(request, NativeSafety.enabled())) {
+            mode?.let { eventHistory.record(SessionEventKind.MODE_REJECTED, it.name) }
+            publishSnapshot()
+            return false
+        }
         fun reject(): Boolean {
             mode?.let { eventHistory.record(SessionEventKind.MODE_REJECTED, it.name) }
             return false
@@ -323,12 +338,31 @@ internal class EarbudDeviceSession(
         val activeChannel = channel ?: return reject()
         if (!isControlPacingReady(policy.cooldownMs)) return reject()
         val queuedAt = SystemClock.elapsedRealtime()
+        val ticket = if (mode != null) {
+            val reserved = synchronized(transportLock) {
+                val model = adapter as? EndlessSummerAdapter ?: return@synchronized null
+                if (model.busy || !lifecycle.protocolReady || channel !== activeChannel ||
+                    externalControlApp != null || closed.get()) return@synchronized null
+                transactions.reserve(activeChannel, model.runtimeState().noiseMode, mode, queuedAt, revision)
+            } ?: return reject()
+            eventHistory.record(SessionEventKind.MODE_REQUESTED, mode.name)
+            reserved
+        } else null
         scope.launch {
             var written = false
             runCatching {
                 transactionMutex.withLock {
-                    val result = adapter.executeControl(request)
-                    if (!result.accepted) {
+                    val result = synchronized(transportLock) {
+                        if (closed.get() || channel !== activeChannel || externalControlApp != null) {
+                            return@synchronized null
+                        }
+                        if (!EndlessSummerWritePolicy.allows(request, NativeSafety.enabled())) return@synchronized null
+                        if (mode != null && (!NativeSafety.forward(adapter.runtimeState().noiseMode, mode) ||
+                            SystemClock.elapsedRealtime() - queuedAt > 1000L)) return@synchronized null
+                        adapter.executeControl(request)
+                    }
+                    if (result == null || !result.accepted) {
+                        transactions.failed(ticket, true)
                         reject()
                         return@withLock
                     }
@@ -338,8 +372,10 @@ internal class EarbudDeviceSession(
                         commands = result.commands,
                         gapMs = policy.commandGapMs,
                         description = request.description(),
+                        ticket = ticket,
                     )
                     written = true
+                    ticket?.let(transactions::sent)
                     mode?.let { eventHistory.record(SessionEventKind.MODE_SENT, it.name) }
                     ModuleLog.debug(COMPONENT) {
                         "${request.description()} dispatched frames=${result.commands.size} " +
@@ -365,6 +401,7 @@ internal class EarbudDeviceSession(
                     }
                 }
             }.onFailure {
+                transactions.failed(ticket, it is CancellationException)
                 if (mode != null && !closed.get()) {
                     eventHistory.record(when {
                         it is CancellationException -> SessionEventKind.MODE_CANCELLED
@@ -390,6 +427,7 @@ internal class EarbudDeviceSession(
         stateRequests.cancelAll("device session closed")
         val activeChannel = synchronized(transportLock) {
             channel.also {
+                transactions.retire(channel)
                 channel = null
                 adapter.resetProtocolSession()
             }
@@ -438,7 +476,9 @@ internal class EarbudDeviceSession(
                 }
 
                 synchronized(transportLock) {
-                    channel = activeChannel
+                    if (channel !== activeChannel || externalControlApp != null) {
+                        throw CancellationException("retired connection")
+                    }
                 }
                 connectedAt = SystemClock.elapsedRealtime()
                 ModuleLog.debug(
@@ -533,17 +573,25 @@ internal class EarbudDeviceSession(
                 lastError = error
                 return@forEach
             }
-            adapter.resetProtocolSession()
-            synchronized(transportLock) { channel = candidate }
             var probeStarted = false
             try {
+                val job = currentCoroutineContext()[Job]
+                synchronized(transportLock) {
+                    job?.ensureActive()
+                    if (closed.get() || externalControlApp != null) throw CancellationException("retired probe")
+                    adapter.resetProtocolSession()
+                    channel = candidate
+                }
                 withTimeout(CONNECT_TIMEOUT_MS) { candidate.connect() }
                 updateLifecycle(
                     privateTransport = PrivateTransportState.CONNECTED,
                     protocolHandshake = adapter.initialHandshakeState(),
                 )
                 probeStarted = true
-                val initial = beginHandshake()
+                val initial = synchronized(transportLock) {
+                    if (channel !== candidate || externalControlApp != null) throw CancellationException("retired handshake")
+                    beginHandshake()
+                }
                 sendCommands(
                     activeChannel = candidate,
                     commands = initial.commands,
@@ -561,11 +609,13 @@ internal class EarbudDeviceSession(
                 }
                 return ConnectedTransport(candidate)
             } catch (error: Throwable) {
-                adapter.resetProtocolSession()
-                candidate.close()
                 synchronized(transportLock) {
-                    if (channel === candidate) channel = null
+                    if (channel === candidate) {
+                        channel = null
+                        adapter.resetProtocolSession()
+                    }
                 }
+                candidate.close()
                 if (error is CancellationException &&
                     (!currentCoroutineContext().isActive || closed.get())
                 ) {
@@ -618,7 +668,12 @@ internal class EarbudDeviceSession(
             "received endpoint=${activeChannel.endpointId} route=${route ?: "primary"} bytes=${bytes.toHex()}"
         }
         val receivingAdapter = adapter
-        val result = receivingAdapter.receive(bytes, route)
+        val result = synchronized(transportLock) {
+            if (channel !== activeChannel || closed.get() || externalControlApp != null) {
+                throw CancellationException("retired vendor-channel reader")
+            }
+            transactions.accept(activeChannel, receivingAdapter as EndlessSummerAdapter, bytes, route)
+        }
         if (result.commands.isNotEmpty()) {
             sendCommands(
                 activeChannel = activeChannel,
@@ -627,8 +682,9 @@ internal class EarbudDeviceSession(
                 description = "adapter response",
             )
         }
+        currentCoroutineContext().ensureActive()
         result.unknownFrames.forEach(::logUnknownFrame)
-        var publishRequired = result.stateChanged
+        var publishRequired = result.stateChanged || result.acceptedFeatureReports.any { it is NoiseModeFeatureState }
         when (val handshake = result.handshake) {
             HandshakeResult.Ready -> {
                 markPrivateProtocolConfirmed()
@@ -827,13 +883,31 @@ internal class EarbudDeviceSession(
         listener.onSnapshotChanged(this, snapshot(), batteryObservations)
     }
 
+    private val replyTimer = ReplyTimer(scope, transactionMutex)
+
+    private fun armReplyTimer(activeChannel: EarbudChannel) {
+        val session = adapter.protocolSession
+        val timeout = session.replyDeadlineMs ?: return
+        replyTimer.arm(timeout, stillWaiting = {
+            !closed.get() && channel === activeChannel && externalControlApp == null &&
+                adapter.protocolSession === session && session.replyDeadlineMs != null
+        }) {
+            transactions.retire(activeChannel, NativeTransaction.Stage.TIMEOUT)
+            eventHistory.record(SessionEventKind.RESPONSE_TIMEOUT)
+            ModuleLog.debug(COMPONENT, "protocol reply timeout, retiring channel")
+            activeChannel.close()
+        }
+    }
+
     private suspend fun sendCommands(
         activeChannel: EarbudChannel,
         commands: List<ByteArray>,
         gapMs: Long,
         description: String,
+        ticket: NativeTransaction.Ticket? = null,
     ) {
         val writes = adapter.routeCommands(commands)
+        if (ticket != null) require(writes.size == 1)
         writeCommandSequence(writes, gapMs) { packet ->
             val (command, route) = packet
             currentCoroutineContext().ensureActive()
@@ -843,7 +917,10 @@ internal class EarbudDeviceSession(
             if (externalControlApp != null) {
                 throw CancellationException("vendor control owned by external app")
             }
-            val unconfirmed = writeAdapterCommand(adapter, activeChannel, packet)
+            val checked = ControlledWritePolicy.checkedPacket(adapter, activeChannel.endpointId, packet)
+            transactions.authorize(ticket, activeChannel, checked.bytes, NativeSafety.enabled(),
+                (adapter as? EndlessSummerAdapter)?.writeTier)
+            val unconfirmed = writeAdapterCommand(adapter, activeChannel, checked)
             if (unconfirmed != null) {
                 ModuleLog.debug(
                     COMPONENT,
@@ -857,6 +934,7 @@ internal class EarbudDeviceSession(
                 "$description wrote route=${route ?: "primary"} bytes=${command.toHex()}",
             )
         }
+        if (writes.isNotEmpty()) armReplyTimer(activeChannel)
     }
 
     /** Executes ordered Adapter effects while retaining all timer and transport ownership. */
@@ -928,6 +1006,7 @@ internal class EarbudDeviceSession(
         stateRequests.cancelAll("vendor channel cleared")
         val oldChannel = synchronized(transportLock) {
             channel.also {
+                transactions.retire(channel)
                 channel = null
                 adapter.resetProtocolSession()
                 if (adapter.effectiveBatterySource() == BatterySource.SYSTEM_AGGREGATE) {

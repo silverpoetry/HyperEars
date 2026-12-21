@@ -8,8 +8,8 @@ import dev.hyperears.diagnostics.SessionHistorySnapshot
 
 /** Requested only by the module UI; history never travels to MiLink or native presentation hosts. */
 internal object SessionHistoryContract {
-    const val ACTION_REQUEST = "dev.hyperears.action.REQUEST_SESSION_HISTORY"
-    const val ACTION_RESPONSE = "dev.hyperears.action.SESSION_HISTORY"
+    const val ACTION_REQUEST = "dev.hyperears.esnative.action.REQUEST_SESSION_HISTORY"
+    const val ACTION_RESPONSE = "dev.hyperears.esnative.action.SESSION_HISTORY"
     private const val ADDRESS = "address"
     private const val TOKEN = "session_token"
     private const val EVENTS = "events"

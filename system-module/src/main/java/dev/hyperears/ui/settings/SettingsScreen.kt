@@ -111,13 +111,14 @@ fun SettingsScreen(
                     )
                     PreferenceDivider()
                     TogglePreference(
-                        title = "运行时退避",
-                        detail = "厂商控制 App 运行时自动让出耳机私有控制通道，需勾选对应作用域。",
-                        checked = settings.yieldToVendorControlApp,
+                        title = "允许无尽夏模式写入",
+                        detail = "默认关闭，关闭即停止后续模式写入。仅允许原生卡片三态，每次设备会话最多 12 次。查询继续，运行官方 App 时固定让渡。",
+                        checked = settings.allowModeWrites,
                         onCheckedChange = {
-                            onSettingsChanged(settings.copy(yieldToVendorControlApp = it))
+                            onSettingsChanged(settings.copy(allowModeWrites = it))
                         },
                     )
+                    PreferenceDivider()
                 }
             }
             item(key = "native-presentation-header") {

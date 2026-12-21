@@ -26,22 +26,22 @@ import dev.hyperears.integration.ProtocolHandshakeState
 import dev.hyperears.integration.SystemProfileState
 
 object ModuleContract {
-    const val ACTION_REQUEST_STATE = "dev.hyperears.action.REQUEST_STATE"
-    const val ACTION_REQUEST_BRIDGE_STATUS = "dev.hyperears.action.REQUEST_BRIDGE_STATUS"
-    const val ACTION_CONTROL = "dev.hyperears.action.CONTROL"
-    const val ACTION_STATE_CHANGED = "dev.hyperears.action.STATE_CHANGED"
+    const val ACTION_REQUEST_STATE = "dev.hyperears.esnative.action.REQUEST_STATE"
+    const val ACTION_REQUEST_BRIDGE_STATUS = "dev.hyperears.esnative.action.REQUEST_BRIDGE_STATUS"
+    const val ACTION_CONTROL = "dev.hyperears.esnative.action.CONTROL"
+    const val ACTION_STATE_CHANGED = "dev.hyperears.esnative.action.STATE_CHANGED"
     const val ACTION_BRIDGE_STATE_OBSERVED =
-        "dev.hyperears.action.BRIDGE_STATE_OBSERVED"
+        "dev.hyperears.esnative.action.BRIDGE_STATE_OBSERVED"
     const val ACTION_BRIDGE_RUNTIME_OBSERVED =
-        "dev.hyperears.action.BRIDGE_RUNTIME_OBSERVED"
+        "dev.hyperears.esnative.action.BRIDGE_RUNTIME_OBSERVED"
     const val ACTION_CONTROL_APP_REGISTER =
-        "dev.hyperears.action.CONTROL_APP_REGISTER"
+        "dev.hyperears.esnative.action.CONTROL_APP_REGISTER"
     const val ACTION_CONTROL_APP_QUERY =
-        "dev.hyperears.action.CONTROL_APP_QUERY"
+        "dev.hyperears.esnative.action.CONTROL_APP_QUERY"
     const val ACTION_SYSTEM_OWNERSHIP_CLAIMED =
-        "dev.hyperears.action.SYSTEM_OWNERSHIP_CLAIMED"
+        "dev.hyperears.esnative.action.SYSTEM_OWNERSHIP_CLAIMED"
 
-    const val MODULE_PACKAGE = "dev.hyperears"
+    const val MODULE_PACKAGE = "dev.hyperears.esnative"
     const val BLUETOOTH_PACKAGE = "com.android.bluetooth"
     const val MILINK_PACKAGE = "com.milink.service"
     const val NATIVE_HEADSET_PACKAGE = "com.xiaomi.bluetooth"

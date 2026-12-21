@@ -33,6 +33,8 @@ enum class SessionEventKind {
     MODE_READBACK_FAILED,
     MODE_CANCELLED,
     MODE_REPORTED,
+    RESPONSE_TIMEOUT,
+    NATIVE_TRANSACTION,
 }
 
 data class SessionHistorySnapshot(

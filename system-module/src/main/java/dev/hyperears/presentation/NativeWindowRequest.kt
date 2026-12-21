@@ -61,7 +61,7 @@ internal data class NativeWindowRequest(
         private const val PAYLOAD = "dev.hyperears.native_snapshot"
         private const val DEADLINE = "dev.hyperears.native_deadline"
         private const val ADDRESS = "dev.hyperears.native_address"
-        private const val KIND = "dev.hyperears.native_window_kind"
+        private const val KIND = "dev.hyperears.esnative.native_window_kind"
 
         fun launch(context: Context, request: NativeWindowRequest, device: android.bluetooth.BluetoothDevice) {
             val projection = requireNotNull(NativeHeadsetProjection.from(request.state))

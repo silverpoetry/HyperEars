@@ -7,7 +7,7 @@ import org.junit.Test
 
 class ControlAppScopeTest {
     @Test
-    fun everyControllerPackageIsDeclaredAsAnXposedScope() {
+    fun everyEnabledControllerAndOnlyTheNativeHostsAreDeclared() {
         val stream = javaClass.classLoader
             ?.getResourceAsStream("META-INF/xposed/scope.list")
         assertNotNull(stream)
@@ -19,6 +19,8 @@ class ControlAppScopeTest {
                     .toSet()
             }
 
-        assertTrue(scopes.containsAll(ControlAppCatalog.packageNames))
+        assertTrue(scopes == NativeScope.hosts)
+        assertTrue(scopes.intersect(ControlAppCatalog.packageNames) == setOf(ControlAppCatalog.moondrop.packageName))
+        assertTrue(scopes.size == 4)
     }
 }

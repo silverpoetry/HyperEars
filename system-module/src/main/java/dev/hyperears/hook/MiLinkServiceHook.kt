@@ -358,14 +358,15 @@ internal class MiLinkServiceHook : HookContext() {
                 if (ModuleRuntimeGate.paused) return@hookBefore
                 val device = args[0] as? BluetoothDevice
                 val mode = args[1] as? Int ?: return@hookBefore
-                val requestedMode = when (mode) {
-                    1 -> NoiseMode.ANC
-                    2 -> NoiseMode.TRANSPARENCY
-                    else -> NoiseMode.OFF
-                }
+                val requestedMode = dev.hyperears.runtime.NativeSafety.decode(mode)
+                    ?: run {
+                        if (adapterFor(device) != null) result = HEADSET_OPERATION_UNSUPPORTED
+                        return@hookBefore
+                    }
                 val adapter = adapterFor(device)
                     ?: return@hookBefore
                 if (
+                    !dev.hyperears.runtime.NativeSafety.enabled() ||
                     !adapter.capabilities.noiseControl ||
                     requestedMode !in adapter.supportedNoiseModes
                 ) {
@@ -376,11 +377,9 @@ internal class MiLinkServiceHook : HookContext() {
                     "com.miui.headset.runtime.AncBatteryController",
                     instance,
                 )
-                sendControl(
-                    StandardControlRequest.SetNoiseMode(requestedMode),
-                    device,
-                )
-                result = HEADSET_OPERATION_SUCCESS
+                result = if (sendControl(StandardControlRequest.SetNoiseMode(requestedMode), device)) {
+                    HEADSET_OPERATION_SUCCESS
+                } else HEADSET_OPERATION_UNSUPPORTED
             }
         }.onFailure {
             ModuleLog.debug("MiLink", "optional setAncStateBlock unavailable")
@@ -575,6 +574,7 @@ internal class MiLinkServiceHook : HookContext() {
                 val adapter = adapterFor(device)
                     ?: return@hookBefore
                 if (
+                    !dev.hyperears.runtime.NativeSafety.enabled() ||
                     !adapter.capabilities.noiseControl ||
                     mode !in adapter.supportedNoiseModes
                 ) {
@@ -583,8 +583,9 @@ internal class MiLinkServiceHook : HookContext() {
                 }
                 rememberRuntimeOwner(className, instance)
                 captureContext(instance)
-                sendControl(StandardControlRequest.SetNoiseMode(mode), device)
-                result = HEADSET_OPERATION_SUCCESS
+                result = if (sendControl(StandardControlRequest.SetNoiseMode(mode), device)) {
+                    HEADSET_OPERATION_SUCCESS
+                } else HEADSET_OPERATION_UNSUPPORTED
             }
         }.onFailure {
             ModuleLog.debug("MiLink", "optional $className.$methodName command unavailable")
@@ -681,7 +682,7 @@ internal class MiLinkServiceHook : HookContext() {
                         ModuleContract.ACTION_STATE_CHANGED -> {
                             if (context != null && BroadcastIdentity.accepts(context,
                                     sentFromPackage, sentFromUid, ModuleContract.BLUETOOTH_PACKAGE)) {
-                                handleStateChanged(intent)
+                                dev.hyperears.runtime.NativeSafety.project { handleStateChanged(intent) }
                             }
                         }
 
@@ -1088,7 +1089,8 @@ internal class MiLinkServiceHook : HookContext() {
                     identityChanged ||
                         adapterChanged ||
                         previousAncSurface != currentAncSurface ||
-                        previousAncState != currentAncState
+                        previousAncState != currentAncState ||
+                        (previous.copy(revision = snapshot.revision) == snapshot && previous.revision != snapshot.revision)
                 )
         if (!adapterChanged && !connectionChanged && !batteryChanged && !ancChanged) return
 
@@ -1272,25 +1274,28 @@ internal class MiLinkServiceHook : HookContext() {
     }
 
     @SuppressLint("MissingPermission")
-    private fun sendControl(request: ControlRequest, device: BluetoothDevice?) {
-        val address = runCatching { device?.address }.getOrNull() ?: return
-        sendControl(request, address)
+    private fun sendControl(request: ControlRequest, device: BluetoothDevice?): Boolean {
+        val address = runCatching { device?.address }.getOrNull() ?: return false
+        return sendControl(request, address)
     }
 
-    private fun sendControl(request: ControlRequest, address: String) {
-        if (deviceOwnership.isSystemOwned(address)) return
-        val snapshot = ProcessStateStore.find(address) ?: return
-        if (!snapshot.sessionActive) return
-        val token = ProcessStateStore.sessionToken(address) ?: return
-        val targetContext = context ?: return
-        val send = {
-            targetContext.sendBroadcast(
-                ModuleContract.control(request, address, token)
-                    .addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
-            )
-        }
-        send()
-        ModuleLog.debug("MiLink", "forwarded ${request.javaClass.simpleName}")
+    /** True only acknowledges local dispatch. The next solicited mode report determines state. */
+    private fun sendControl(request: ControlRequest, address: String): Boolean {
+        if (deviceOwnership.isSystemOwned(address)) return false
+        val (snapshot, token) = ProcessStateStore.currentEntry(address) ?: return false
+        if (!snapshot.sessionActive || !snapshot.connected || token.isBlank()) return false
+        val targetContext = context ?: return false
+        if (request is StandardControlRequest.SetNoiseMode &&
+            (!dev.hyperears.runtime.NativeSafety.enabled() ||
+                !dev.hyperears.runtime.NativeSafety.forward(snapshot.noiseMode, request.mode))) return false
+        return runCatching {
+            BroadcastIdentity.send(targetContext, ModuleContract.control(request, address, token)
+                .putExtra("es27.revision", snapshot.revision)
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND))
+            true
+        }.onFailure {
+            ModuleLog.warn("MiLink", "control broadcast failed", it)
+        }.getOrDefault(false)
     }
 
     private fun normalizeAddress(address: String): String = address.uppercase(Locale.ROOT)
