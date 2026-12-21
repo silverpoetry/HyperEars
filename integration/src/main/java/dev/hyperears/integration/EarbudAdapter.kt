@@ -288,7 +288,7 @@ abstract class EarbudAdapter(
 
     fun effectiveBatterySource(): BatterySource = confirmedBatterySource ?: batterySource
 
-    /** Temporary restrictions do not erase capabilities established by the protocol. */
+    /** 临时限制调节时，仍保留协议已确认的设备能力。 */
     protected open val noiseControlAvailable: Boolean get() = true
 
     /** Validates a control against the effective adapter capability and request contract. */

@@ -58,7 +58,7 @@ internal class ControlAppPresenceRegistry(
         val old = synchronized(lock) {
             val previous = entries[token]
             if (previous != null && previous.packageName != packageName) return false
-            // A late connect broadcast must never undo a newer close for the same process.
+            // 同一进程的连接广播可能延迟到达，不能覆盖更新的断开记录。
             if (previous?.channels != null &&
                 registration.channels?.supersedes(previous.channels) != true
             ) return true
@@ -153,7 +153,7 @@ internal class ControlAppPresenceRegistry(
     }
 }
 
-/** null denotes process ownership. An empty socket snapshot owns no devices. */
+/** 设备地址集合为 null 时按进程判断占用，为空时表示该进程未占用任何设备。 */
 internal class ControllerPresence(private val owners: List<Pair<String, Set<String>?>> = emptyList()) {
     fun packagesFor(address: String): Set<String> = buildSet {
         for ((name, devices) in owners) {

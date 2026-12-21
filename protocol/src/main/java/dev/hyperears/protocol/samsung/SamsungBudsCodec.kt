@@ -158,7 +158,7 @@ object SamsungBudsCodec {
         return Frame(body[0].u(), body.copyOfRange(1, body.size))
     }
 
-    /** 0x60 and 0x61 pack left/right placement in the high/low nibble respectively. */
+    /** 在 0x60 和 0x61 状态包中，高 4 位表示左耳位置，低 4 位表示右耳位置。 */
     fun wornCount(frame: Frame, battery: BatteryState): Int? {
         val placement = when (frame.id) {
             STATUS_UPDATED -> frame.payload.getOrNull(5)
@@ -167,7 +167,7 @@ object SamsungBudsCodec {
         }?.u() ?: return null
         val left = placement shr 4
         val right = placement and 15
-        // 0 disconnected, 1 worn, 2 idle, 3 in case, 4 closed case.
+        // 0 表示未连接，1 表示已佩戴，2 表示闲置，3 表示在盒内，4 表示盒盖已关闭。
         if (left > 4 || right > 4) return null
         return (if (left == 1 && !battery.leftCharging) 1 else 0) +
             (if (right == 1 && !battery.rightCharging) 1 else 0)

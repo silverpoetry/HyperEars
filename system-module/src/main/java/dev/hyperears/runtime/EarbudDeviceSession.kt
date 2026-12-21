@@ -437,7 +437,7 @@ internal class EarbudDeviceSession(
                     return
                 }
 
-                // A yield during handshake may have already detached and closed this socket.
+                // 握手期间若已让出控制权，套接字可能已经从会话中移除并关闭。
                 if (channel !== activeChannel || externalControlApp != null) return
                 connectedAt = SystemClock.elapsedRealtime()
                 ModuleLog.debug(

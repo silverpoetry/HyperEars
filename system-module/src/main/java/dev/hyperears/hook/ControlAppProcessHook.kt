@@ -38,7 +38,7 @@ internal class ControlAppProcessHook(
             ControlAppProcessPresence.install(context, controlApp)
         }
         if (!SamsungHandoff.isController(controlApp)) return
-        // Only observe sockets created for a Galaxy Buds service in a Samsung controller.
+        // 仅监听三星控制应用为 Galaxy Buds 服务创建的蓝牙套接字。
         val sockets = SamsungSockets<BluetoothSocket>()
         fun release(socket: BluetoothSocket) {
             sockets.release(socket)?.let { ControlAppProcessPresence.report(controlApp, it) }
@@ -62,7 +62,7 @@ internal class ControlAppProcessHook(
                 throw failure
             }
         }
-        // Peer disconnects can end the stream before the controller closes its socket.
+        // 耳机主动断开时，输入流可能在控制应用关闭套接字之前就已结束。
         runCatching {
             val read = BluetoothSocket::class.java.getDeclaredMethod(
                 "read", ByteArray::class.java, Integer.TYPE, Integer.TYPE,
@@ -100,7 +100,7 @@ internal object SamsungHandoff {
     )
 }
 
-/** Retain only connecting/connected sockets. A failed socket may be retried. */
+/** 仅跟踪正在连接和已连接的套接字，连接失败后允许重试。 */
 internal class SamsungSockets<T : Any> {
     private val services = WeakHashMap<T, String>()
     private val active = IdentityHashMap<T, String>()
@@ -189,7 +189,7 @@ private object ControlAppProcessPresence {
         )
         runCatching {
             if (wait) {
-                // The Bluetooth receiver closes the socket synchronously during registration.
+                // 注册期间，蓝牙广播接收器会同步关闭套接字。
                 val done = CountDownLatch(1)
                 context.sendOrderedBroadcast(
                     intent, null, ModuleContract.controlAppRegistrationOptions(),
