@@ -318,7 +318,7 @@ class MainActivity : ComponentActivity() {
         if (
             !state.connected ||
             state.lifecycle.controlOwnership != ControlOwnership.MODULE ||
-            !adapter.capabilities.noiseControl ||
+            !adapter.capabilities.noiseControl || !adapter.noiseControlWritable ||
             mode !in adapter.supportedNoiseModes
         ) {
             return

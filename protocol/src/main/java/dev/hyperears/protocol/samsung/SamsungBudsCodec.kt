@@ -158,6 +158,33 @@ object SamsungBudsCodec {
         return Frame(body[0].u(), body.copyOfRange(1, body.size))
     }
 
+    /** 0x60 and 0x61 pack left/right placement in the high/low nibble respectively. */
+    fun wornCount(frame: Frame, battery: BatteryState): Int? {
+        val placement = when (frame.id) {
+            STATUS_UPDATED -> frame.payload.getOrNull(5)
+            EXTENDED_STATUS_UPDATED -> frame.payload.getOrNull(6)
+            else -> null
+        }?.u() ?: return null
+        val left = placement shr 4
+        val right = placement and 15
+        // 0 disconnected, 1 worn, 2 idle, 3 in case, 4 closed case.
+        if (left > 4 || right > 4) return null
+        return (if (left == 1 && !battery.leftCharging) 1 else 0) +
+            (if (right == 1 && !battery.rightCharging) 1 else 0)
+    }
+
+    fun singleEarNoiseEnabled(frame: Frame, model: Model): Boolean {
+        if (frame.id != EXTENDED_STATUS_UPDATED) return false
+        val revision = frame.payload.firstOrNull()?.u() ?: return false
+        val index = when (model) {
+            Model.BUDS_LIVE, Model.UNKNOWN -> return false
+            Model.BUDS_PRO -> if (revision >= 8) 32 else return false
+            Model.BUDS2 -> if (revision >= 3) 28 else return false
+            else -> 28
+        }
+        return frame.payload.getOrNull(index)?.u() == 1
+    }
+
     fun parseBattery(frame: Frame, model: Model = Model.BUDS2_PRO): BatteryState? = when (frame.id) {
         STATUS_UPDATED -> frame.payload.takeIf { it.size >= 7 }?.let { p ->
             val charging = if (model.legacyTouch) 0 else p.getOrNull(7)?.u() ?: 0
@@ -240,7 +267,7 @@ object SamsungBudsCodec {
                 touchHoldRightAction = rightAction,
                 ambientVolume = ambientVolume,
                 voiceDetectEnabled = model == Model.BUDS2_PRO && p[26].u() == 1,
-                noiseControlsWithOneEarbud = p[28].u() != 0,
+                noiseControlsWithOneEarbud = singleEarNoiseEnabled(frame, model),
                 seamlessConnectionEnabled = p[19].u() == 0,
                 outsideDoubleTapEnabled = p[32].u() != 0,
                 sidetoneEnabled = p[33].u() != 0,
@@ -275,7 +302,7 @@ object SamsungBudsCodec {
             touchHoldEnabled = true, doubleTapCallEnabled = true, touchHoldCallEnabled = true,
             touchHoldLeftAction = left, touchHoldRightAction = right,
             ambientVolume = ambientVolume, voiceDetectEnabled = false,
-            noiseControlsWithOneEarbud = false, seamlessConnectionEnabled = false,
+            noiseControlsWithOneEarbud = singleEarNoiseEnabled(frame, model), seamlessConnectionEnabled = false,
             outsideDoubleTapEnabled = model == Model.BUDS_PRO && p[0].u() >= 7 && p.getOrNull(31)?.u() == 1,
             sidetoneEnabled = false, extraHighAmbientEnabled = false,
             touchGesturesSupported = false,

@@ -153,11 +153,12 @@ object DeviceSessionUiProjector {
         if (lifecycle.controlOwnership != ControlOwnership.MODULE) return null
         if (!adapter.capabilities.noiseControl || adapter.supportedNoiseModes.isEmpty()) return null
         val selected = state.noiseMode?.takeIf { it in adapter.supportedNoiseModes }
-        val enabled = lifecycle.operational && (
+        val enabled = adapter.noiseControlWritable && lifecycle.operational && (
             !adapter.privateProtocolRequired || lifecycle.privateTransportConnected && lifecycle.protocolReady
         )
         val value = when {
             enabled -> selected?.displayName() ?: "未读取"
+            lifecycle.operational && !adapter.noiseControlWritable -> selected?.displayName() ?: "暂不可调"
             lifecycle.systemProfile == SystemProfileState.DISCONNECTED -> "已断开"
             lifecycle.privateTransport == PrivateTransportState.RECOVERING -> "恢复中"
             lifecycle.privateTransport == PrivateTransportState.DORMANT -> "已休眠"

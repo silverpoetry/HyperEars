@@ -437,9 +437,8 @@ internal class EarbudDeviceSession(
                     return
                 }
 
-                synchronized(transportLock) {
-                    channel = activeChannel
-                }
+                // A yield during handshake may have already detached and closed this socket.
+                if (channel !== activeChannel || externalControlApp != null) return
                 connectedAt = SystemClock.elapsedRealtime()
                 ModuleLog.debug(
                     COMPONENT,
@@ -455,6 +454,7 @@ internal class EarbudDeviceSession(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
+                currentCoroutineContext().ensureActive()
                 clearTransport()
                 if (
                     closed.get() ||
@@ -533,8 +533,15 @@ internal class EarbudDeviceSession(
                 lastError = error
                 return@forEach
             }
-            adapter.resetProtocolSession()
-            synchronized(transportLock) { channel = candidate }
+            val attempt = currentCoroutineContext()
+            synchronized(transportLock) {
+                if (closed.get() || externalControlApp != null || !attempt.isActive) {
+                    candidate.close()
+                    throw CancellationException("channel acquisition cancelled")
+                }
+                adapter.resetProtocolSession()
+                channel = candidate
+            }
             var probeStarted = false
             try {
                 withTimeout(CONNECT_TIMEOUT_MS) { candidate.connect() }

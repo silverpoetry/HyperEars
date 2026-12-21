@@ -133,6 +133,9 @@ class SamsungBuds2ProAdapter(
             else -> super.controlPolicy(request)
         }
     }
+    override val noiseControlAvailable: Boolean
+        get() = (protocolSession as SamsungBuds2ProProtocolSession).canAdjustNoise
+
     override val miLinkCardPresentationId: MiLinkCardPresentationId?
         get() = SamsungMiLinkPresentationIds.BUDS2_PRO.takeIf {
             effectiveCapabilities().noiseControl &&
@@ -320,6 +323,11 @@ internal class SamsungBuds2ProProtocolSession(
     private val elapsedMs: () -> Long = { System.nanoTime() / 1_000_000L },
 ) : ProtocolSession {
     private val decoder = SamsungBudsCodec.Decoder()
+    private var worn = 0
+    private var singleEarEnabled = false
+    val canAdjustNoise: Boolean
+        get() = model == SamsungBudsCodec.Model.UNKNOWN || worn == 2 || (worn == 1 && singleEarEnabled)
+
     private var handshakePublished = false
     private var managerInfoSent = false
     private var settings: SamsungBudsCodec.SettingsState? = null
@@ -340,6 +348,7 @@ internal class SamsungBuds2ProProtocolSession(
         // A new request can arrive after a quiet period with no status/ACK to
         // expire old targets. Never replay those targets in a later command.
         expirePending()
+        if (request is StandardControlRequest.SetNoiseMode && !canAdjustNoise) return emptyList()
         return encodeCurrent(request)
     }
 
@@ -460,6 +469,10 @@ internal class SamsungBuds2ProProtocolSession(
             var settingsPublished = false
             var accepted = false
             SamsungBudsCodec.parseBattery(frame, model)?.let { battery ->
+                worn = SamsungBudsCodec.wornCount(frame, battery) ?: 0
+                if (frame.id == SamsungBudsCodec.EXTENDED_STATUS_UPDATED) {
+                    singleEarEnabled = SamsungBudsCodec.singleEarNoiseEnabled(frame, model)
+                }
                 accepted = true
                 add(ProtocolEvent.CapabilitiesIdentified(battery = true))
                 add(ProtocolEvent.FeatureStateChanged(BatteryFeatureState(battery.toDomain())))
@@ -493,6 +506,9 @@ internal class SamsungBuds2ProProtocolSession(
                             confirmTouch = ack.commandId == SamsungBudsCodec.LOCK_TOUCHPAD,
                             clearTimedOut = true,
                         )
+                        if (ack.commandId == SamsungBudsCodec.SET_ANC_WITH_ONE_EARBUD) {
+                            singleEarEnabled = reported.noiseControlsWithOneEarbud
+                        }
                         settings = reported
                         settingsPublished = true
                         add(ProtocolEvent.FeatureStateChanged(reported.toDomain()))
@@ -517,6 +533,8 @@ internal class SamsungBuds2ProProtocolSession(
 
     override fun reset() {
         decoder.reset()
+        worn = 0
+        singleEarEnabled = false
         handshakePublished = false
         managerInfoSent = false
         settings = null

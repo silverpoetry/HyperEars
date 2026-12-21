@@ -563,6 +563,8 @@ data class AdapterSnapshot(
     val transportKinds: Set<TransportKind>,
     val controlApps: List<ControlAppSpec> = emptyList(),
     val artwork: HeadsetArtwork = HeadsetArtwork.defaultFor(formFactor),
+    /** Temporary write permission, independent of advertised modes and selected state. */
+    val noiseControlWritable: Boolean = true,
 )
 
 /**

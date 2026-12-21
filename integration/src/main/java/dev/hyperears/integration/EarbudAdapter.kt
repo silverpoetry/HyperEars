@@ -288,9 +288,13 @@ abstract class EarbudAdapter(
 
     fun effectiveBatterySource(): BatterySource = confirmedBatterySource ?: batterySource
 
+    /** Temporary restrictions do not erase capabilities established by the protocol. */
+    protected open val noiseControlAvailable: Boolean get() = true
+
     /** Validates a control against the effective adapter capability and request contract. */
     fun supportsControl(request: ControlRequest): Boolean =
-        controlRequestContract.supports(this, request)
+        controlRequestContract.supports(this, request) &&
+            (request !is StandardControlRequest.SetNoiseMode || noiseControlAvailable)
 
     /**
      * Returns the execution policy for one typed request. Concrete adapters override this for
@@ -431,6 +435,7 @@ abstract class EarbudAdapter(
         },
         controlApps = controlApps,
         artwork = artwork,
+        noiseControlWritable = noiseControlAvailable,
     )
 
     fun resetProtocolSession() {

@@ -2,6 +2,8 @@ package dev.hyperears.runtime
 
 import android.content.Context
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import dev.hyperears.bridge.ModuleContract
 import dev.hyperears.hook.ModuleLog
 import dev.hyperears.integration.ControlAppCatalog
@@ -16,15 +18,17 @@ import java.io.Closeable
  */
 internal class ControlAppPresenceRegistry(
     private val context: Context,
-    private val onChanged: (Set<String>) -> Unit,
+    private val onChanged: (ControllerPresence) -> Unit,
 ) : Closeable {
     private data class Entry(
         val packageName: String,
         val processName: String,
         val token: IBinder,
         val deathRecipient: IBinder.DeathRecipient,
+        val channels: ModuleContract.ControllerChannels?,
     )
 
+    private val handler = Handler(Looper.getMainLooper())
     private val lock = Any()
     private val entries = linkedMapOf<IBinder, Entry>()
 
@@ -49,15 +53,22 @@ internal class ControlAppPresenceRegistry(
 
         val token = registration.token
         val deathRecipient = IBinder.DeathRecipient {
-            remove(token, "process death")
+            handler.post { remove(token, "process death") }
         }
         val old = synchronized(lock) {
+            val previous = entries[token]
+            if (previous != null && previous.packageName != packageName) return false
+            // A late connect broadcast must never undo a newer close for the same process.
+            if (previous?.channels != null &&
+                registration.channels?.supersedes(previous.channels) != true
+            ) return true
             entries.remove(token).also {
                 entries[token] = Entry(
                     packageName = packageName,
                     processName = registration.processName,
                     token = token,
                     deathRecipient = deathRecipient,
+                    channels = registration.channels,
                 )
             }
         }
@@ -70,7 +81,8 @@ internal class ControlAppPresenceRegistry(
         notifyChanged()
         ModuleLog.debug(
             COMPONENT,
-            "registered ${packageName}:${registration.processName}",
+            "registered ${packageName}:${registration.processName} " +
+                "revision=${registration.channels?.revision} devices=${registration.channels?.addresses?.size}",
         )
         return true
     }
@@ -86,10 +98,6 @@ internal class ControlAppPresenceRegistry(
         }
     }
 
-    fun activePackages(): Set<String> = synchronized(lock) {
-        entries.values.mapTo(linkedSetOf(), Entry::packageName)
-    }
-
     override fun close() {
         val oldEntries = synchronized(lock) {
             entries.values.toList().also { entries.clear() }
@@ -99,7 +107,9 @@ internal class ControlAppPresenceRegistry(
     }
 
     private fun remove(token: IBinder, reason: String) {
-        val removed = synchronized(lock) { entries.remove(token) } ?: return
+        val removed = synchronized(lock) {
+            entries.remove(token)
+        } ?: return
         unlink(removed)
         notifyChanged()
         ModuleLog.debug(
@@ -113,9 +123,10 @@ internal class ControlAppPresenceRegistry(
     }
 
     private fun notifyChanged() {
-        val active = activePackages()
-        ModuleLog.debug(COMPONENT, "active controller packages=$active")
-        onChanged(active)
+        val presence = synchronized(lock) {
+            ControllerPresence(entries.values.map { it.packageName to it.channels?.addresses })
+        }
+        onChanged(presence)
     }
 
     private fun isAuthenticatedSender(
@@ -139,5 +150,14 @@ internal class ControlAppPresenceRegistry(
 
     private companion object {
         const val COMPONENT = "ControlAppPresence"
+    }
+}
+
+/** null denotes process ownership. An empty socket snapshot owns no devices. */
+internal class ControllerPresence(private val owners: List<Pair<String, Set<String>?>> = emptyList()) {
+    fun packagesFor(address: String): Set<String> = buildSet {
+        for ((name, devices) in owners) {
+            if (devices == null || address.uppercase() in devices) add(name)
+        }
     }
 }

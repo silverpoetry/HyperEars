@@ -135,6 +135,15 @@ class DeviceSessionUiProjectorTest {
     }
 
     @Test
+    fun temporarilyBlockedModesStayVisibleWithTheReportedSelection() {
+        val blocked = state.copy(adapter = confirmedAdapter.copy(noiseControlWritable = false))
+        val control = requireNotNull(project(blocked.withNoiseMode(NoiseMode.ANC)).noiseControl)
+        assertEquals(confirmedAdapter.supportedNoiseModes, control.supportedModes.toSet())
+        assertEquals(NoiseMode.ANC, control.selectedMode)
+        assertFalse(control.enabled)
+    }
+
+    @Test
     fun unsupportedOrUnconfirmedControlDoesNotCreateAModeField() {
         val card = project(state.copy(adapter = confirmedAdapter.copy(
             capabilities = EarbudCapabilities(battery = true),
