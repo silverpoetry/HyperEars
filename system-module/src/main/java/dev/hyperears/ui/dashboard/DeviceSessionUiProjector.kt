@@ -149,6 +149,7 @@ object DeviceSessionUiProjector {
     private fun noiseControl(session: DeviceSessionSnapshot): NoiseControlUiModel? {
         val state = session.state
         val adapter = state.adapter ?: return null
+        if (adapter.id == "moondrop-endless-summer") return null // Native controls only.
         val lifecycle = state.lifecycle
         if (lifecycle.controlOwnership != ControlOwnership.MODULE) return null
         if (!adapter.capabilities.noiseControl || adapter.supportedNoiseModes.isEmpty()) return null

@@ -131,22 +131,9 @@ internal object AndroidEarbudChannelFactory : EarbudChannelFactory {
         context: Context,
         device: BluetoothDevice,
         transport: EarbudTransportSpec,
-    ): EarbudChannel = when (transport) {
-        is RfcommEndpointSpec -> AndroidBluetoothSocketChannel(
-            socket = createSocket(device, transport),
-            endpointId = transport.id,
-        )
-
-        is L2capEndpointSpec -> AndroidBluetoothSocketChannel(
-            socket = createL2capSocket(context, device, transport),
-            endpointId = transport.id,
-        )
-
-        is GattTransportSpec -> AndroidGattChannel(
-            context = context,
-            sessionDevice = device,
-            spec = transport,
-        )
+    ): EarbudChannel {
+        val endpoint = ControlledWritePolicy.checkedEndpoint(transport)
+        return AndroidBluetoothSocketChannel(createSocket(device, endpoint), endpoint.id)
     }
 
     private fun createSocket(
@@ -284,8 +271,10 @@ private class AndroidBluetoothSocketChannel(
 
     override suspend fun write(bytes: ByteArray, route: String?) {
         require(route == null) { "Socket transports have no characteristic routes" }
+        val outbound = ControlledWritePolicy.checkedBytes(endpointId, bytes)
         runInterruptible(Dispatchers.IO) {
-            socket.outputStream.write(bytes)
+            require(ControlledWritePolicy.isRead(outbound) || NativeSafety.enabled())
+            socket.outputStream.write(outbound)
             socket.outputStream.flush()
         }
     }

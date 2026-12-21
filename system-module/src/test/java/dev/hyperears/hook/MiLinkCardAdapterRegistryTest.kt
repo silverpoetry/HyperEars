@@ -29,6 +29,13 @@ import org.junit.Test
 
 class MiLinkCardAdapterRegistryTest {
     @Test
+    fun endlessSummerProjectsWindToNativeAnc() {
+        val id = dev.hyperears.integration.EndlessSummerAdapter.PRESENTATION_ID
+        assertSame(EndlessSummerMiLinkCardAdapter, MiLinkCardAdapterRegistry.resolve(id))
+        assertEquals(NoiseMode.ANC, EndlessSummerMiLinkCardAdapter.projectNativeNoiseMode(NoiseMode.WIND))
+    }
+
+    @Test
     fun swarmooUsesTheSharedWindToggleOnlyAfterEvidence() {
         val adapter = dev.hyperears.integration.SwarmooMo3ProAdapter()
         assertNull(adapter.snapshot().presentationId)

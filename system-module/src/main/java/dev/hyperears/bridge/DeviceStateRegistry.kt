@@ -33,6 +33,10 @@ internal class DeviceStateRegistry {
             ?: EarbudState()
     }
 
+    fun currentEntry(address: String): Entry? = synchronized(lock) {
+        entries[normalizeAddress(address)]
+    }
+
     fun state(address: String): EarbudState? = synchronized(lock) {
         entries[normalizeAddress(address)]?.state
     }

@@ -657,6 +657,9 @@ value class MiLinkCardPresentationId(
  * between the common domain model and a vendor byte stream.
  */
 interface ProtocolSession {
+    /** Optional post-handshake deadline. A new outbound batch starts a fresh wait. */
+    val replyDeadlineMs: Long? get() = null
+
     fun initialReadCommands(): List<ByteArray>
     fun encode(request: ControlRequest): List<ByteArray>
 

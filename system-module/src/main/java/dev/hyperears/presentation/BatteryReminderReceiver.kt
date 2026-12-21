@@ -82,7 +82,7 @@ class BatteryReminderReceiver : BroadcastReceiver() {
         private const val CHANNEL_ID = "headset_low_battery"
         private const val NOTIFICATION_ID = 1
         private const val EXPIRY_MS = 15 * 60 * 1000L
-        private const val ACTION_BATTERY_REMINDER = "dev.hyperears.action.BATTERY_REMINDER"
+        private const val ACTION_BATTERY_REMINDER = "dev.hyperears.esnative.action.BATTERY_REMINDER"
         private const val EXTRA_SESSION = "dev.hyperears.low_battery.SESSION"
         private const val EXTRA_CAN_POST = "dev.hyperears.low_battery.CAN_POST"
         private const val EXTRA_HEADSET = "dev.hyperears.low_battery.HEADSET"

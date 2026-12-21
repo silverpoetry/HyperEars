@@ -39,4 +39,20 @@ class SessionEventHistoryTest {
         history.observeMode(NoiseMode.ANC)
         assertEquals(SessionEventKind.MODE_REPORTED, history.snapshot().last().kind)
     }
+
+    @Test
+    fun responseTimeoutIsRecordedSeparatelyFromModeWrites() {
+        val history = SessionEventHistory { 1000 }
+        history.record(SessionEventKind.MODE_REQUESTED, NoiseMode.ANC.name)
+        history.record(SessionEventKind.MODE_SENT, NoiseMode.ANC.name)
+        history.record(SessionEventKind.RESPONSE_TIMEOUT)
+        assertEquals(
+            listOf(
+                SessionEventKind.MODE_REQUESTED,
+                SessionEventKind.MODE_SENT,
+                SessionEventKind.RESPONSE_TIMEOUT,
+            ),
+            history.snapshot().map { it.kind },
+        )
+    }
 }

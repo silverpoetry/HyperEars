@@ -11,6 +11,8 @@ object ProcessStateStore {
     fun snapshot(address: String): EarbudState =
         registry.state(address) ?: EarbudState()
 
+    internal fun currentEntry(address: String) = registry.currentEntry(address)
+
     fun find(address: String): EarbudState? = registry.state(address)
 
     fun sessionToken(address: String): String? = registry.token(address)

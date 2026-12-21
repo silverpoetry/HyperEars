@@ -34,7 +34,7 @@ internal class ControlAppPresenceRegistry(
         senderUid: Int,
     ): Boolean {
         val packageName = registration.packageName
-        if (ControlAppCatalog.find(packageName) == null) {
+        if (packageName != ControlAppCatalog.moondrop.packageName) {
             ModuleLog.debug(COMPONENT, "ignored registration for unknown package=$packageName")
             return false
         }
@@ -76,8 +76,8 @@ internal class ControlAppPresenceRegistry(
     }
 
     fun requestAnnouncements() {
-        ModuleLog.debug(COMPONENT, "requesting controller presence packages=${ControlAppCatalog.packageNames}")
-        ControlAppCatalog.packageNames.forEach { packageName ->
+        ModuleLog.debug(COMPONENT, "requesting controller presence packages=${setOf(ControlAppCatalog.moondrop.packageName)}")
+        setOf(ControlAppCatalog.moondrop.packageName).forEach { packageName ->
             runCatching {
                 context.sendBroadcast(ModuleContract.controlAppQuery(packageName))
             }.onFailure {

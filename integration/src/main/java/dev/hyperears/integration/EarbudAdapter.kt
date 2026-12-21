@@ -72,6 +72,8 @@ abstract class EarbudAdapter(
 
     abstract fun matches(identity: EarbudIdentity): Boolean
 
+    open val requiresIdentityMatch: Boolean = false
+
     /**
      * Decides how a provisional protocol-family candidate degrades when its bounded initial
      * transport and handshake attempts finish without ever confirming the private protocol.
@@ -571,11 +573,13 @@ object EarbudAdapterRegistry {
         val group: GroupMetadata,
         val factory: () -> EarbudAdapter,
     ) {
+        val requiresIdentityMatch: Boolean
         val descriptor: EarbudAdapterDescriptor
         val privateCapabilitiesInitiallyLocked: Boolean
 
         init {
             val adapter = factory()
+            requiresIdentityMatch = adapter.requiresIdentityMatch
             descriptor = EarbudAdapterDescriptor(
                 id = adapter.id,
                 displayName = adapter.displayName,
@@ -664,6 +668,7 @@ object EarbudAdapterRegistry {
         add(Registration(roseGroup, ::RoseEarbudAdapter))
         add(Registration(niceHckGroup, ::NiceHckYuanDaoOrigAdapter))
         add(Registration(niceHckGroup, ::NiceHckEarbudAdapter))
+        add(Registration(moondropGroup, ::EndlessSummerAdapter))
         add(Registration(moondropGroup, ::MoondropPuddingAdapter))
         add(Registration(moondropGroup, ::MoondropRobinAdapter))
         add(Registration(moondropGroup, ::MoondropMirageAdapter))
@@ -714,7 +719,9 @@ object EarbudAdapterRegistry {
     }
 
     /** Only fresh, capability-locked entry adapters may be selected for a manual probe. */
-    val probeGroups: List<EarbudAdapterGroup> by lazy { groupsFor(initialRegistrations) }
+    val probeGroups: List<EarbudAdapterGroup> by lazy {
+        groupsFor(initialRegistrations.filterNot { it.requiresIdentityMatch })
+    }
 
     private fun groupsFor(registrations: List<Registration>): List<EarbudAdapterGroup> =
         registrations
@@ -766,6 +773,7 @@ object EarbudAdapterRegistry {
         val candidate = initialRegistrations.firstOrNull {
             it.descriptor.id == forcedAdapterId && it.descriptor.id !in disabledAdapterIds
         }?.factory?.invoke()
+        if (candidate?.requiresIdentityMatch == true && !candidate.matches(identity)) return null
         // A removed/disabled/confirmation-only entry never selects a different private protocol.
         return (candidate ?: StandardEarbudAdapter().takeUnless { it.id in disabledAdapterIds })
             ?.takeIf(EarbudAdapter::integrationEnabled)

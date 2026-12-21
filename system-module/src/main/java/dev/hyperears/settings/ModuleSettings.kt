@@ -37,6 +37,7 @@ data class ModuleSettings(
     val moreSettingsTarget: MoreSettingsTarget = MoreSettingsTarget.SYSTEM_SETTINGS,
     val yieldToVendorControlApp: Boolean = false,
     val modulePaused: Boolean = false,
+    val allowModeWrites: Boolean = false,
     val diagnosticLogging: Boolean = false,
     val disabledAdapterIds: Set<String> = emptySet(),
     val forcedAdapterIds: Map<String, String> = emptyMap(),
@@ -76,12 +77,13 @@ data class BatteryPresentationSettings(
  */
 @SuppressLint("ApplySharedPref", "UseKtx")
 object ModuleSettingsStore {
-    const val PREFERENCES_GROUP = "hyper_ears_settings"
+    const val PREFERENCES_GROUP = "esnative27_settings"
 
     private const val MORE_SETTINGS_TARGET = "more_settings_target"
     private const val LEGACY_PREFER_VENDOR_CONTROL_APP = "prefer_vendor_control_app"
     private const val YIELD_TO_VENDOR_CONTROL_APP = "yield_to_vendor_control_app"
     private const val MODULE_PAUSED = "module_paused"
+    private const val ALLOW_MODE_WRITES = "allow_mode_writes"
     private const val DIAGNOSTIC_LOGGING = "diagnostic_logging"
     private const val DISABLED_ADAPTER_IDS = "disabled_adapter_ids"
     private const val FORCED_ADAPTER_IDS = "forced_adapter_ids"
@@ -97,6 +99,7 @@ object ModuleSettingsStore {
         moreSettingsTarget = readMoreSettingsTarget(preferences),
         yieldToVendorControlApp = preferences.getBoolean(YIELD_TO_VENDOR_CONTROL_APP, false),
         modulePaused = preferences.getBoolean(MODULE_PAUSED, false),
+        allowModeWrites = preferences.getBoolean(ALLOW_MODE_WRITES, false),
         diagnosticLogging = preferences.getBoolean(DIAGNOSTIC_LOGGING, false),
         headsetConnectionPresentation = HeadsetConnectionPresentation.fromStoredValue(
             preferences.getString(HEADSET_CONNECTION_PRESENTATION, null),
@@ -127,6 +130,7 @@ object ModuleSettingsStore {
             )
             .putBoolean(YIELD_TO_VENDOR_CONTROL_APP, settings.yieldToVendorControlApp)
             .putBoolean(MODULE_PAUSED, settings.modulePaused)
+            .putBoolean(ALLOW_MODE_WRITES, settings.allowModeWrites)
             .putBoolean(DIAGNOSTIC_LOGGING, settings.diagnosticLogging)
             .putString(HEADSET_CONNECTION_PRESENTATION, settings.headsetConnectionPresentation.name)
             .putBoolean(HEADSET_DETAIL_NOTIFICATION, settings.headsetDetailNotification)
@@ -166,7 +170,7 @@ object ModuleSettingsStore {
             !remote.contains(MORE_SETTINGS_TARGET) &&
                 remote.contains(LEGACY_PREFER_VENDOR_CONTROL_APP)
         val effective = if (migrationRequired || pendingWrite || !remoteConfigured) {
-            read(local).also { write(remote, it) }
+            read(local).copy(allowModeWrites = false).also { write(remote, it) }
         } else {
             read(remote)
         }
@@ -197,6 +201,7 @@ object ModuleSettingsStore {
         LEGACY_PREFER_VENDOR_CONTROL_APP,
         YIELD_TO_VENDOR_CONTROL_APP,
         MODULE_PAUSED,
+        ALLOW_MODE_WRITES,
         DIAGNOSTIC_LOGGING,
         DISABLED_ADAPTER_IDS,
         FORCED_ADAPTER_IDS,

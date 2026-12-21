@@ -13,7 +13,6 @@ import dev.hyperears.integration.ControlRequest
 import dev.hyperears.integration.StandardControlRequest
 import dev.hyperears.integration.DeviceLifecycle
 import dev.hyperears.integration.EarbudAdapter
-import dev.hyperears.integration.EarbudAdapterRegistry
 import dev.hyperears.integration.EarbudBattery
 import dev.hyperears.integration.EarbudIdentity
 import dev.hyperears.integration.EarbudState
@@ -52,6 +51,7 @@ internal class EarbudConnectionManager(
         val session: EarbudDeviceSession,
         val identity: EarbudIdentity,
         val token: String,
+        var completed: Long = 0,
         val candidateAdapterId: String,
         var state: EarbudState,
         val batteryPolicy: BatteryReminderPolicy = BatteryReminderPolicy(),
@@ -172,7 +172,7 @@ internal class EarbudConnectionManager(
                 return false
             }
             observedDevices[key] = ObservedDevice(device, identity)
-            val earbudAdapter = EarbudAdapterRegistry.forIntegration(
+            val earbudAdapter = ControlledWritePolicy.resolve(
                 identity, disabledAdapterIds, forcedAdapterIds[key],
             ) ?: return false
             earbudAdapter.configureDisabledAdapterIds(disabledAdapterIds)
@@ -362,7 +362,7 @@ internal class EarbudConnectionManager(
                 val key = normalizeAddress(observed.device.address)
                 val record = sessions[key]
                 record?.session?.updateDisabledAdapterIds(normalized)
-                val replacement = EarbudAdapterRegistry.forIntegration(
+                val replacement = ControlledWritePolicy.resolve(
                     identity = observed.identity,
                     disabledAdapterIds = normalized,
                     forcedAdapterId = forced[key],
@@ -415,11 +415,13 @@ internal class EarbudConnectionManager(
         request: ControlRequest,
         address: String,
         sessionToken: String,
+        revision: Long,
     ): Boolean {
         val target = synchronized(lifecycleLock) {
             if (modulePaused) return false
             sessions[normalizeAddress(address)]?.takeIf {
                 it.token == sessionToken &&
+                    (request === StandardControlRequest.Refresh || NativeSafety.matches(sessionToken, it.token, revision, it.state.revision)) &&
                     it.state.sessionActive &&
                     it.state.address.equals(address, ignoreCase = true)
             }?.let { it to it.state.connected }
@@ -433,7 +435,7 @@ internal class EarbudConnectionManager(
             return record.session.requestConnection()
         }
         if (!connected) return false
-        return record.session.execute(request)
+        return record.session.execute(request, revision)
     }
 
     override fun close() {
@@ -471,9 +473,11 @@ internal class EarbudConnectionManager(
                 else -> null
             }
             dispatchReminder(record, projected, notice)
+            val finished = update.completed != record.completed
+            record.completed = update.completed
             updateStateLocked(key, record, projected.copy(
                 retainedCasePercent = retainedCaseFor(record, projected),
-            ))
+            ), finished)
         } ?: return
         publish(snapshot)
     }
@@ -491,8 +495,8 @@ internal class EarbudConnectionManager(
         if (notice != null) BatteryReminderReceiver.send(appContext, record.token, state, notice)
     }
 
-    private fun updateStateLocked(key: String, record: SessionRecord, projected: EarbudState): Snapshot? {
-        if (projected == record.state) return null
+    private fun updateStateLocked(key: String, record: SessionRecord, projected: EarbudState, force: Boolean = false): Snapshot? {
+        if (!force && projected == record.state) return null
         val next = projected.copy(revision = record.state.revision + 1)
         record.state = next
         lastRevisions[key] = next.revision

@@ -255,9 +255,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        activityScope.launch {
-            rootAvailable.value = RootCommandRunner.isAvailable()
-        }
+        rootAvailable.value = false // No root actions in the isolated validation build.
     }
 
     override fun onStart() {
@@ -267,7 +265,7 @@ class MainActivity : ComponentActivity() {
         runtimeState.value = DashboardRuntimeState()
         requestRuntimeState()
         if (dashboardVisible) beginDashboardRefresh()
-        if (autoCheckUpdates.value) updateCheckCoordinator.checkAutomatically()
+        // Do not contact upstream at launch in an isolated validation build.
     }
 
     override fun onDestroy() {
@@ -298,7 +296,7 @@ class MainActivity : ComponentActivity() {
     ) {
         val address = state.address ?: return
         if (!state.connected) return
-        sendBroadcast(
+        dev.hyperears.bridge.BroadcastIdentity.send(this,
             ModuleContract.control(StandardControlRequest.Refresh, address, sessionToken)
                 .addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
         )
@@ -366,12 +364,22 @@ class MainActivity : ComponentActivity() {
         if (previous == updated) return
         val preferences = remotePreferences
         if (preferences == null) {
+            if (updated.allowModeWrites != previous.allowModeWrites) {
+                android.widget.Toast.makeText(this, "配置服务不可用，无法更改授权，请停止测试", android.widget.Toast.LENGTH_LONG).show()
+                return
+            }
             if (!ModuleSettingsStore.writeLocal(this, updated, pendingRemoteWrite = true)) return
             settings.value = updated
             recordSettingsChange(previous, updated)
             return
         }
-        if (!ModuleSettingsStore.write(preferences, updated)) return
+        if (!runCatching {
+                ModuleSettingsStore.write(preferences, updated) &&
+                    ModuleSettingsStore.read(preferences).allowModeWrites == updated.allowModeWrites
+            }.getOrDefault(false)) {
+            android.widget.Toast.makeText(this, "远端设置未确认，请停止测试", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
         ModuleSettingsStore.writeLocal(this, updated, pendingRemoteWrite = false)
         settings.value = updated
         recordSettingsChange(previous, updated)

@@ -69,7 +69,7 @@ internal class HookParam(
 }
 
 internal object ModuleLog {
-    private const val ROOT_TAG = "HyperEars"
+    private const val ROOT_TAG = "ESNative27"
 
     @Volatile
     var module: XposedModule? = null
