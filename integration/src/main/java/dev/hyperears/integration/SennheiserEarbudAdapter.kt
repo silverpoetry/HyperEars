@@ -23,6 +23,7 @@ open class SennheiserEarbudAdapter : StandardEarbudAdapter() {
     companion object {
         const val ID = "sennheiser-family"
         const val MOMENTUM_4_PRESENTATION_ID = "sennheiser-momentum-4"
+        const val MOMENTUM_TW_5_PRESENTATION_ID = "sennheiser-momentum-tw-5"
     }
 }
 
@@ -40,6 +41,13 @@ internal enum class SennheiserNoiseDialect {
 
     /** ACCENTUM: ANC and transparency are independent switches. */
     ACCENTUM,
+
+    /**
+     * MOMENTUM TW 5: writing `1A04 [00]` clears transparency as a firmware side effect, so
+     * switching to transparency must write `1804 [01]` alone, and switching to ANC writes
+     * `1804 [00]` before `1A04 [01]`.
+     */
+    MOMENTUM_TW_5,
 }
 
 internal data class SennheiserAdapterConfig(
@@ -49,6 +57,8 @@ internal data class SennheiserAdapterConfig(
     val formFactor: HeadsetFormFactor,
     val noiseDialect: SennheiserNoiseDialect,
     val supportsAntiWind: Boolean,
+    val supportsTwsBattery: Boolean = false,
+    val supportsSpatialAudio: Boolean = false,
     val miLinkPresentationId: MiLinkCardPresentationId? = null,
     val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH,
 )
@@ -84,7 +94,7 @@ open class SennheiserProtocolFamilyAdapter internal constructor(
     )
     final override val miLinkCardPresentationId: MiLinkCardPresentationId?
         get() = configuration.miLinkPresentationId
-            ?.takeIf { effectiveCapabilities().noiseControl }
+            ?.takeIf { effectiveCapabilities().noiseControl || effectiveCapabilities().spatialAudio }
 
     final override fun matches(identity: EarbudIdentity): Boolean =
         identity.isEligibleSennheiserHeadset() && matcher(identity)
@@ -143,10 +153,14 @@ open class SennheiserProtocolFamilyAdapter internal constructor(
      */
     override fun controlPolicy(request: ControlRequest): ControlExecutionPolicy =
         super.controlPolicy(request).let { policy ->
-            if (request is StandardControlRequest.SetNoiseMode) {
-                policy.copy(confirmation = ControlConfirmationPolicy.PUBLISH_AFTER_WRITE_THEN_REFRESH)
-            } else {
-                policy
+            when (request) {
+                is StandardControlRequest.SetNoiseMode ->
+                    policy.copy(confirmation = ControlConfirmationPolicy.PUBLISH_AFTER_WRITE_THEN_REFRESH)
+
+                is StandardControlRequest.SetSpatialAudio ->
+                    policy.copy(confirmation = ControlConfirmationPolicy.PUBLISH_AFTER_WRITE)
+
+                else -> policy
             }
         }
 
@@ -176,6 +190,19 @@ object SennheiserAdapterRegistry {
             supportsAntiWind = true,
             miLinkPresentationId = MiLinkCardPresentationId(
                 SennheiserEarbudAdapter.MOMENTUM_4_PRESENTATION_ID,
+            ),
+        ),
+        SennheiserAdapterConfig(
+            id = "sennheiser-momentum-tw-5",
+            displayName = "Sennheiser MOMENTUM TW 5",
+            nameMarkers = setOf("momentumtw5", "momentumtruewireless5"),
+            formFactor = HeadsetFormFactor.TWS,
+            noiseDialect = SennheiserNoiseDialect.MOMENTUM_TW_5,
+            supportsAntiWind = false,
+            supportsTwsBattery = true,
+            supportsSpatialAudio = true,
+            miLinkPresentationId = MiLinkCardPresentationId(
+                SennheiserEarbudAdapter.MOMENTUM_TW_5_PRESENTATION_ID,
             ),
         ),
         SennheiserAdapterConfig(
@@ -219,6 +246,11 @@ private class SennheiserProtocolSession(
     private var handshakePublished = false
     private var batteryPublished = false
     private var noisePublished = false
+    private var leftCharging = false
+    private var rightCharging = false
+    private var spatialAudioPublished = false
+    private var spatialAudioEnabled: Boolean? = null
+    private var spatialAudioOptimisticOn = false
 
     /**
      * Latest independent noise-control observations.
@@ -245,6 +277,15 @@ private class SennheiserProtocolSession(
     override fun encode(request: ControlRequest): List<ByteArray> = when (request) {
         StandardControlRequest.Refresh -> telemetryQueries()
         is StandardControlRequest.SetNoiseMode -> setFrames(request.mode)
+        is StandardControlRequest.SetSpatialAudio -> {
+            if (!configuration.supportsSpatialAudio) {
+                emptyList()
+            } else {
+                spatialAudioEnabled = request.enabled
+                spatialAudioOptimisticOn = request.enabled
+                listOf(SennheiserGaiaWireCodec.setSpatialAudio(request.enabled))
+            }
+        }
         else -> emptyList()
     }
 
@@ -255,6 +296,12 @@ private class SennheiserProtocolSession(
             // A state request re-reads state only: notification registration is one-time setup and
             // repeating it on every poll multiplies the traffic that already unsettles the mode.
             NoiseModeFeatureState.FEATURE_ID -> noiseReadback()
+            SpatialAudioFeatureState.FEATURE_ID ->
+                if (configuration.supportsSpatialAudio) {
+                    listOf(SennheiserGaiaWireCodec.querySpatialAudioState)
+                } else {
+                    emptyList()
+                }
             else -> emptyList()
         }
     }
@@ -298,6 +345,12 @@ private class SennheiserProtocolSession(
 
     private fun vendorEvents(frame: SennheiserGaiaFrame): List<ProtocolEvent>? =
         when (frame.baseCommandId) {
+            COMMAND_REGISTER_NOTIFICATION -> emptyList<ProtocolEvent>().takeIf {
+                handshakePublished &&
+                    frame.type == SennheiserGaiaWireCodec.FrameType.RESPONSE &&
+                    frame.payload.isEmpty()
+            }
+            COMMAND_BATTERY_CHARGING -> batteryChargingEvents(frame)
             COMMAND_BATTERY -> batteryEvents(frame)
             COMMAND_COMBINED_NOISE -> combinedNoiseEvents(frame)
             COMMAND_ANC_TOGGLE -> ancToggleEvents(frame)
@@ -305,6 +358,13 @@ private class SennheiserProtocolSession(
             COMMAND_MODEL_ID -> emptyList<ProtocolEvent>().takeIf {
                 SennheiserGaiaWireCodec.parseModelId(frame.payload) != null
             }
+            COMMAND_SPATIAL_AUDIO_STATE -> spatialAudioStateEvents(frame)
+            COMMAND_SPATIAL_AUDIO_INFO,
+            COMMAND_SPATIAL_AUDIO_HEAD_TRACKING,
+            COMMAND_SPATIAL_AUDIO_TOGGLE,
+            COMMAND_SPATIAL_AUDIO_INIT,
+            COMMAND_SPATIAL_AUDIO_AUX,
+            -> emptyList<ProtocolEvent>().takeIf { configuration.supportsSpatialAudio }
             else -> null
         }
 
@@ -314,25 +374,83 @@ private class SennheiserProtocolSession(
         handshakePublished = false
         batteryPublished = false
         noisePublished = false
+        leftCharging = false
+        rightCharging = false
+        spatialAudioPublished = false
+        spatialAudioEnabled = null
+        spatialAudioOptimisticOn = false
         ancEnabled = null
         transparencyEnabled = null
         antiWindState = null
     }
 
     private fun batteryEvents(frame: SennheiserGaiaFrame): List<ProtocolEvent>? {
-        val percent = SennheiserGaiaWireCodec.parseBatteryPercent(frame.payload) ?: return null
-        battery = battery.copy(overall = BatteryReading(percent, charging = false))
+        val observed = if (configuration.supportsTwsBattery) {
+            val parsed = SennheiserGaiaWireCodec.parseTwsBatteryPercent(frame.payload) ?: return null
+            // Keep overall unavailable so TWS consumers project Left / Right / Case explicitly.
+            EarbudBattery(
+                left = BatteryReading(parsed.left, charging = parsed.left != null && leftCharging),
+                right = BatteryReading(parsed.right, charging = parsed.right != null && rightCharging),
+                case = BatteryReading(parsed.case, charging = false),
+            )
+        } else {
+            val percent = SennheiserGaiaWireCodec.parseBatteryPercent(frame.payload) ?: return null
+            battery.copy(overall = BatteryReading(percent, charging = false))
+        }
+        battery = observed
         return buildList {
             if (!batteryPublished) {
                 batteryPublished = true
                 add(ProtocolEvent.CapabilitiesIdentified(battery = true))
             }
-            add(ProtocolEvent.FeatureStateChanged(BatteryFeatureState(battery)))
+            add(ProtocolEvent.FeatureStateChanged(BatteryFeatureState(battery), observedBattery = observed))
+        }
+    }
+
+    private fun batteryChargingEvents(frame: SennheiserGaiaFrame): List<ProtocolEvent>? {
+        if (!configuration.supportsTwsBattery) return null
+        val parsed = SennheiserGaiaWireCodec.parseTwsBatteryCharging(frame.payload) ?: return null
+        leftCharging = parsed.leftCharging
+        rightCharging = parsed.rightCharging
+        if (!batteryPublished) return emptyList()
+        battery = battery.copy(
+            left = battery.left.copy(charging = battery.left.available && leftCharging),
+            right = battery.right.copy(charging = battery.right.available && rightCharging),
+        )
+        return listOf(
+            ProtocolEvent.FeatureStateChanged(BatteryFeatureState(battery), observedBattery = null),
+        )
+    }
+
+    private fun spatialAudioStateEvents(frame: SennheiserGaiaFrame): List<ProtocolEvent>? {
+        if (!configuration.supportsSpatialAudio) return null
+        val enabled = SennheiserGaiaWireCodec.parseToggle(frame.payload) ?: return null
+        return buildList {
+            if (!spatialAudioPublished) {
+                spatialAudioPublished = true
+                add(ProtocolEvent.CapabilitiesIdentified(battery = false, spatialAudio = true))
+            }
+            if (enabled) {
+                spatialAudioOptimisticOn = false
+                spatialAudioEnabled = true
+                add(ProtocolEvent.FeatureStateChanged(SpatialAudioFeatureState(enabled = true)))
+            } else if (
+                frame.type == SennheiserGaiaWireCodec.FrameType.RESPONSE ||
+                !spatialAudioOptimisticOn
+            ) {
+                spatialAudioOptimisticOn = false
+                spatialAudioEnabled = false
+                add(ProtocolEvent.FeatureStateChanged(SpatialAudioFeatureState(enabled = false)))
+            }
         }
     }
 
     private fun combinedNoiseEvents(frame: SennheiserGaiaFrame): List<ProtocolEvent>? {
-        if (!configuration.supportsAntiWind) return null
+        if (!configuration.supportsAntiWind) {
+            return emptyList<ProtocolEvent>().takeIf {
+                handshakePublished && frame.type == SennheiserGaiaWireCodec.FrameType.NOTIFICATION
+            }
+        }
         val entries = SennheiserGaiaWireCodec.parseCombinedNoiseMode(frame.payload)
             ?: return null
         // Only the anti-wind selector is a fact here; the mode table says nothing authoritative
@@ -374,7 +492,9 @@ private class SennheiserProtocolSession(
                     else -> NoiseMode.ANC
                 }
             }
-            SennheiserNoiseDialect.ACCENTUM -> when {
+            SennheiserNoiseDialect.ACCENTUM,
+            SennheiserNoiseDialect.MOMENTUM_TW_5,
+            -> when {
                 transparency -> NoiseMode.TRANSPARENCY
                 anc -> NoiseMode.ANC
                 else -> NoiseMode.OFF
@@ -400,6 +520,7 @@ private class SennheiserProtocolSession(
     private fun setFrames(mode: NoiseMode): List<ByteArray> = when (configuration.noiseDialect) {
         SennheiserNoiseDialect.MOMENTUM_4 -> momentum4ModeFrames(mode)
         SennheiserNoiseDialect.ACCENTUM -> accentumModeFrames(mode)
+        SennheiserNoiseDialect.MOMENTUM_TW_5 -> momentumTw5ModeFrames(mode)
     }
 
     /**
@@ -502,12 +623,52 @@ private class SennheiserProtocolSession(
         NoiseMode.WIND -> emptyList()
     }
 
-    private fun telemetryQueries(): List<ByteArray> = batteryQueries() + noiseQueries()
+    /**
+     * MOMENTUM TW 5 clears transparency when `1A04 [00]` is written, so entering transparency must
+     * write `1804 [01]` alone, and entering ANC disables transparency before enabling ANC.
+     */
+    private fun momentumTw5ModeFrames(mode: NoiseMode): List<ByteArray> = when (mode) {
+        NoiseMode.ANC -> buildList {
+            if (transparencyEnabled != false) {
+                add(SennheiserGaiaWireCodec.setTransparencyToggle(false))
+            }
+            if (ancEnabled != true) add(SennheiserGaiaWireCodec.setAncToggle(true))
+        }.ifEmpty { listOf(SennheiserGaiaWireCodec.setAncToggle(true)) }
 
-    private fun batteryQueries(): List<ByteArray> = listOf(
-        SennheiserGaiaWireCodec.queryBattery,
-        SennheiserGaiaWireCodec.registerNotification(SennheiserGaiaWireCodec.FEATURE_BATTERY),
-    )
+        NoiseMode.TRANSPARENCY -> listOf(SennheiserGaiaWireCodec.setTransparencyToggle(true))
+
+        NoiseMode.OFF -> buildList {
+            if (ancEnabled != false) add(SennheiserGaiaWireCodec.setAncToggle(false))
+            if (transparencyEnabled != false) {
+                add(SennheiserGaiaWireCodec.setTransparencyToggle(false))
+            }
+        }.ifEmpty { listOf(SennheiserGaiaWireCodec.setAncToggle(false)) }
+
+        NoiseMode.WIND -> emptyList()
+    }
+
+    private fun telemetryQueries(): List<ByteArray> =
+        batteryQueries() + noiseQueries() + spatialQueries()
+
+    private fun batteryQueries(): List<ByteArray> = buildList {
+        add(SennheiserGaiaWireCodec.queryBattery)
+        if (configuration.supportsTwsBattery) {
+            add(SennheiserGaiaWireCodec.queryBatteryCharging)
+        }
+        add(SennheiserGaiaWireCodec.registerNotification(SennheiserGaiaWireCodec.FEATURE_BATTERY))
+    }
+
+    private fun spatialQueries(): List<ByteArray> = if (configuration.supportsSpatialAudio) {
+        listOf(
+            SennheiserGaiaWireCodec.registerNotification(
+                SennheiserGaiaWireCodec.FEATURE_SPATIAL_AUDIO,
+            ),
+            SennheiserGaiaWireCodec.initSpatialAudio,
+            SennheiserGaiaWireCodec.querySpatialAudioState,
+        )
+    } else {
+        emptyList()
+    }
 
     /**
      * Both dialects expose the ANC master switch and transparent hearing; only the mode table that
@@ -548,11 +709,20 @@ private class SennheiserProtocolSession(
 
         // Frames are dispatched on baseCommandId, which has the type bits already stripped.
         const val COMMAND_CORE_VERSION = 0x0000
+        const val COMMAND_REGISTER_NOTIFICATION = SennheiserGaiaWireCodec.COMMAND_REGISTER_NOTIFICATION
+        const val COMMAND_BATTERY_CHARGING = SennheiserGaiaWireCodec.COMMAND_BATTERY_CHARGING
         const val COMMAND_BATTERY = 0x0603
         const val COMMAND_MODEL_ID = 0x1206
         const val COMMAND_TRANSPARENCY_TOGGLE = 0x1805
         const val COMMAND_COMBINED_NOISE = 0x1A01
         const val COMMAND_ANC_TOGGLE = 0x1A05
+        const val COMMAND_SPATIAL_AUDIO_INFO = SennheiserGaiaWireCodec.COMMAND_SPATIAL_AUDIO_INFO
+        const val COMMAND_SPATIAL_AUDIO_HEAD_TRACKING =
+            SennheiserGaiaWireCodec.COMMAND_SPATIAL_AUDIO_HEAD_TRACKING
+        const val COMMAND_SPATIAL_AUDIO_TOGGLE = SennheiserGaiaWireCodec.COMMAND_SPATIAL_AUDIO_TOGGLE
+        const val COMMAND_SPATIAL_AUDIO_STATE = 0x3605
+        const val COMMAND_SPATIAL_AUDIO_INIT = SennheiserGaiaWireCodec.COMMAND_SPATIAL_AUDIO_INIT
+        const val COMMAND_SPATIAL_AUDIO_AUX = SennheiserGaiaWireCodec.COMMAND_SPATIAL_AUDIO_AUX
     }
 }
 

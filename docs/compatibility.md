@@ -390,13 +390,16 @@ FFF0 服务与 2A19 特征不用于判型。标准降噪写入设备自适应档
 | 设备范围 | 层级 | 证据 | 识别与确认 | 电量 | 噪声模式 |
 |---|---|---|---|---|---|
 | MOMENTUM 4 | 具体型号 | 原版实测，维护版待复核 | 规范化完整名称。合法 GAIA 电量响应确认电量，两主开关与抗风噪选择器响应确认模式 | 系统整机 → 私有整机 | 降噪、关闭、通透、抗风噪 |
+| MOMENTUM TW 5 | 具体型号 | 实机验证 | 规范化完整名称。合法 GAIA 三路电量、双开关及空间音频响应分别确认能力 | 系统整机 → 私有组件 | 降噪、关闭、通透；另支持空间音频 |
 | ACCENTUM | 具体型号 | 参考协议，待实测 | 规范化完整名称。合法 GAIA 电量响应和双开关响应分别确认能力 | 系统整机 → 私有整机 | 降噪、关闭、通透 |
 | ACCENTUM True Wireless | 具体型号 | 参考协议，待实测 | 规范化完整名称。沿用 ACCENTUM 双开关确认 | 系统整机 → 私有整机 | 降噪、关闭、通透 |
 | 其他 Sennheiser 耳机 | 品牌家族 | 标准回退 | 规范化品牌或系列名称 | 系统整机 | 无 |
 
 私有传输使用 Qualcomm GAIA V3，经 SDP 查找 RFCOMM 端点。MOMENTUM 4 按主开关、通透开关与
-抗风噪选择器依次投影，ACCENTUM 两款按独立开关投影，通透优先。详细设置交给 Sennheiser
-Smart Control。协议及实测范围见 [Sennheiser GAIA 协议](sennheiser-gaia-protocol.md)。
+抗风噪选择器依次投影；MOMENTUM TW 5 支持三路组件电量、左右耳充电状态、避免清除通透的
+写入序列、MiLink 原生空间音频开关（私有 GAIA 命令）以及隐藏卡片音量滑块；ACCENTUM 两款
+按独立开关投影，通透优先。详细设置交给 Sennheiser Smart Control。协议及实测范围见
+[Sennheiser GAIA 协议](sennheiser-gaia-protocol.md)。
 
 ### 2.18 戴灵 / DAILING
 

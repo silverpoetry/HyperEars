@@ -19,6 +19,9 @@ internal interface MiLinkCardAdapter {
     /** Stock MiLink section required as the presentation's visual and sizing carrier. */
     val nativeSurface: MiLinkNativeCardSurface get() = MiLinkNativeCardSurface.NONE
 
+    /** Whether this presentation hides MiLink's native volume slider section. */
+    val hidesVolumeControl: Boolean get() = false
+
     /** State projected only into the stock carrier while the concrete CardAdapter owns its UI. */
     fun nativeSurfaceNoiseMode(state: EarbudState): NoiseMode? = null
 
@@ -59,6 +62,8 @@ internal data class MiLinkCardEnvironment(
     val controlSender: (String, ControlRequest) -> Unit,
     /** Observe accepted state while a details window is open; returned callback unsubscribes. */
     val observeState: (String, (EarbudState) -> Unit) -> (() -> Unit),
+    /** Notifies the host bridge when a card adapter hides or restores the volume section. */
+    val onVolumeVisibilityChanged: (View) -> Unit = {},
 )
 
 /**
@@ -86,6 +91,7 @@ internal object MiLinkCardAdapterRegistry {
         SonyAmbientOnlyMiLinkCardAdapter,
         SamsungBuds2ProMiLinkCardAdapter,
         SennheiserMomentum4MiLinkCardAdapter,
+        SennheiserMomentumTw5MiLinkCardAdapter,
         DailingT3CardAdapter,
     )
     private val byId = adapters.associateBy(MiLinkCardAdapter::presentationId)
@@ -105,6 +111,17 @@ internal fun View.findMiLinkView(name: String): View? {
         .takeIf { it != 0 }
         ?: resources.getIdentifier(name, "id", MILINK_PACKAGE)
     return id.takeIf { it != 0 }?.let(::findViewById)
+}
+
+internal fun View.findMiLinkVolumeSection(): View? =
+    findMiLinkView("volume_bar") ?: findMiLinkView("miplay_volume")
+
+@SuppressLint("DiscouragedApi")
+internal fun View.miLinkDimension(name: String): Float? {
+    val id = resources.getIdentifier(name, "dimen", context.packageName)
+        .takeIf { it != 0 }
+        ?: resources.getIdentifier(name, "dimen", MILINK_PACKAGE)
+    return id.takeIf { it != 0 }?.let(resources::getDimension)
 }
 
 /** Stable, non-obfuscated original MiLink item boundary. */

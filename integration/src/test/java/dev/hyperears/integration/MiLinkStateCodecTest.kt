@@ -36,4 +36,24 @@ class MiLinkStateCodecTest {
             )
         }
     }
+
+    @Test
+    fun nativeSpatialAudioStateUsesTwoOptionValues() {
+        assertEquals(
+            MiLinkStateCodec.SPATIAL_AUDIO_UNAVAILABLE,
+            MiLinkStateCodec.spatialAudioState(EarbudState()),
+        )
+        assertEquals(
+            MiLinkStateCodec.SPATIAL_AUDIO_TWO_STATE_OFF,
+            MiLinkStateCodec.spatialAudioState(
+                EarbudState().withFeature(SpatialAudioFeatureState(enabled = false)),
+            ),
+        )
+        assertEquals(
+            MiLinkStateCodec.SPATIAL_AUDIO_TWO_STATE_ON,
+            MiLinkStateCodec.spatialAudioState(
+                EarbudState().withFeature(SpatialAudioFeatureState(enabled = true)),
+            ),
+        )
+    }
 }

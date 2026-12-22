@@ -1,8 +1,10 @@
-# Sennheiser MOMENTUM 4 / ACCENTUM GAIA 协议适配
+# Sennheiser MOMENTUM / ACCENTUM GAIA 协议适配
 
-本适配为 Sennheiser MOMENTUM 4、ACCENTUM 与 ACCENTUM True Wireless 实现接入 MiLink
-所需的 Qualcomm GAIA V3 子集：整机电量及三态噪声控制；MOMENTUM 4 另支持抗风噪。
-私有能力均由对应合法状态响应确认。原 PR #122 的 MOMENTUM 4 已有实测，维护版待最终实机复核。
+本适配为 Sennheiser MOMENTUM 4、MOMENTUM TW 5、ACCENTUM 与 ACCENTUM True Wireless
+实现接入 MiLink 所需的 Qualcomm GAIA V3 子集：整机或 TWS 三路电量、三态噪声控制；
+MOMENTUM 4 另支持抗风噪，MOMENTUM TW 5 另支持左右耳充电状态与空间音频开关。
+私有能力均由对应合法状态响应确认。原 PR #122 的 MOMENTUM 4 已有实测，维护版待最终实机复核；
+MOMENTUM TW 5 已在 HyperOS 4 实机抓包并完成端到端验证。
 
 ## 1. 证据边界
 
@@ -13,6 +15,7 @@
 | 命令表来源 | 实机抓包向量（见第 5 节）与四个独立公开实现的交叉核对（见第 10 节），已固化为 `protocol/src/test` 下的单元测试 |
 | 原 PR 实机验证 | #122 作者报告 MOMENTUM 4 识别、连接、整机电量及四态控制正常；ACCENTUM 系列按参考协议记录 |
 | 维护版验证 | 修正双开关投影、写入副作用及确认条件后，定向单元测试通过；最终维护包待设备复核 |
+| MOMENTUM TW 5 实机验证 | HyperOS `OS4.0.10.0.XPBCNXM`（Android 17）完成 HCI 抓包与端到端实测：精确识别、三路电量与充电状态、三态噪声控制、空间音频开关、Smart Control 退避恢复及卡片音量栏移除 |
 
 本次记录不包含完整个人设备 MAC。地址示例只使用合成值。
 
@@ -25,6 +28,7 @@ Adapter 只选择规范化名称命中的标准耳机，且排除 HyperOS 原生
 广播身份：
 
 - `sennheiser-momentum-4`：完整名称 `momentum4`、`momentum4wireless`，头戴形态，支持抗风噪；
+- `sennheiser-momentum-tw-5`：完整名称 `momentumtw5`、`momentumtruewireless5`，TWS 形态，支持三路组件电量、左右耳充电状态、MTW5 噪声方言与空间音频；
 - `sennheiser-accentum-tws`：名称标记 `accentumtws`、`accentumtruewireless`，TWS 形态，ACCENTUM 方言；
 - `sennheiser-accentum`：完整名称 `accentum`、`accentumwireless`，头戴形态，ACCENTUM 方言；
 - 品牌家族兜底：名称包含 `sennheiser`、`momentum` 或 `accentum`。
@@ -77,13 +81,18 @@ MOMENTUM 4 上属于 iAP2，向其发送 GAIA 帧会导致耳机关机**，因�
 | ANC 主开关 | `0x1A04`，载荷 `[0/1]` | `0x1A05` | `0x1B05` | `0x1A85` |
 | 通透开关 | `0x1804`，载荷 `[0/1]` | `0x1805` | `0x1905` | `0x1885` |
 | 通透等级 0–100 | `0x1A02` | `0x1A03` | `0x1B03` | `0x1A83` |
-| 电量百分比 | — | `0x0603` | `0x0703`，载荷 1 字节 | `0x0683` |
+| 充电状态（TWS） | — | `0x0602` | `0x0702`，载荷 2 字节 `[left, right]`（`0` 未充 / `1` 充电 / `2` 已充满） | `0x0682` |
+| 电量百分比 | — | `0x0603` | `0x0703`，整机 1 字节；TWS 为 3 字节 `[left, right, case]`（`0xFF` 为未知/在盒） | `0x0683` |
+| 空间音频开关 | `0x3604`，载荷 `[0/1]` | — | `0x3704` | — |
+| 空间音频状态 | — | `0x3605` | `0x3705`，载荷 1 字节 `[0/1]` | `0x3685` |
+| 空间音频初始化 | INVOKE `0x3606`，载荷 `01 00 00 00 00 00 00` | — | `0x3706` | — |
 | 型号字符串 | — | `0x1206` | `0x1306`，ASCII 含 `\0` | — |
 | 注册通知 | INVOKE `0x0007`，载荷 `[featureId]` | — | `0x0107` | — |
 | Qualcomm core API 版本 | — | vendor `0x001D`，命令 `0x0000` | `0x0100` | — |
 
-注册通知使用 feature ID：电量 `3`、通透 `12`、ANC `13`。MOMENTUM 4 的 core API 版本响应
-为 `03 01`。
+注册通知使用 feature ID：电量 `3`、通透 `12`、ANC `13`、空间音频 `27`（`0x1B`）。
+MOMENTUM 4 与 MOMENTUM TW 5 的 core API 版本响应均为 `03 01`。空间音频辅助响应与通知
+`0x3681`、`0x3683`、`0x368E` 在支持空间音频的型号上按已识别空操作处理，不计为未知帧。
 
 通透等级、均衡器、手势、固件升级和配对管理不在本次范围内。
 
@@ -97,6 +106,11 @@ MOMENTUM 4 上属于 iAP2，向其发送 GAIA 帧会导致耳机关机**，因�
 | 读子模式表 | `FF 03 00 00 04 95 1A 01` | `FF 03 00 06 04 95 1B 01 01 02 02 00 03 01` |
 | 读型号 | `FF 03 00 00 04 95 12 06` | `FF 03 00 0D 04 95 13 06 "MMMMBT Black\0"` |
 | 开 ANC | `FF 03 00 01 04 95 1A 04 01` | `FF 03 00 01 04 95 1B 04 01` + 通知 `FF 03 00 01 04 95 1A 85 01` |
+| TW 5 读三路电量 | `FF 03 00 00 04 95 06 03` | `FF 03 00 03 04 95 07 03 64 64 64`（左 100 / 右 100 / 盒 100） |
+| TW 5 读充电状态 | `FF 03 00 00 04 95 06 02` | 通知 `FF 03 00 02 04 95 06 82 00 00` / `01 00` |
+| TW 5 空间音频初始化 | `FF 03 00 07 04 95 36 06 01 00 00 00 00 00 00` | `FF 03 00 00 04 95 37 06` |
+| TW 5 读空间音频状态 | `FF 03 00 00 04 95 36 05` | `FF 03 00 01 04 95 37 05 01`（开启） |
+| TW 5 切换空间音频 | `FF 03 00 01 04 95 36 04 01` / `00` | `FF 03 00 00 04 95 37 04` |
 
 子模式表回读的 6 字节按 `[mode, state]` 对解读，不能按序号读：`01 02 02 00 03 01` 是
 「抗风噪 `2`（自动）、舒适 `0`、自适应降噪 `1`」。
@@ -184,13 +198,30 @@ MOMENTUM 4 上属于 iAP2，向其发送 GAIA 帧会导致耳机关机**，因�
 两个开关都收到合法回读后才发布模式；通透为开时优先投影通透，否则按 ANC 开关投影降噪或关闭。
 这与 MOMENTUM 4 的主开关依赖不同。只收到其中一个时保持等待；写入按已观测状态做差异计算。
 
+### 6.3 MOMENTUM TW 5
+
+MOMENTUM TW 5 实测写入 `1A04 [00]` 会作为固件副作用清除通透，因此切换序列与 ACCENTUM
+略有区别：
+
+| 目标 | 写入策略 |
+|---|---|
+| 降噪 | 按需先写 `1804 [00]`，再写 `1A04 [01]` |
+| 通透 | 只写 `1804 [01]` |
+| 关闭 | 按需写 `1A04 [00]` 与 `1804 [00]` |
+
+空间音频通过 `0x3604` 开关、`0x3605` 主动查询状态，注册 feature `27` 后耳机在空闲态可能
+推送 `0x3685 [00]`。因此开启写入后，`0x3685 [00]` 通知不会回滚乐观开启状态，而 `0x3705`
+GET 响应始终作为权威状态覆盖当前缓存，确保重连与状态回读准确同步。
+
 ## 7. 能力确认
 
 握手先查询 Qualcomm core API，合法响应后读取电量、主开关及需要的子模式表并注册通知：
 
-- 合法电量响应（1 字节，0–100）→ 电量源从系统整机切换为私有整机；
-- 合法的 ANC 与通透开关响应（各 1 字节，只接受 0/1）→ ACCENTUM 开放三态；
+- 合法电量响应（整机 1 字节 0–100，或 TWS 3 字节 `[left, right, case]` 且至少一项不为 `0xFF`）→ 电量源切换为私有协议；
+- 合法充电状态响应（TWS 2 字节，取值 0/1/2）→ 更新左右耳充电标志；
+- 合法的 ANC 与通透开关响应（各 1 字节，只接受 0/1）→ ACCENTUM / MOMENTUM TW 5 开放三态；
 - MOMENTUM 4 还需子模式表中唯一且合法的抗风噪值（0/1/2）→ 开放四态；
+- 合法空间音频状态响应（MOMENTUM TW 5，1 字节 0/1）→ 开放空间音频能力；
 - 合法型号字符串响应 → 只确认协议可应答，不改变匹配身份或开放能力；
 - core API 版本响应 → 仅证明 GAIA 通道可用，不开放能力。
 
@@ -203,6 +234,16 @@ Qualcomm core 与 Sennheiser 业务命令分别校验 vendor ID。其他厂商�
 MOMENTUM 4 使用 `sennheiser-momentum-4` 作为卡片 presentation ID，绑定原生 ANC 宿主并追加
 抗风噪开关。抗风噪开关的可用性直接取自 `windNoiseControl` 能力，只在已确认为降噪或抗风噪
 分支时可操作。
+
+MOMENTUM TW 5 使用 `sennheiser-momentum-tw-5` 作为卡片 presentation ID，在协议确认降噪或
+空间音频能力后暴露：
+
+- 空间音频接入 MiLink 原生双选项音效开关（`ProfileContext.getAudioSpatialEffectState` /
+  `setAudioEffectState` 及 `setSpatialMode`），直接下发耳机私有 GAIA 命令，不修改系统级杜比音效；
+- 隐藏 MiLink 卡片原生音量滑块区域（竖屏 `volume_bar` / 横屏 `miplay_volume`），并通过结构化
+  反射在音量栏为 `GONE` 时从 `circulate_headset_detail_original_height` 中扣除
+  `circulate_headset_detail_volume_height` 及大字模式额外高度，避免卡片底部留白；切换至其他
+  耳机或解绑时恢复原始可见性。
 
 ACCENTUM 与 ACCENTUM True Wireless 不注册专用卡片，使用宿主原生三态界面。
 
@@ -246,6 +287,20 @@ ACCENTUM 与 ACCENTUM True Wireless 不注册专用卡片，使用宿主原生�
 收紧完整名称、厂商与载荷校验，并要求 MOMENTUM 4 的抗风噪选择器确认后才开放四态。
 以上变更已有回归用例。2026-12-07，维护者授权 #125 按现有证据合入。四态互切（尤其关闭后通透）、
 卡片回读、重连、Smart Control 跳转及退避恢复列为维护版待复核项。后续问题通过新 Issue 跟踪。
+
+### 9.1 MOMENTUM TW 5（HyperOS 4）
+
+2026-12-22，在小米 HyperOS `OS4.0.10.0.XPBCNXM`（Android 17，合成地址示例 `80:C3:BA:00:00:01`）
+完成实机验证：
+
+| 项目 | 结果 |
+|---|---|
+| 身份与握手 | 精确匹配 `sennheiser-momentum-tw-5`，GAIA core API 返回 `03 01` |
+| 三路电量与充电 | 收到 `06 83` 三路电量（100/100/100）与 `06 82` 左右耳充电状态，不覆盖整机值 |
+| 噪声控制 | 降噪 / 关闭 / 通透三态切换与回读一致 |
+| 空间音频 | MiLink 卡片空间音频开关可下发 `0x3604`，重连后 `0x3705` 正确回读状态 |
+| 退避恢复 | 打开 `com.sonova.chb.control` 时自动让出私有通道，关闭后自动恢复 |
+| 卡片音量栏 | `volume height` 与 `apply height` Hook 均已加载，音量滑块移除并收紧高度 |
 
 ## 10. 参考实现
 
