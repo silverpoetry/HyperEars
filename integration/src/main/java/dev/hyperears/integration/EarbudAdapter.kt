@@ -677,6 +677,7 @@ object EarbudAdapterRegistry {
         add(Registration(huaweiGroup, ::HuaweiFreeClipAdapter))
         add(Registration(huaweiGroup, ::HuaweiFreeClip2Adapter))
         add(Registration(huaweiGroup, ::HuaweiFreebudsFamilyAdapter))
+        add(Registration(qcyGroup, ::QcyMelobudsN20Adapter))
         add(Registration(qcyGroup, ::QcyCrosskyC50sAdapter))
         add(Registration(qcyGroup, ::QcyStandardGattAdapter))
         add(Registration(flos2Group, ::TheAstroOpenProS2Adapter))

@@ -444,6 +444,12 @@ internal val supportBrands = listOf(
         name = "QCY",
         entries = listOf(
             SupportEntry(
+                name = "MeloBuds N20 / HT20",
+                evidence = EvidenceLevel.VERIFIED,
+                battery = BatteryCapability.LEFT_RIGHT,
+                noiseControl = "降噪（自适应档）/ 关闭 / 通透",
+            ),
+            SupportEntry(
                 name = "Crossky C50S / QYCC50S",
                 evidence = EvidenceLevel.PUBLIC_IMPLEMENTATION,
                 battery = BatteryCapability.COMPONENT,
