@@ -317,8 +317,8 @@ analyzed only to identify Bluetooth interoperability facts for the SIMGOT OnClip
 Bluetrum SPP command/type identifiers and battery-field semantics. The application, APK, decompiled
 output, original source and vendor resources are not included or redistributed. HyperEars records
 only the minimum protocol facts needed for its independent WireCodec implementation; component
-battery samples were verified on a real device, while charging-flag semantics and end-to-end
-validation remain pending. SIMGOT names and marks belong to their respective owners.
+battery percentages and left/right charging states were verified on a real device, while case
+charging-state support remains unconfirmed. SIMGOT names and marks belong to their respective owners.
 
 ## Honor X5s Pro community contribution
 

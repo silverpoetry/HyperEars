@@ -281,5 +281,5 @@
 | Galaxy Buds2 Pro | 电量和模式 | 原版实测，维护版待复核 | — | — | [详情](samsung-buds2-pro-protocol.md) |
 | WH-1000XM4 | 握手重试、重连、整机电量、降噪 / 关闭 / 环境声 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | WF-1000XM6 | 左右耳与盒电量、三态切换与耳机按键回读 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
-| OnClip ONE | 左右耳与充电盒百分比 | 实机记录 | Android 15 HyperOS | — | [详情](simgot-onclip-one-protocol.md) |
-| OnClip ONE | 组件充电标志、充电盒充电 | 待确认 | Android 15 HyperOS | — | [详情](simgot-onclip-one-protocol.md) |
+| OnClip ONE | 左右耳与充电盒百分比、左右耳充电状态 | 实机记录 | Android 15 HyperOS | — | [详情](simgot-onclip-one-protocol.md) |
+| OnClip ONE | 充电盒充电状态 | 待确认 | Android 15 HyperOS | — | [详情](simgot-onclip-one-protocol.md) |
