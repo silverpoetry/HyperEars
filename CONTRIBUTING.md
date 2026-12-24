@@ -14,7 +14,7 @@
 
 ## 开发环境
 
-- JDK 17；
+- JDK 21（Miuix 导航组件的内联接口面向 JVM 21）；
 - Android SDK 37.2（SDK Manager 中的 `platforms;android-37.2`）；
 - Git；
 - 用于实机验证的 Android 15+ HyperOS 设备和 LSPosed API 101+。
@@ -36,6 +36,8 @@ node tools/validate-docs.mjs
 ```
 
 ## 设计规则
+
+修改页面、导航或交互前，先看[界面动效与渲染](docs/interface-motion.md)中的组件选择与回归路径。
 
 1. 设备匹配按“具体型号 → 厂商家族 → 标准耳机”从窄到宽执行。
 2. Adapter 声明候选身份、端点、型号差异配置和会话内已确认能力；ProtocolSession 只处理
@@ -65,7 +67,7 @@ node tools/validate-docs.mjs
     [展示资源规范](docs/headset-artwork.md)，不得把 Android 资源加载放入协议层。
 
 新增或变更厂商控制 App 时，还必须同步更新 `ControlAppCatalog`、对应 Adapter 的
-`controlApps`、`META-INF/xposed/scope.list`、`strings.xml` 中的 `xposed_scope`、
+`controlApps`、`META-INF/xposed/scope.list`、`scopes.xml` 中的 `xposed_scope`、
 `AndroidManifest.xml` 的 `queries` 和
 [控制 App 目录](docs/control-apps.md)，并补充控制权优先顺序测试。控制 App 包名只能作为
 导航目标和控制权边界，不能作为耳机品牌或型号的识别证据。

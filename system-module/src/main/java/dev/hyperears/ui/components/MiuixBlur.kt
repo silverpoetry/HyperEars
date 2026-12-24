@@ -18,7 +18,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun rememberMiuixBlurBackdrop(enableBlur: Boolean): LayerBackdrop? {
     if (!enableBlur || !isRuntimeShaderSupported()) return null
-    return rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.background)
+    return rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
 }
 
 @Composable

@@ -5,19 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hyperears.R
 import dev.hyperears.ui.components.MiuixHyperEarsPage
+import dev.hyperears.ui.components.listInsets
+import dev.hyperears.ui.theme.UiStyle
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBar
@@ -44,7 +43,7 @@ fun MiuixCompatibilityScreen(onNavigateBack: () -> Unit) {
     ) { pagePadding, scrollBehavior ->
         var query by rememberSaveable { mutableStateOf("") }
         var searchExpanded by rememberSaveable { mutableStateOf(false) }
-        val filteredBrands = remember(query) { filterSupportBrands(query) }
+        val filteredBrands = rememberSupportResults(query)
         val focusManager = LocalFocusManager.current
         val closeSearch = {
             query = ""
@@ -56,10 +55,8 @@ fun MiuixCompatibilityScreen(onNavigateBack: () -> Unit) {
             state = rememberLazyListState(),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(pagePadding)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = pagePadding.listInsets(top = 8.dp),
         ) {
             item(key = "search") {
                 SearchBar(
@@ -91,55 +88,47 @@ fun MiuixCompatibilityScreen(onNavigateBack: () -> Unit) {
                     },
                 ) {}
             }
-            if (filteredBrands.isEmpty()) {
-                item(key = "empty") { MiuixCompatibilityEmptyResult() }
-            } else {
-                items(filteredBrands, key = SupportBrand::name) { brand ->
-                    MiuixCompatibilityBrandCard(brand)
-                }
-            }
+            supportRows(filteredBrands, UiStyle.MIUIX)
         }
     }
 }
 
 @Composable
-private fun MiuixCompatibilityBrandCard(brand: SupportBrand) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = brand.name,
-            modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 2.dp),
-            style = MiuixTheme.textStyles.subtitle,
-            color = MiuixTheme.colorScheme.onBackgroundVariant,
-        )
-        Card(modifier = Modifier.fillMaxWidth()) {
-            brand.entries.forEach { entry ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Text(
-                            text = entry.name,
-                            modifier = Modifier.weight(1f),
-                            style = MiuixTheme.textStyles.body1,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        MiuixCompatibilityEvidenceBadge(entry.evidence)
-                    }
-                    Text(
-                        text = stringResource(R.string.battery_noise_control, entry.battery.label, entry.noiseControl),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-            }
+internal fun MiuixCompatibilityHeading(brand: SupportBrand) {
+    Text(
+        text = brand.name,
+        modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 2.dp),
+        style = MiuixTheme.textStyles.subtitle,
+        color = MiuixTheme.colorScheme.onBackgroundVariant,
+    )
+}
+
+@Composable
+internal fun MiuixCompatibilitySupportRow(entry: SupportEntry) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Text(
+                text = entry.name,
+                modifier = Modifier.weight(1f),
+                style = MiuixTheme.textStyles.body1,
+                fontWeight = FontWeight.Medium,
+            )
+            MiuixCompatibilityEvidenceBadge(entry.evidence)
         }
+        Text(
+            text = stringResource(R.string.battery_noise_control, entry.battery.label, entry.noiseControl),
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
     }
 }
 
@@ -158,7 +147,7 @@ private fun MiuixCompatibilityEvidenceBadge(evidence: EvidenceLevel) {
 }
 
 @Composable
-private fun MiuixCompatibilityEmptyResult() {
+internal fun MiuixCompatibilityEmptyResult() {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),

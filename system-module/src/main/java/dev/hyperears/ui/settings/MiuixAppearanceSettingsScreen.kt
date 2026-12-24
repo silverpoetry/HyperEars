@@ -1,8 +1,6 @@
 package dev.hyperears.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
 import dev.hyperears.ui.components.MiuixHyperEarsPage
+import dev.hyperears.ui.components.listInsets
 import dev.hyperears.ui.components.rememberSwitchHaptics
 import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiThemeMode
@@ -45,16 +44,15 @@ fun MiuixAppearanceSettingsScreen(
             state = rememberLazyListState(),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .nestedScroll(behavior.nestedScrollConnection),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+            contentPadding = padding.listInsets(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "preview") {
                 AppearancePreview(
                     preferences = preferences,
-                    backgroundColor = MiuixTheme.colorScheme.background,
-                    cardColor = MiuixTheme.colorScheme.surfaceVariant,
+                    backgroundColor = MiuixTheme.colorScheme.surface,
+                    cardColor = MiuixTheme.colorScheme.surfaceContainer,
                     accentColor = MiuixTheme.colorScheme.primary,
                     contentColor = MiuixTheme.colorScheme.onBackground,
                 )

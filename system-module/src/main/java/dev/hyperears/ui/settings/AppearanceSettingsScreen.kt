@@ -18,14 +18,10 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -104,8 +100,8 @@ private fun AppearanceScalePreference(
     preferences: UiPreferences,
     onPreferencesChanged: (UiPreferences) -> Unit,
 ) {
-    var value by remember(preferences.interfaceScale) {
-        mutableFloatStateOf(preferences.interfaceScale)
+    val slider = remember(preferences.interfaceScale) {
+        SliderState(preferences.interfaceScale, 1, UiPreferences.MIN_INTERFACE_SCALE..UiPreferences.MAX_INTERFACE_SCALE)
     }
     AppearanceCard {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -127,18 +123,16 @@ private fun AppearanceScalePreference(
                     )
                 }
                 Text(
-                    text = "${(value * 100).toInt()}%",
+                    text = "${(slider.value * 100).toInt()}%",
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
             Slider(
-                value = value,
-                onValueChange = { value = it },
+                state = slider,
+                onValueChange = { slider.value = it },
                 onValueChangeFinished = {
-                    onPreferencesChanged(preferences.copy(interfaceScale = value))
+                    onPreferencesChanged(preferences.copy(interfaceScale = slider.value))
                 },
-                valueRange = UiPreferences.MIN_INTERFACE_SCALE..UiPreferences.MAX_INTERFACE_SCALE,
-                steps = 1,
             )
         }
     }

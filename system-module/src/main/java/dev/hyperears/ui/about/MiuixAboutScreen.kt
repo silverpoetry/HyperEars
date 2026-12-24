@@ -2,7 +2,6 @@ package dev.hyperears.ui.about
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import dev.hyperears.BuildConfig
 import dev.hyperears.R
 import dev.hyperears.ui.components.MiuixHyperEarsPage
+import dev.hyperears.ui.components.listInsets
 import dev.hyperears.update.ReleaseInfo
 import dev.hyperears.update.UpdateCheckUiState
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -40,14 +40,8 @@ fun MiuixAboutScreen(
             state = rememberLazyListState(),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(pagePadding)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = 12.dp,
-                end = 12.dp,
-                top = 12.dp,
-                bottom = bottomContentPadding,
-            ),
+            contentPadding = pagePadding.listInsets(bottom = bottomContentPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "introduction") {
