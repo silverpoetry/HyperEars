@@ -5,7 +5,7 @@ import dev.hyperears.protocol.technics.TechnicsRaceWireCodec
 /** Protocol candidate for the Technics EAH-AZ true-wireless family. */
 class TechnicsEarbudAdapter : StandardEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "Technics EAH-AZ series"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
     override val privateProtocolRequired: Boolean = true
     override val transportReadiness: TransportReadiness = TransportReadiness.PROTOCOL_HANDSHAKE
@@ -22,10 +22,7 @@ class TechnicsEarbudAdapter : StandardEarbudAdapter() {
         ),
     )
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!super.matches(identity)) return false
-        return AZ_TWS_NAME.matches(normalizeDeviceName(identity.deviceName.orEmpty()))
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = TechnicsRaceProtocolSession()
 
@@ -34,8 +31,8 @@ class TechnicsEarbudAdapter : StandardEarbudAdapter() {
 
     companion object {
         const val ID = "technics-eah-az"
-        const val TECHNICS_SPP_UUID = "00000000-0000-0000-0099-AABBCCDDEEFF"
-        const val STANDARD_SPP_UUID = "00001101-0000-1000-8000-00805F9B34FB"
+        const val TECHNICS_SPP_UUID = TechnicsRaceWireCodec.RFCOMM_SERVICE
+        const val STANDARD_SPP_UUID = TechnicsRaceWireCodec.RFCOMM_FALLBACK_SERVICE
 
         internal val SUPPORTED_NOISE_MODES = setOf(
             NoiseMode.ANC,
@@ -44,6 +41,13 @@ class TechnicsEarbudAdapter : StandardEarbudAdapter() {
         )
 
         private val AZ_TWS_NAME = Regex("^(?:technics)?(?:eah)?az\\d{2,3}[a-z0-9]*$")
+
+        internal val definition = AdapterDefinition(
+            ID, "Technics EAH-AZ series", AdapterResolution.FAMILY_MATCH, ::TechnicsEarbudAdapter,
+        ) { identity ->
+            if (!StandardEarbudAdapter.definition.matches(identity)) return@AdapterDefinition false
+            AZ_TWS_NAME.matches(identity.normalizedName)
+        }
     }
 }
 

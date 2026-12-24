@@ -1,18 +1,20 @@
 package dev.hyperears.ui.settings
 
+import dev.hyperears.R
 import dev.hyperears.integration.EarbudAdapterKind
+import dev.hyperears.localization.localizedText
 import dev.hyperears.settings.MoreSettingsTarget
 
 internal val MoreSettingsTarget.actionLabel: String
     get() = when (this) {
-        MoreSettingsTarget.SYSTEM_SETTINGS -> "打开系统设置"
-        MoreSettingsTarget.VENDOR_APP -> "打开厂商 App"
-        MoreSettingsTarget.HYPEREARS -> "打开 HyperEars"
+        MoreSettingsTarget.SYSTEM_SETTINGS -> localizedText(R.string.open_system_settings)
+        MoreSettingsTarget.VENDOR_APP -> localizedText(R.string.open_vendor_app)
+        MoreSettingsTarget.HYPEREARS -> localizedText(R.string.open_hyperears)
     }
 
 internal val EarbudAdapterKind.sectionTitle: String
     get() = when (this) {
-        EarbudAdapterKind.MODEL -> "具体型号"
-        EarbudAdapterKind.FAMILY -> "家族回退"
-        EarbudAdapterKind.STANDARD -> "标准回退"
+        EarbudAdapterKind.MODEL -> localizedText(R.string.specific_model)
+        EarbudAdapterKind.FAMILY -> localizedText(R.string.family_fallback)
+        EarbudAdapterKind.STANDARD -> localizedText(R.string.standard_fallback)
     }

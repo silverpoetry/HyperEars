@@ -8,7 +8,6 @@ import java.security.MessageDigest
 /** The SDK-35 ABI was audited from this exact official host and its bundled feature plugin. */
 internal object LegacyNativeHostContract {
     const val HOST_SHA256 = "5d6945fbbed73be58ad0408097fc10bb1266083f8ad79fe1baa3ab88f5145a72"
-    const val PLUGIN_SHA256 = "d817a82f933951b21413b5c4477bddc636766e154d580bda7941af97adc69a3b"
 
     @Suppress("DEPRECATION")
     fun isCandidate(context: Context): Boolean = Build.VERSION.SDK_INT == 35 &&

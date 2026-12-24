@@ -9,36 +9,9 @@ import kotlinx.serialization.Transient
 class SamsungBuds2ProAdapter(
     private val model: SamsungBudsCodec.Model = SamsungBudsCodec.Model.BUDS2_PRO,
 ) : StandardEarbudAdapter() {
-    override val id: String = when (model) {
-        SamsungBudsCodec.Model.BUDS2_PRO -> ID
-        SamsungBudsCodec.Model.BUDS2 -> "samsung-galaxy-buds2"
-        SamsungBudsCodec.Model.BUDS_FE -> "samsung-galaxy-buds-fe"
-        SamsungBudsCodec.Model.BUDS_LIVE -> "samsung-galaxy-buds-live"
-        SamsungBudsCodec.Model.BUDS_PRO -> "samsung-galaxy-buds-pro"
-        SamsungBudsCodec.Model.BUDS3 -> "samsung-galaxy-buds3"
-        SamsungBudsCodec.Model.BUDS3_PRO -> "samsung-galaxy-buds3-pro"
-        SamsungBudsCodec.Model.BUDS_CORE -> "samsung-galaxy-buds-core"
-        SamsungBudsCodec.Model.BUDS3_FE -> "samsung-galaxy-buds3-fe"
-        SamsungBudsCodec.Model.BUDS4 -> "samsung-galaxy-buds4"
-        SamsungBudsCodec.Model.BUDS4_PRO -> "samsung-galaxy-buds4-pro"
-        SamsungBudsCodec.Model.UNKNOWN -> "samsung-galaxy-buds-family"
-    }
-    override val displayName: String = when (model) {
-        SamsungBudsCodec.Model.BUDS2_PRO -> "Samsung Galaxy Buds2 Pro"
-        SamsungBudsCodec.Model.BUDS2 -> "Samsung Galaxy Buds2"
-        SamsungBudsCodec.Model.BUDS_FE -> "Samsung Galaxy Buds FE"
-        SamsungBudsCodec.Model.BUDS_LIVE -> "Samsung Galaxy Buds Live"
-        SamsungBudsCodec.Model.BUDS_PRO -> "Samsung Galaxy Buds Pro"
-        SamsungBudsCodec.Model.BUDS3 -> "Samsung Galaxy Buds3"
-        SamsungBudsCodec.Model.BUDS3_PRO -> "Samsung Galaxy Buds3 Pro"
-        SamsungBudsCodec.Model.BUDS_CORE -> "Samsung Galaxy Buds Core"
-        SamsungBudsCodec.Model.BUDS3_FE -> "Samsung Galaxy Buds3 FE"
-        SamsungBudsCodec.Model.BUDS4 -> "Samsung Galaxy Buds4"
-        SamsungBudsCodec.Model.BUDS4_PRO -> "Samsung Galaxy Buds4 Pro"
-        SamsungBudsCodec.Model.UNKNOWN -> "Samsung Galaxy Buds (shared service)"
-    }
-    override val resolution: AdapterResolution = if (model == SamsungBudsCodec.Model.UNKNOWN)
-        AdapterResolution.FAMILY_MATCH else AdapterResolution.EXACT_MATCH
+    override val id: String = id(model)
+    override val displayName: String = displayName(model)
+    override val resolution: AdapterResolution = resolution(model)
     override val privateProtocolRequired: Boolean = true
     override val transportReadiness: TransportReadiness = TransportReadiness.PROTOCOL_HANDSHAKE
     override val transports: List<EarbudTransportSpec> = listOf(
@@ -142,18 +115,7 @@ class SamsungBuds2ProAdapter(
                 runtimeState().features.get<SamsungBudsSettingsFeatureState>() != null
         }
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        val privateService = identity.serviceUuids.any { it.equals(BUDS2_PRO_UUID, ignoreCase = true) }
-        if (model == SamsungBudsCodec.Model.UNKNOWN) return privateService
-        val aliases = MODEL_ALIASES.getValue(model)
-        val officialName = aliases.any { alias ->
-            name == alias || (name.startsWith(alias) &&
-                name.removePrefix(alias).matches(Regex("[a-f0-9]{4}")))
-        }
-        return officialName || (privateService && MODEL_SUFFIXES.getValue(model).any(name::endsWith))
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = matchesModel(model, identity)
 
     override fun createProtocolSession(): ProtocolSession = SamsungBuds2ProProtocolSession(model = model)
 
@@ -162,9 +124,60 @@ class SamsungBuds2ProAdapter(
     }
 
     companion object {
+        private fun id(model: SamsungBudsCodec.Model): String = when (model) {
+            SamsungBudsCodec.Model.BUDS2_PRO -> ID
+            SamsungBudsCodec.Model.BUDS2 -> "samsung-galaxy-buds2"
+            SamsungBudsCodec.Model.BUDS_FE -> "samsung-galaxy-buds-fe"
+            SamsungBudsCodec.Model.BUDS_LIVE -> "samsung-galaxy-buds-live"
+            SamsungBudsCodec.Model.BUDS_PRO -> "samsung-galaxy-buds-pro"
+            SamsungBudsCodec.Model.BUDS3 -> "samsung-galaxy-buds3"
+            SamsungBudsCodec.Model.BUDS3_PRO -> "samsung-galaxy-buds3-pro"
+            SamsungBudsCodec.Model.BUDS_CORE -> "samsung-galaxy-buds-core"
+            SamsungBudsCodec.Model.BUDS3_FE -> "samsung-galaxy-buds3-fe"
+            SamsungBudsCodec.Model.BUDS4 -> "samsung-galaxy-buds4"
+            SamsungBudsCodec.Model.BUDS4_PRO -> "samsung-galaxy-buds4-pro"
+            SamsungBudsCodec.Model.UNKNOWN -> "samsung-galaxy-buds-family"
+        }
+        private fun displayName(model: SamsungBudsCodec.Model): String = when (model) {
+            SamsungBudsCodec.Model.BUDS2_PRO -> "Samsung Galaxy Buds2 Pro"
+            SamsungBudsCodec.Model.BUDS2 -> "Samsung Galaxy Buds2"
+            SamsungBudsCodec.Model.BUDS_FE -> "Samsung Galaxy Buds FE"
+            SamsungBudsCodec.Model.BUDS_LIVE -> "Samsung Galaxy Buds Live"
+            SamsungBudsCodec.Model.BUDS_PRO -> "Samsung Galaxy Buds Pro"
+            SamsungBudsCodec.Model.BUDS3 -> "Samsung Galaxy Buds3"
+            SamsungBudsCodec.Model.BUDS3_PRO -> "Samsung Galaxy Buds3 Pro"
+            SamsungBudsCodec.Model.BUDS_CORE -> "Samsung Galaxy Buds Core"
+            SamsungBudsCodec.Model.BUDS3_FE -> "Samsung Galaxy Buds3 FE"
+            SamsungBudsCodec.Model.BUDS4 -> "Samsung Galaxy Buds4"
+            SamsungBudsCodec.Model.BUDS4_PRO -> "Samsung Galaxy Buds4 Pro"
+            SamsungBudsCodec.Model.UNKNOWN -> "Samsung Galaxy Buds (shared service)"
+        }
+        private fun resolution(model: SamsungBudsCodec.Model): AdapterResolution = if (model == SamsungBudsCodec.Model.UNKNOWN)
+            AdapterResolution.FAMILY_MATCH else AdapterResolution.EXACT_MATCH
+        private fun matchesModel(model: SamsungBudsCodec.Model, identity: EarbudIdentity): Boolean {
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
+            val name = identity.normalizedName
+            val privateService = identity.serviceUuids.any { it.equals(BUDS2_PRO_UUID, ignoreCase = true) }
+            if (model == SamsungBudsCodec.Model.UNKNOWN) return privateService
+            val aliases = MODEL_ALIASES.getValue(model)
+            val officialName = aliases.any { alias ->
+                name == alias || (name.startsWith(alias) &&
+                    name.removePrefix(alias).matches(SERIAL_SUFFIX))
+            }
+            return officialName || (privateService && MODEL_SUFFIXES.getValue(model).any(name::endsWith))
+        }
+
+        internal val definitions = SamsungBudsCodec.Model.entries.map { model ->
+            AdapterDefinition(id(model), displayName(model), resolution(model),
+                factory = { SamsungBuds2ProAdapter(model) },
+                matches = { matchesModel(model, it) },
+            )
+        }
+
         const val ID = "samsung-galaxy-buds2-pro"
         const val BUDS2_PRO_UUID = "2e73a4ad-332d-41fc-90e2-16bef06523f2"
         const val STANDARD_SPP_UUID = "00001101-0000-1000-8000-00805f9b34fb"
+        private val SERIAL_SUFFIX = Regex("[a-f0-9]{4}")
         private val MODEL_SUFFIXES = mapOf(
             SamsungBudsCodec.Model.BUDS2_PRO to setOf("buds2pro", "smr510"),
             SamsungBudsCodec.Model.BUDS2 to setOf("buds2", "smr177"),

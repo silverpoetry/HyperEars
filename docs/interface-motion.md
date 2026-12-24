@@ -1,0 +1,52 @@
+# 界面动效与渲染
+
+用“设置 → 调试 → 强制适配器 → 选择型号”检查一次完整的前进与返回。
+从型号页返回时，应先看到刚才的设备列表。
+系统返回手势松开确认后再播放退场动画。回撤时应停留在当前页，保留搜索词、列表位置和选中的设备。
+主界面在[清单](../system-module/src/main/AndroidManifest.xml)中关闭[预测性返回](https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture)。
+同时测试三键返回、手势返回和左上角返回键，确认每次只退出一层。
+
+## 页面与控件
+
+| 操作 | 实现位置 | 约定 |
+| --- | --- | --- |
+| 切换主页、设置和关于 | [TopLevelNavigation](../system-module/src/main/java/dev/hyperears/ui/navigation/TopLevelNavigation.kt) | 分页器持有唯一的页码。Miuix 标签使用 `springAnimateToPage`，Material 使用主题的空间动画。横滑交给 `pagerGestureOverride`，纵向拖动和速度留给列表。 |
+| 打开子页面、返回或取消返回 | [HyperEarsApp](../system-module/src/main/java/dev/hyperears/ui/navigation/HyperEarsApp.kt) | 两种界面共用 `NavDisplay`。由 miuix-nav 处理进退场和遮罩。新页面注册独立的可序列化路由，参数只传重建页面所需的标识。 |
+| 展开分组、增删设备、显示权限入口 | [InterfaceMotion](../system-module/src/main/java/dev/hyperears/ui/components/InterfaceMotion.kt) | 列表行使用稳定键和局部位移动画。短内容按高度展开。切换箭头只改图层旋转，状态点只在绘制时读取进度。 |
+| 模式、连接与电量变化 | [DashboardCardContent](../system-module/src/main/java/dev/hyperears/ui/dashboard/DashboardCardContent.kt) | 模式文字淡入淡出，操作可用性跟随最新状态。电量直接显示设备读数，保留未知值和缓存标记。 |
+| 弹窗与菜单 | 当前页面的主题组件 | 使用组件自己的进退场。关闭时保留退场内容，避免先清空标题或正文。 |
+
+切换页面只改变导航状态。蓝牙指令、权限申请、历史读取和更新检查由交互或明确的生命周期事件触发。
+离开中的页面收到迟到的点击时，核对它仍在栈顶再导航。动画关闭时也应能立即完成上述操作。
+
+## 顶栏与底栏
+
+[MiuixHyperEarsPage](../system-module/src/main/java/dev/hyperears/ui/components/MiuixHyperEarsPage.kt)
+统一提供可折叠标题、列表与安全区。子页使用 Miuix 返回箭头。列表的边缘回弹通过
+`overScrollVertical` 同步到顶栏，列表自带的回弹关闭。标题高度计入列表的 `contentPadding`。
+
+[GlassTopAppBar](https://compose-miuix-ui.github.io/miuix/components/glass/glasstopappbar)
+用页面底色逐渐遮住滚到标题后的内容。渐变由共享页面通过 `bandBrush` 提供，向标题下方延伸 22 dp。
+开启模糊且设备支持时，一级页的菜单、对话框和底栏共用分页器的背景，
+二级页的玻璃返回键采样本页列表。弹层由根 Scaffold 显示在底栏之上。关闭模糊时省去背景采样，
+保留同样的菜单进退场和点击区域。设置选项使用 `GlassDropdownPreference`，弹出时只有选中的行和菜单改变外观。
+悬浮和常规底栏共用实际高度测量，外观预览复用同一组件。Material 保留自己的标题栏、底栏、菜单和字体层级。
+
+## 渲染与回归
+
+- 在主页点“设置”，趁翻页还没结束开始竖滑，从新页面已滑入的区域起手，分别向左、向右偏移。
+  列表应随手指滚动并留在设置页。
+  反向再测一次横滑，覆盖列表惯性滚动和边缘回弹期间的翻页。再次进入各标签时检查原滚动位置。
+- 打开“连接时显示”，比较弹出前后页面空白处与相邻卡片的亮度。测试点空白、点选菜单项、系统返回，
+  以及模糊关闭、深色、字体放大和屏幕边缘时的菜单位置。
+- 以相同的持续时间和位移上下往返滚动设置页。模糊与悬浮底栏同时打开、同时关闭各测一组。
+  单独记录切页中第一次触摸和稳定滚动的表现。
+- 在使用数据的页面收集状态。被完全遮挡的页面保留返回所需的状态，暂停绘制和页面数据订阅。
+- 按输入变化重算排序和搜索。兼容目录的读取与匹配在后台执行，快速输入时仅提交最新查询的结果。
+  按型号组织懒列表，搜索时直接移除过期结果，避免整组旧机型从屏幕上滑过。
+- 动画参数由 [MIUIX 导航](https://compose-miuix-ui.github.io/miuix/guide/miuix-nav)、GlassMotion 和 Material 主题提供。
+  帧进度尽量在布局、绘制或图层阶段读取，参见 [Compose 性能建议](https://developer.android.com/develop/ui/compose/performance/bestpractices)。
+- 用相同设备、刷新率、构建类型和动画倍率对比。预热后重置帧统计，重复切页、搜索长列表、展开分组和返回。
+  记录帧数、慢帧比例和 P95。需要定位慢帧时用系统跟踪检查主线程、绘制和合成。
+- 两种风格都检查快速连点、横向拖动、返回取消和后台恢复。另测三键与手势导航、深浅色、模糊开关、悬浮底栏、
+  系统动画倍率为零，以及不同语言和字号。涉及真实耳机的控制与回调，单独记录机型、系统和复核结果。

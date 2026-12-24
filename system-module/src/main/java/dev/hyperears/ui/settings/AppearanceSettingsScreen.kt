@@ -18,19 +18,17 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.hyperears.R
 import dev.hyperears.ui.components.HyperEarsPage
 import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiThemeMode
@@ -42,7 +40,7 @@ fun AppearanceSettingsScreen(
     onPreferencesChanged: (UiPreferences) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    HyperEarsPage(title = "界面设置", onNavigateBack = onNavigateBack) { padding, behavior ->
+    HyperEarsPage(title = stringResource(R.string.interface_settings), onNavigateBack = onNavigateBack) { padding, behavior ->
         LazyColumn(
             state = rememberLazyListState(),
             modifier = Modifier
@@ -62,7 +60,7 @@ fun AppearanceSettingsScreen(
                 )
             }
             item(key = "theme-header") {
-                AppearanceSectionTitle("主题")
+                AppearanceSectionTitle(stringResource(R.string.theme))
             }
             item(key = "theme-mode") {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -85,7 +83,7 @@ fun AppearanceSettingsScreen(
                 }
             }
             item(key = "scale-header") {
-                AppearanceSectionTitle("显示")
+                AppearanceSectionTitle(stringResource(R.string.display))
             }
             item(key = "scale") {
                 AppearanceScalePreference(
@@ -102,8 +100,8 @@ private fun AppearanceScalePreference(
     preferences: UiPreferences,
     onPreferencesChanged: (UiPreferences) -> Unit,
 ) {
-    var value by remember(preferences.interfaceScale) {
-        mutableFloatStateOf(preferences.interfaceScale)
+    val slider = remember(preferences.interfaceScale) {
+        SliderState(preferences.interfaceScale, 1, UiPreferences.MIN_INTERFACE_SCALE..UiPreferences.MAX_INTERFACE_SCALE)
     }
     AppearanceCard {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -114,29 +112,27 @@ private fun AppearanceScalePreference(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "界面缩放",
+                        text = stringResource(R.string.interface_scale),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        text = "调整应用内容与控件的整体大小。",
+                        text = stringResource(R.string.interface_scale_summary),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Text(
-                    text = "${(value * 100).toInt()}%",
+                    text = "${(slider.value * 100).toInt()}%",
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
             Slider(
-                value = value,
-                onValueChange = { value = it },
+                state = slider,
+                onValueChange = { slider.value = it },
                 onValueChangeFinished = {
-                    onPreferencesChanged(preferences.copy(interfaceScale = value))
+                    onPreferencesChanged(preferences.copy(interfaceScale = slider.value))
                 },
-                valueRange = UiPreferences.MIN_INTERFACE_SCALE..UiPreferences.MAX_INTERFACE_SCALE,
-                steps = 1,
             )
         }
     }

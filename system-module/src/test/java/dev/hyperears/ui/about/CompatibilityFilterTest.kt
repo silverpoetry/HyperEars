@@ -2,9 +2,23 @@ package dev.hyperears.ui.about
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class CompatibilityFilterTest {
+    @get:org.junit.Rule
+    val chineseLabels = dev.hyperears.localization.ChineseLabels()
+
+    @Test
+    fun fullRetailNamesResolveToTheRightProductLine() {
+        for (model in listOf("Galaxy Buds2 Pro", "EAH-AZ80", "WF-1000XM6", "WH-1000XM4")) {
+            val matches = filterSupportBrands(model).flatMap(SupportBrand::entries)
+            assertEquals(model, 1, matches.size)
+            assertFalse(matches.single().name.startsWith(if (model.startsWith("WH-")) "WF-" else "WH-"))
+        }
+        assertTrue(filterSupportBrands("XM4").flatMap(SupportBrand::entries).size >= 2)
+    }
+
     @Test
     fun blankQueryReturnsTheCatalogUnchanged() {
         assertEquals(supportBrands, filterSupportBrands("  "))

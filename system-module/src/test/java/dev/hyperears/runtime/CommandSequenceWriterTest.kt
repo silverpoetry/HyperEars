@@ -1,6 +1,7 @@
 package dev.hyperears.runtime
 
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
@@ -33,6 +34,30 @@ class CommandSequenceWriterTest {
         writeCommandSequence(listOf(byteArrayOf(1)), 120L,
             wait = { fail("No trailing wait") }, write = { events += "write" })
         assertEquals(listOf("write"), events)
+    }
+
+    @Test
+    fun losingOwnershipBetweenFramesCancelsTheRest() = runBlocking {
+        var current = true
+        val writes = mutableListOf<Int>()
+        try {
+            writeCommandSequence(listOf(1, 2, 3), 120L, isCurrent = { current }, wait = { current = false }) {
+                writes += it
+            }
+            fail("Expected the old writer to stop")
+        } catch (_: CancellationException) {
+            assertEquals(listOf(1), writes)
+        }
+    }
+
+    @Test
+    fun alreadyReplacedChannelNeverStartsWriting() = runBlocking {
+        try {
+            writeCommandSequence(listOf(1), 0L, isCurrent = { false }) { fail("Unexpected stale write") }
+            fail("Expected the old writer to stop")
+        } catch (_: CancellationException) {
+            // The replacement owns the channel before the first frame.
+        }
     }
 
     @Test

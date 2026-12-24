@@ -3,7 +3,6 @@ package dev.hyperears.hook
 import org.luckypray.dexkit.DexKitBridge
 import java.lang.reflect.Method
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Resolves MiLink's semantic headset-settings operation when an unknown build has obfuscated
@@ -20,14 +19,6 @@ internal object MiLinkHeadsetSettingsDexResolver {
     )
 
     fun resolve(
-        apkPath: String,
-        appClassLoader: ClassLoader,
-        serviceInfoClass: Class<*>,
-    ): Resolution = resolutions.computeIfAbsent(apkPath) {
-        resolveUncached(apkPath, appClassLoader, serviceInfoClass)
-    }
-
-    private fun resolveUncached(
         apkPath: String,
         appClassLoader: ClassLoader,
         serviceInfoClass: Class<*>,
@@ -72,8 +63,6 @@ internal object MiLinkHeadsetSettingsDexResolver {
     private val nativeLibraryLoaded: Unit by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         System.loadLibrary(DEXKIT_LIBRARY)
     }
-
-    private val resolutions = ConcurrentHashMap<String, Resolution>()
 
     private const val HEADSET_PACKAGE = "com.miui.circulate.api.protocol.headset"
     private const val SERVICE_INFO_CLASS =

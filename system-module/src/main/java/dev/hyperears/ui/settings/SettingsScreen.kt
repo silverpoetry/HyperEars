@@ -1,5 +1,6 @@
 package dev.hyperears.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,13 +10,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -29,10 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,22 +43,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
-import dev.hyperears.integration.EarbudAdapterDescriptor
+import androidx.compose.ui.unit.dp
+import dev.hyperears.R
 import dev.hyperears.integration.EarbudAdapterGroup
-import dev.hyperears.integration.EarbudAdapterKind
 import dev.hyperears.root.RootAction
 import dev.hyperears.root.RootActionState
-import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.BatteryReminderThreshold
 import dev.hyperears.settings.HeadsetConnectionPresentation
+import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.MoreSettingsTarget
 import dev.hyperears.ui.components.HyperEarsPage
+import dev.hyperears.ui.components.MiuixHyperEarsPage
+import dev.hyperears.ui.components.MiuixSectionTitle
+import dev.hyperears.ui.components.PreferenceReveal
+import dev.hyperears.ui.components.disclosureArrow
+import dev.hyperears.ui.components.listInsets
+import dev.hyperears.ui.components.motionItem
 import dev.hyperears.ui.components.rememberSwitchHaptics
 import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiStyle
@@ -64,6 +71,7 @@ import dev.hyperears.ui.theme.UiStyle
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    listState: LazyListState,
     settings: ModuleSettings,
     autoCheckUpdates: Boolean,
     rootAvailable: Boolean?,
@@ -79,201 +87,170 @@ fun SettingsScreen(
 ) {
     val battery = settings.batteryPresentation
     val notificationPermission = rememberBatteryNotificationPermission()
-    HyperEarsPage(title = "设置") { pagePadding, scrollBehavior ->
-        val listState = rememberLazyListState()
-
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(pagePadding)
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
-                bottom = bottomContentPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item(key = "module-header") {
-                PreferenceSectionTitle("模块")
+    val style = uiPreferences.style
+    SettingsList(style, stringResource(R.string.settings), listState, bottomContentPadding) {
+        item(key = "module-header") {
+            style.Section(stringResource(R.string.module))
+        }
+        item(key = "module-preferences") {
+            style.Group {
+                style.Toggle(
+                    title = stringResource(R.string.pause_module),
+                    detail = stringResource(R.string.disable_third_party_headset_integration),
+                    checked = settings.modulePaused,
+                    onCheckedChange = {
+                        onSettingsChanged(settings.copy(modulePaused = it))
+                    },
+                )
+                style.Divider()
+                style.Toggle(
+                    title = stringResource(R.string.yield_control_at_runtime),
+                    detail = stringResource(R.string.yield_summary),
+                    checked = settings.yieldToVendorControlApp,
+                    onCheckedChange = {
+                        onSettingsChanged(settings.copy(yieldToVendorControlApp = it))
+                    },
+                )
             }
-            item(key = "module-preferences") {
-                SettingsGroupCard {
-                    TogglePreference(
-                        title = "暂停模块",
-                        detail = "停用第三方耳机集成。",
-                        checked = settings.modulePaused,
-                        onCheckedChange = {
-                            onSettingsChanged(settings.copy(modulePaused = it))
-                        },
-                    )
-                    PreferenceDivider()
-                    TogglePreference(
-                        title = "运行时退避",
-                        detail = "厂商控制 App 运行时自动让出耳机私有控制通道，需勾选对应作用域。",
-                        checked = settings.yieldToVendorControlApp,
-                        onCheckedChange = {
-                            onSettingsChanged(settings.copy(yieldToVendorControlApp = it))
-                        },
+        }
+        item(key = "native-presentation-header") {
+            style.Section(stringResource(R.string.system_presentation))
+        }
+        item(key = "native-presentation-preferences") {
+            style.Group {
+                style.Choice(
+                    title = stringResource(R.string.show_on_connection),
+                    detail = stringResource(R.string.smart_presentation_summary),
+                    selected = settings.headsetConnectionPresentation,
+                    choices = HeadsetConnectionPresentation.entries,
+                    label = HeadsetConnectionPresentation::title,
+                ) {
+                    onSettingsChanged(settings.copy(headsetConnectionPresentation = it))
+                }
+                style.Divider()
+                style.Toggle(
+                    title = stringResource(R.string.headset_battery_notification),
+                    detail = stringResource(R.string.battery_notification_summary),
+                    checked = settings.headsetDetailNotification,
+                    onCheckedChange = { onSettingsChanged(settings.copy(headsetDetailNotification = it)) },
+                )
+            }
+        }
+        item(key = "battery-header") {
+            style.Section(stringResource(R.string.battery))
+        }
+        item(key = "battery-preferences") {
+            style.Group {
+                style.Toggle(
+                    title = stringResource(R.string.retain_charging_case_battery),
+                    detail = stringResource(R.string.retain_case_summary),
+                    checked = battery.retainCase,
+                    onCheckedChange = { onSettingsChanged(settings.copy(
+                        batteryPresentation = battery.copy(retainCase = it),
+                    )) },
+                )
+                BatteryReminderPreference.entries.forEach { reminder ->
+                    style.Divider()
+                    style.Choice(
+                        title = reminder.title,
+                        selected = reminder.selected(battery),
+                        choices = BatteryReminderThreshold.entries,
+                        label = BatteryReminderThreshold::title,
+                    ) { choice ->
+                        val next = reminder.change(battery, choice)
+                        onSettingsChanged(settings.copy(batteryPresentation = next))
+                        if (!battery.remindersEnabled && next.remindersEnabled) notificationPermission.request()
+                    }
+                }
+                PreferenceReveal(battery.remindersEnabled && !notificationPermission.granted, style) {
+                    style.Divider()
+                    style.Link(
+                        title = stringResource(R.string.notification_permission),
+                        detail = stringResource(R.string.low_battery_permission_summary),
+                        onClick = notificationPermission.openSettings,
                     )
                 }
             }
-            item(key = "native-presentation-header") {
-                PreferenceSectionTitle("系统提示")
+        }
+        item(key = "application-header") {
+            style.Section(stringResource(R.string.appearance))
+        }
+        item(key = "application-preferences") {
+            style.Group {
+                style.Choice(
+                    title = stringResource(R.string.interface_style),
+                    choices = UiStyle.entries,
+                    label = UiStyle::displayName,
+                    selected = uiPreferences.style,
+                    onSelected = { style ->
+                        onUiPreferencesChanged(uiPreferences.copy(style = style))
+                    },
+                )
+                style.Divider()
+                style.Link(
+                    title = stringResource(R.string.interface_settings),
+                    detail = if (uiPreferences.style == UiStyle.MIUIX) {
+                        stringResource(R.string.theme_navigation_bar_and_interface_scale)
+                    } else {
+                        stringResource(R.string.theme_and_interface_scale)
+                    },
+                    onClick = onOpenAppearance,
+                )
             }
-            item(key = "native-presentation-preferences") {
-                SettingsGroupCard {
-                    HeadsetPresentationPreference(settings.headsetConnectionPresentation) {
-                        onSettingsChanged(settings.copy(headsetConnectionPresentation = it))
-                    }
-                    PreferenceDivider()
-                    TogglePreference(
-                        title = "耳机电量通知",
-                        detail = "在通知栏显示已连接耳机的电量。需勾选 com.xiaomi.bluetooth 作用域。",
-                        checked = settings.headsetDetailNotification,
-                        onCheckedChange = { onSettingsChanged(settings.copy(headsetDetailNotification = it)) },
-                    )
-                }
+        }
+        item(key = "behavior-header") {
+            style.Section(stringResource(R.string.behavior))
+        }
+        item(key = "behavior-preferences") {
+            style.Group {
+                style.Choice(
+                    title = stringResource(R.string.tap_more_settings_on_the_card),
+                    choices = MoreSettingsTarget.entries,
+                    label = MoreSettingsTarget::actionLabel,
+                    selected = settings.moreSettingsTarget,
+                    onSelected = { target ->
+                        onSettingsChanged(settings.copy(moreSettingsTarget = target))
+                    },
+                )
+                style.Divider()
+                style.Toggle(
+                    title = stringResource(R.string.automatically_check_for_updates),
+                    detail = stringResource(R.string.update_check_summary),
+                    checked = autoCheckUpdates,
+                    onCheckedChange = onAutoCheckUpdatesChanged,
+                )
+                style.Divider()
+                style.Link(
+                    title = stringResource(R.string.debug),
+                    detail = stringResource(R.string.adapters_detailed_logs_and_log_export),
+                    onClick = onOpenDebug,
+                )
             }
-            item(key = "battery-header") {
-                PreferenceSectionTitle("电量")
-            }
-            item(key = "battery-preferences") {
-                SettingsGroupCard {
-                    TogglePreference(
-                        title = "保留充电盒电量",
-                        detail = "保留本次连接中最后读取的充电盒电量。",
-                        checked = battery.retainCase,
-                        onCheckedChange = { onSettingsChanged(settings.copy(
-                            batteryPresentation = battery.copy(retainCase = it),
-                        )) },
-                    )
-                    BatteryReminderPreference.entries.forEach { reminder ->
-                        PreferenceDivider()
-                        SelectionPreference(
-                            title = reminder.title,
-                            selected = reminder.selected(battery),
-                            choices = BatteryReminderThreshold.entries,
-                            label = BatteryReminderThreshold::title,
-                        ) { choice ->
-                            val next = reminder.change(battery, choice)
-                            onSettingsChanged(settings.copy(batteryPresentation = next))
-                            if (!battery.remindersEnabled && next.remindersEnabled) notificationPermission.request()
-                        }
-                    }
-                    if (battery.remindersEnabled && !notificationPermission.granted) {
-                        PreferenceDivider()
-                        NavigationPreference(
-                            title = "通知权限",
-                            detail = "允许 HyperEars 发送低电量提醒。",
-                            onClick = notificationPermission.openSettings,
+        }
+        item(key = "quick-actions-header") {
+            style.Section(stringResource(R.string.quick_controls))
+        }
+        item(key = "quick-actions") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                style.Requirement(rootAvailable, R.string.root_permission_required)
+                style.Group {
+                    RootAction.entries.forEachIndexed { index, action ->
+                        style.Action(
+                            title = action.title,
+                            detail = action.detail,
+                            available = rootAvailable == true,
+                            running = rootActionState is RootActionState.Running &&
+                                rootActionState.action == action,
+                            onClick = { onRunRootAction(action) },
                         )
-                    }
-                }
-            }
-            item(key = "application-header") {
-                PreferenceSectionTitle("界面")
-            }
-            item(key = "application-preferences") {
-                SettingsGroupCard {
-                    UiStylePreference(
-                        selected = uiPreferences.style,
-                        onSelected = { style ->
-                            onUiPreferencesChanged(uiPreferences.copy(style = style))
-                        },
-                    )
-                    PreferenceDivider()
-                    NavigationPreference(
-                        title = "界面设置",
-                        detail = if (uiPreferences.style == UiStyle.MIUIX) {
-                            "主题、菜单栏与界面缩放。"
-                        } else {
-                            "主题与界面缩放。"
-                        },
-                        onClick = onOpenAppearance,
-                    )
-                }
-            }
-            item(key = "behavior-header") {
-                PreferenceSectionTitle("行为")
-            }
-            item(key = "behavior-preferences") {
-                SettingsGroupCard {
-                    MoreSettingsTargetPreference(
-                        selected = settings.moreSettingsTarget,
-                        onSelected = { target ->
-                            onSettingsChanged(settings.copy(moreSettingsTarget = target))
-                        },
-                    )
-                    PreferenceDivider()
-                    TogglePreference(
-                        title = "自动检查更新",
-                        detail = "打开应用时检查 GitHub Release，每天最多一次。",
-                        checked = autoCheckUpdates,
-                        onCheckedChange = onAutoCheckUpdatesChanged,
-                    )
-                    PreferenceDivider()
-                    NavigationPreference(
-                        title = "调试",
-                        detail = "适配器、详细日志与日志导出。",
-                        onClick = onOpenDebug,
-                    )
-                }
-            }
-            item(key = "quick-actions-header") {
-                PreferenceSectionTitle("快捷控制")
-            }
-            item(key = "quick-actions") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (rootAvailable != true) {
-                        Text(
-                            text = if (rootAvailable == false) {
-                                "需要 Root 权限"
-                            } else {
-                                "正在检查 Root 权限"
-                            },
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    SettingsGroupCard {
-                        RootAction.entries.forEachIndexed { index, action ->
-                            ActionPreference(
-                                title = action.title,
-                                detail = action.detail,
-                                available = rootAvailable == true,
-                                running = rootActionState is RootActionState.Running &&
-                                    rootActionState.action == action,
-                                onClick = { onRunRootAction(action) },
-                            )
-                            if (index != RootAction.entries.lastIndex) {
-                                PreferenceDivider()
-                            }
+                        if (index != RootAction.entries.lastIndex) {
+                            style.Divider()
                         }
                     }
                 }
             }
         }
-
     }
-}
-
-@Composable
-private fun HeadsetPresentationPreference(
-    selected: HeadsetConnectionPresentation,
-    onSelected: (HeadsetConnectionPresentation) -> Unit,
-) {
-    SelectionPreference(
-        title = "连接时显示",
-        detail = "智能：桌面弹窗，应用内超级岛。需勾选 com.xiaomi.bluetooth 作用域。",
-        selected = selected,
-        choices = HeadsetConnectionPresentation.entries,
-        label = HeadsetConnectionPresentation::title,
-        onSelected = onSelected,
-    )
 }
 
 @Composable
@@ -288,7 +265,7 @@ private fun <T> SelectionPreference(
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth()) {
         ListItem(
-            headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
+            content = { Text(title, fontWeight = FontWeight.Medium) },
             supportingContent = if (detail == null) null else {{ Text(detail) }},
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -303,67 +280,12 @@ private fun <T> SelectionPreference(
             choices.forEach { choice ->
                 DropdownMenuItem(text = { Text(label(choice)) }, onClick = {
                     expanded = false
-                    onSelected(choice)
-                })
+                    if (choice != selected) onSelected(choice)
+                }, trailingIcon = if (choice == selected) {
+                    { Icon(Icons.Default.Check, contentDescription = stringResource(R.string.current_selection)) }
+                } else null)
             }
         }
-    }
-}
-
-@Composable
-private fun UiStylePreference(
-    selected: UiStyle,
-    onSelected: (UiStyle) -> Unit,
-) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        ListItem(
-            headlineContent = {
-                Text(
-                    text = "界面风格",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                )
-            },
-            trailingContent = {
-                Box {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = selected.displayName,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = "选择界面风格")
-                    }
-                    DropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false },
-                    ) {
-                        UiStyle.entries.forEach { style ->
-                            DropdownMenuItem(
-                                text = { Text(style.displayName) },
-                                onClick = {
-                                    expanded = false
-                                    if (style != selected) onSelected(style)
-                                },
-                                trailingIcon = if (style == selected) {
-                                    {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = "当前选项",
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                            )
-                        }
-                    }
-                }
-            },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier.clickable { expanded = true },
-        )
     }
 }
 
@@ -378,71 +300,8 @@ private fun PreferenceSectionTitle(title: String) {
 }
 
 @Composable
-private fun MoreSettingsTargetPreference(
-    selected: MoreSettingsTarget,
-    onSelected: (MoreSettingsTarget) -> Unit,
-) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        ListItem(
-            headlineContent = {
-                Text(
-                    text = "点击卡片“更多设置”",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                )
-            },
-            trailingContent = {
-                Box {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = selected.actionLabel,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = "选择打开方式",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false },
-                    ) {
-                        MoreSettingsTarget.entries.forEach { target ->
-                            DropdownMenuItem(
-                                text = { Text(target.actionLabel) },
-                                onClick = {
-                                    expanded = false
-                                    if (target != selected) onSelected(target)
-                                },
-                                trailingIcon = if (target == selected) {
-                                    {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = "当前选项",
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                            )
-                        }
-                    }
-                }
-            },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true },
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 fun DebugSettingsScreen(
+    style: UiStyle,
     settings: ModuleSettings,
     rootAvailable: Boolean?,
     onSettingsChanged: (ModuleSettings) -> Unit,
@@ -452,79 +311,52 @@ fun DebugSettingsScreen(
     onNavigateBack: () -> Unit,
 ) {
     val preview = rememberNativePreviewAction()
-    HyperEarsPage(title = "调试", onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
-        val listState = rememberLazyListState()
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(pagePadding)
-                .navigationBarsPadding()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
-                bottom = 16.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            item(key = "debug-preferences") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (rootAvailable != true) {
-                        Text(
-                            text = if (rootAvailable == false) {
-                                "导出 LSPosed 日志需要 Root 权限"
-                            } else {
-                                "正在检查 Root 权限"
-                            },
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    SettingsGroupCard {
-                        NavigationPreference(
-                            title = "适配器",
-                            detail = "按品牌管理具体型号与家族回退。",
-                            onClick = onOpenAdapters,
-                        )
-                        PreferenceDivider()
-                        NavigationPreference(
-                            title = "强制适配器",
-                            detail = "为指定设备选择协议探测入口。",
-                            onClick = onOpenForcedAdapters,
-                        )
-                        PreferenceDivider()
-                        TogglePreference(
-                            title = "详细日志",
-                            detail = "记录模块生命周期、协议与退避状态；需在 LSPosed 中允许详细日志并输出到守护进程。",
-                            checked = settings.diagnosticLogging,
-                            onCheckedChange = {
-                                onSettingsChanged(settings.copy(diagnosticLogging = it))
-                            },
-                        )
-                        PreferenceDivider()
-                        ActionPreference(
-                            title = "导出日志",
-                            detail = "导出 LSPosed 模块日志与应用操作日志。",
-                            available = rootAvailable == true,
-                            running = false,
-                            onClick = onExportLogs,
-                        )
-                        PreferenceDivider()
-                        ActionPreference(
-                            title = "预览超级岛", detail = "显示当前耳机的连接提示。",
-                            available = !settings.modulePaused, running = false,
-                            onClick = { preview("hint") },
-                        )
-                        PreferenceDivider()
-                        ActionPreference(
-                            title = "预览电量弹窗", detail = "查看当前耳机的原生电量窗口。",
-                            available = !settings.modulePaused, running = false,
-                            onClick = { preview("popup") },
-                        )
-                    }
+    SettingsList(style, stringResource(R.string.debug), onNavigateBack = onNavigateBack) {
+        item(key = "debug-header") { style.Section(stringResource(R.string.diagnostics)) }
+        item(key = "debug-preferences") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                style.Requirement(rootAvailable, R.string.root_is_required_to_export_lsposed_logs)
+                style.Group {
+                    style.Link(
+                        title = stringResource(R.string.adapter),
+                        detail = stringResource(R.string.adapter_management_summary),
+                        onClick = onOpenAdapters,
+                    )
+                    style.Divider()
+                    style.Link(
+                        title = stringResource(R.string.force_adapter),
+                        detail = stringResource(R.string.force_adapter_summary),
+                        onClick = onOpenForcedAdapters,
+                    )
+                    style.Divider()
+                    style.Toggle(
+                        title = stringResource(R.string.detailed_logging),
+                        detail = stringResource(R.string.logging_summary),
+                        checked = settings.diagnosticLogging,
+                        onCheckedChange = {
+                            onSettingsChanged(settings.copy(diagnosticLogging = it))
+                        },
+                    )
+                    style.Divider()
+                    style.Action(
+                        title = stringResource(R.string.export_logs),
+                        detail = stringResource(R.string.export_logs_summary),
+                        available = rootAvailable == true,
+                        running = false,
+                        onClick = onExportLogs,
+                    )
+                    style.Divider()
+                    style.Action(
+                        title = stringResource(R.string.preview_super_island), detail = stringResource(R.string.preview_hint_summary),
+                        available = !settings.modulePaused, running = false,
+                        onClick = { preview("hint") },
+                    )
+                    style.Divider()
+                    style.Action(
+                        title = stringResource(R.string.preview_battery_popup), detail = stringResource(R.string.preview_popup_summary),
+                        available = !settings.modulePaused, running = false,
+                        onClick = { preview("popup") },
+                    )
                 }
             }
         }
@@ -539,7 +371,7 @@ fun AdapterSettingsScreen(
     onSettingsChanged: (ModuleSettings) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    HyperEarsPage(title = "适配器", onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
+    HyperEarsPage(title = stringResource(R.string.adapter), onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
         val listState = rememberLazyListState()
         var expandedGroupId by rememberSaveable { mutableStateOf<String?>(null) }
         val presentations = remember(groups) { groups.toAdapterGroupPresentations() }
@@ -551,7 +383,6 @@ fun AdapterSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(pagePadding)
-                .navigationBarsPadding()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -571,6 +402,7 @@ fun AdapterSettingsScreen(
                         val group = presentation.group
                         val enabledCount = presentation.enabledCount(settings.disabledAdapterIds)
                         AdapterListSurface(
+                            modifier = Modifier.motionItem(this, UiStyle.MATERIAL3),
                             position = if (row.expanded) {
                                 AdapterListPosition.TOP
                             } else {
@@ -596,7 +428,7 @@ fun AdapterSettingsScreen(
                     }
 
                     is AdapterListRow.SectionHeader -> {
-                        AdapterListSurface(position = AdapterListPosition.MIDDLE) {
+                        AdapterListSurface(Modifier.motionItem(this, UiStyle.MATERIAL3), AdapterListPosition.MIDDLE) {
                             PreferenceDivider()
                             Text(
                                 text = row.kind.sectionTitle,
@@ -614,6 +446,7 @@ fun AdapterSettingsScreen(
 
                     is AdapterListRow.AdapterToggle -> {
                         AdapterListSurface(
+                            modifier = Modifier.motionItem(this, UiStyle.MATERIAL3),
                             position = if (row.endsGroup) {
                                 AdapterListPosition.BOTTOM
                             } else {
@@ -639,67 +472,6 @@ fun AdapterSettingsScreen(
     }
 }
 
-private sealed interface AdapterListRow {
-    val key: String
-    val contentType: String
-
-    data class GroupHeader(
-        val presentation: AdapterGroupPresentation,
-        val expanded: Boolean,
-    ) : AdapterListRow {
-        override val key: String = "group:${presentation.group.id}"
-        override val contentType: String = "group"
-    }
-
-    data class SectionHeader(
-        val groupId: String,
-        val kind: EarbudAdapterKind,
-    ) : AdapterListRow {
-        override val key: String = "section:$groupId:${kind.name}"
-        override val contentType: String = "section"
-    }
-
-    data class AdapterToggle(
-        val adapter: EarbudAdapterDescriptor,
-        val showTopDivider: Boolean,
-        val endsGroup: Boolean,
-    ) : AdapterListRow {
-        override val key: String = "adapter:${adapter.id}"
-        override val contentType: String = "adapter"
-    }
-}
-
-private fun buildAdapterRows(
-    groups: List<AdapterGroupPresentation>,
-    expandedGroupId: String?,
-): List<AdapterListRow> = buildList {
-    groups.forEach { presentation ->
-        val group = presentation.group
-        val expanded = group.id == expandedGroupId
-        add(
-            AdapterListRow.GroupHeader(
-                presentation = presentation,
-                expanded = expanded,
-            ),
-        )
-        if (!expanded) return@forEach
-
-        presentation.sections.forEachIndexed { sectionIndex, section ->
-            add(AdapterListRow.SectionHeader(group.id, section.kind))
-            section.adapters.forEachIndexed { adapterIndex, adapter ->
-                add(
-                    AdapterListRow.AdapterToggle(
-                        adapter = adapter,
-                        showTopDivider = adapterIndex > 0,
-                        endsGroup = sectionIndex == presentation.sections.lastIndex &&
-                            adapterIndex == section.adapters.lastIndex,
-                    ),
-                )
-            }
-        }
-    }
-}
-
 private enum class AdapterListPosition {
     SINGLE,
     TOP,
@@ -709,6 +481,7 @@ private enum class AdapterListPosition {
 
 @Composable
 private fun AdapterListSurface(
+    modifier: Modifier,
     position: AdapterListPosition,
     content: @Composable () -> Unit,
 ) {
@@ -726,7 +499,7 @@ private fun AdapterListSurface(
         )
     }
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(bottom = if (position.endsGroup) 12.dp else 0.dp),
         shape = shape,
@@ -751,7 +524,7 @@ private fun AdapterGroupHeader(
 ) {
     val haptics = rememberSwitchHaptics()
     ListItem(
-        headlineContent = {
+        content = {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
@@ -760,7 +533,7 @@ private fun AdapterGroupHeader(
         },
         supportingContent = {
             Text(
-                text = "$enabledCount / $totalCount 已启用",
+                text = stringResource(R.string.enabled, enabledCount, totalCount),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -777,8 +550,8 @@ private fun AdapterGroupHeader(
                 Spacer(Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = if (expanded) "收起" else "展开",
-                    modifier = Modifier.rotate(if (expanded) 90f else 0f),
+                    contentDescription = if (expanded) stringResource(R.string.collapse) else stringResource(R.string.expand),
+                    modifier = Modifier.disclosureArrow(expanded, UiStyle.MATERIAL3),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -820,7 +593,7 @@ private fun TogglePreference(
 ) {
     val haptics = rememberSwitchHaptics()
     ListItem(
-        headlineContent = {
+        content = {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -856,7 +629,7 @@ private fun NavigationPreference(
     onClick: () -> Unit,
 ) {
     ListItem(
-        headlineContent = {
+        content = {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -896,7 +669,7 @@ private fun ActionPreference(
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
     }
     ListItem(
-        headlineContent = {
+        content = {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -906,7 +679,7 @@ private fun ActionPreference(
         },
         supportingContent = {
             Text(
-                text = if (running) "$detail\n正在执行" else detail,
+                text = if (running) stringResource(R.string.running, detail) else detail,
                 style = MaterialTheme.typography.bodyMedium,
                 color = contentColor,
             )
@@ -923,4 +696,85 @@ private fun ActionPreference(
         ),
         modifier = Modifier.clickable(enabled = available && !running, onClick = onClick),
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsList(
+    style: UiStyle,
+    title: String,
+    state: LazyListState = rememberLazyListState(),
+    bottom: Dp = 12.dp,
+    onNavigateBack: (() -> Unit)? = null,
+    content: LazyListScope.() -> Unit,
+) {
+    when (style) {
+        UiStyle.MIUIX -> MiuixHyperEarsPage(
+            title = title, onNavigateBack = onNavigateBack, state = state, bottom = bottom, content = content,
+        )
+        UiStyle.MATERIAL3 -> HyperEarsPage(title, onNavigateBack = onNavigateBack) { padding, scroll ->
+            LazyColumn(
+                state = state,
+                modifier = Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
+                contentPadding = padding.listInsets(horizontal = 16.dp, bottom = bottom),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun UiStyle.Section(title: String) {
+    if (this == UiStyle.MIUIX) MiuixSectionTitle(title) else PreferenceSectionTitle(title)
+}
+
+@Composable
+private fun UiStyle.Group(content: @Composable () -> Unit) {
+    if (this == UiStyle.MIUIX) MiuixGroup(content) else SettingsGroupCard(content)
+}
+
+@Composable
+private fun UiStyle.Divider() {
+    if (this == UiStyle.MATERIAL3) PreferenceDivider()
+}
+
+@Composable
+private fun UiStyle.Toggle(title: String, detail: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    if (this == UiStyle.MIUIX) MiuixSwitchPreference(title, detail, checked, onCheckedChange)
+    else TogglePreference(title, detail, checked, onCheckedChange)
+}
+
+@Composable
+private fun UiStyle.Action(title: String, detail: String, available: Boolean, running: Boolean, onClick: () -> Unit) {
+    if (this == UiStyle.MIUIX) MiuixActionPreference(title, detail, available, running, onClick)
+    else ActionPreference(title, detail, available, running, onClick)
+}
+
+@Composable
+private fun UiStyle.Link(title: String, detail: String, onClick: () -> Unit) {
+    if (this == UiStyle.MIUIX) MiuixLink(title, detail, onClick) else NavigationPreference(title, detail, onClick)
+}
+
+@Composable
+private fun <T> UiStyle.Choice(
+    title: String, selected: T, choices: List<T>, label: (T) -> String, detail: String? = null, onSelected: (T) -> Unit,
+) {
+    if (this == UiStyle.MIUIX) MiuixChoice(title, detail, choices, selected, label, onSelected)
+    else SelectionPreference(title, selected, choices, label, detail, onSelected)
+}
+
+@Composable
+private fun UiStyle.Requirement(available: Boolean?, @StringRes reason: Int) {
+    val style = this
+    PreferenceReveal(available != true, style) {
+        val message = stringResource(if (available == false) reason else R.string.checking_root_permission)
+        if (style == UiStyle.MIUIX) MiuixRequirement(message)
+        else Text(
+            message,
+            modifier = Modifier.padding(horizontal = 4.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
 }

@@ -1,0 +1,51 @@
+<!-- MiLink reads these labels from the generated class-loader resources.
+     tools/validate-docs.mjs checks the cardText call sites. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
+    <string name="active_noise_cancellation_ambient">액티브 노이즈 캔슬링 ↔ 주변 소리</string>
+    <string name="active_noise_cancellation_off">액티브 노이즈 캔슬링 ↔ 끄기</string>
+    <string name="ambient_off">주변 소리 ↔ 끄기</string>
+    <string name="answer_or_end_a_call">전화 받기 또는 통화 종료</string>
+    <string name="both_ears">왼쪽 및 오른쪽</string>
+    <string name="call_controls">통화 제어</string>
+    <string name="current_spotify_external_setting">현재: Spotify (외부 설정)</string>
+    <string name="double_tap">두 번 누르기</string>
+    <string name="edge_double_tap_volume">이어폰 가장자리를 두 번 눌러 음량 조절</string>
+    <string name="enable_touch_and_hold">길게 누르기 활성화</string>
+    <string name="enhanced">강화</string>
+    <string name="game_mode">게임 모드</string>
+    <string name="go_back">상위로 돌아가기</string>
+    <string name="hold_left_earbud">왼쪽 길게 누르기</string>
+    <string name="hold_right_earbud">오른쪽 길게 누르기</string>
+    <string name="left">왼쪽</string>
+    <string name="left_decreases_right_increases">왼쪽은 줄이기 · 오른쪽은 높이기</string>
+    <string name="left_switch_noise_control">왼쪽 · 노이즈 제어 전환</string>
+    <string name="master_switch">전체 스위치</string>
+    <string name="media_controls">미디어 제어</string>
+    <string name="noise_control_switching_options">노이즈 전환 조합</string>
+    <string name="close_dialog">닫기</string>
+    <string name="play_next_track">다음 곡 재생</string>
+    <string name="play_or_pause">음악 재생 또는 일시 정지</string>
+    <string name="play_previous_track">이전 곡 재생</string>
+    <string name="reject_a_call">전화 거절</string>
+    <string name="right">오른쪽</string>
+    <string name="right_switch_noise_control">오른쪽 · 노이즈 제어 전환</string>
+    <string name="selected_suffix">, 선택됨</string>
+    <string name="single_tap">한 번 누르기</string>
+    <string name="sound_effect">음향 효과</string>
+    <string name="standard">표준</string>
+    <string name="standard_mode">표준 모드</string>
+    <string name="swimming">수영</string>
+    <string name="switch_noise_control">노이즈 제어 전환</string>
+    <string name="switch_noise_control_link">"노이즈 제어 전환  ›"</string>
+    <string name="touch_and_hold">길게 누르기</string>
+    <string name="touch_controls">터치 제어</string>
+    <string name="touch_volume_controls">터치로 음량 조절</string>
+    <string name="triple_tap">세 번 누르기</string>
+    <string name="voice">음성</string>
+    <string name="voice_assistant">음성 어시스턴트</string>
+    <string name="volume">음량</string>
+    <string name="volume_down">음량 줄이기</string>
+    <string name="volume_up">음량 높이기</string>
+    <string name="waiting_for_headset_response">이어폰 응답 대기</string>
+    <string name="wind_noise_reduction">바람 소리 차단</string>
+</resources>

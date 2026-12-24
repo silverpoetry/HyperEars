@@ -2,12 +2,24 @@ package dev.hyperears.runtime
 
 import android.content.Context
 import android.os.IBinder
-import android.os.Handler
-import android.os.Looper
 import dev.hyperears.bridge.ModuleContract
 import dev.hyperears.hook.ModuleLog
 import dev.hyperears.integration.ControlAppCatalog
+import dev.hyperears.settings.ModuleSettings
 import java.io.Closeable
+
+/** Existing processes can predate Bluetooth startup or enabling runtime yield. */
+internal class PresenceQueries {
+    private var listening = false
+
+    @Synchronized
+    fun onSettings(settings: ModuleSettings): Boolean {
+        val enabled = settings.yieldToVendorControlApp && !settings.modulePaused
+        val query = enabled && !listening
+        listening = enabled
+        return query
+    }
+}
 
 /**
  * Tracks hooked vendor-controller processes without polling.
@@ -17,9 +29,16 @@ import java.io.Closeable
  * force-stopped or crashes. Multiple processes of one controller package are reference-counted.
  */
 internal class ControlAppPresenceRegistry(
-    private val context: Context,
     private val onChanged: (ControllerPresence) -> Unit,
+    private val isUidOwner: (Int, String) -> Boolean,
+    private val sendQuery: (String) -> Unit,
 ) : Closeable {
+    constructor(context: Context, onChanged: (ControllerPresence) -> Unit) : this(
+        onChanged,
+        { uid, name -> runCatching { name in context.packageManager.getPackagesForUid(uid).orEmpty() }.getOrDefault(false) },
+        { name -> context.sendBroadcast(ModuleContract.controlAppQuery(name)) },
+    )
+
     private data class Entry(
         val packageName: String,
         val processName: String,
@@ -28,9 +47,9 @@ internal class ControlAppPresenceRegistry(
         val channels: ModuleContract.ControllerChannels?,
     )
 
-    private val handler = Handler(Looper.getMainLooper())
     private val lock = Any()
     private val entries = linkedMapOf<IBinder, Entry>()
+    private var published = ControllerPresence()
 
     fun register(
         registration: ModuleContract.ControlAppRegistration,
@@ -53,7 +72,7 @@ internal class ControlAppPresenceRegistry(
 
         val token = registration.token
         val deathRecipient = IBinder.DeathRecipient {
-            handler.post { remove(token, "process death") }
+            remove(token, "process death")
         }
         val old = synchronized(lock) {
             val previous = entries[token]
@@ -73,7 +92,7 @@ internal class ControlAppPresenceRegistry(
             }
         }
         old?.let { unlink(it) }
-        if (!runCatching { token.linkToDeath(deathRecipient, 0) }.isSuccess) {
+        if (runCatching { token.linkToDeath(deathRecipient, 0) }.isFailure) {
             ModuleLog.debug(COMPONENT, "registration token already dead package=$packageName")
             remove(token, "already dead")
             return false
@@ -88,14 +107,18 @@ internal class ControlAppPresenceRegistry(
     }
 
     fun requestAnnouncements() {
-        ModuleLog.debug(COMPONENT, "requesting controller presence packages=${ControlAppCatalog.packageNames}")
+        ModuleLog.debug(COMPONENT) { "requesting controller presence count=${ControlAppCatalog.packageNames.size}" }
         ControlAppCatalog.packageNames.forEach { packageName ->
             runCatching {
-                context.sendBroadcast(ModuleContract.controlAppQuery(packageName))
+                sendQuery(packageName)
             }.onFailure {
                 ModuleLog.debug(COMPONENT, "presence query failed for $packageName")
             }
         }
+    }
+
+    fun activePackages(): Set<String> = synchronized(lock) {
+        entries.values.mapTo(linkedSetOf(), Entry::packageName)
     }
 
     override fun close() {
@@ -122,11 +145,15 @@ internal class ControlAppPresenceRegistry(
         runCatching { entry.token.unlinkToDeath(entry.deathRecipient, 0) }
     }
 
+    // Binder death and registration may run on different threads. Publish snapshots in order.
+    @Synchronized
     private fun notifyChanged() {
-        val presence = synchronized(lock) {
-            ControllerPresence(entries.values.map { it.packageName to it.channels?.addresses })
+        val active = synchronized(lock) {
+            ControllerPresence(entries.values.map { it.packageName to it.channels?.addresses }.distinct())
         }
-        onChanged(presence)
+        if (active == published) return
+        published = active
+        onChanged(active)
     }
 
     private fun isAuthenticatedSender(
@@ -142,19 +169,13 @@ internal class ControlAppPresenceRegistry(
         return true
     }
 
-    private fun isUidOwner(uid: Int, packageName: String): Boolean {
-        return runCatching {
-            context.packageManager.getPackagesForUid(uid).orEmpty().contains(packageName)
-        }.getOrDefault(false)
-    }
-
     private companion object {
         const val COMPONENT = "ControlAppPresence"
     }
 }
 
 /** 设备地址集合为 null 时按进程判断占用，为空时表示该进程未占用任何设备。 */
-internal class ControllerPresence(private val owners: List<Pair<String, Set<String>?>> = emptyList()) {
+internal data class ControllerPresence(private val owners: List<Pair<String, Set<String>?>> = emptyList()) {
     fun packagesFor(address: String): Set<String> = buildSet {
         for ((name, devices) in owners) {
             if (devices == null || address.uppercase() in devices) add(name)

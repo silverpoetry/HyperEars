@@ -28,6 +28,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeviceSessionUiProjectorTest {
+    @get:org.junit.Rule
+    val chineseLabels = dev.hyperears.localization.ChineseLabels()
+
     private val confirmedAdapter = VivoEarbudAdapter().snapshot().copy(
         capabilities = EarbudCapabilities(battery = true, noiseControl = true, audioHandoff = true),
         batterySource = BatterySource.PRIVATE_PROTOCOL,

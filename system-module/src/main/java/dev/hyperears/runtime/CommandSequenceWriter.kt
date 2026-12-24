@@ -2,7 +2,10 @@ package dev.hyperears.runtime
 
 import dev.hyperears.integration.EarbudAdapter
 import dev.hyperears.integration.ProtocolPacket
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 
 internal fun EarbudAdapter.routeCommands(commands: List<ByteArray>): List<ProtocolPacket> =
     commands.flatMap { command ->
@@ -30,11 +33,14 @@ internal suspend fun writeAdapterCommand(
 internal suspend fun <T> writeCommandSequence(
     commands: List<T>,
     gapMs: Long,
+    isCurrent: () -> Boolean = { true },
     wait: suspend (Long) -> Unit = { delay(it) },
     write: suspend (T) -> Unit,
 ) {
     require(gapMs >= 0L)
     commands.forEachIndexed { index, command ->
+        currentCoroutineContext().ensureActive()
+        if (!isCurrent()) throw CancellationException("stale vendor-channel writer")
         write(command)
         if (gapMs > 0L && index != commands.lastIndex) wait(gapMs)
     }

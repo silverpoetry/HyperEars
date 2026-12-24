@@ -13,5 +13,5 @@ Original-version device reports, unit tests, CI and signed builds do not replace
 of changed protocol, lifecycle or card behavior. Do not use closing keywords for the original
 PR while revalidation is pending. An explicit maintainer exception applies only to that case.
 
-The premature #72 merge and #62 closure are recorded in `CONTRIBUTING.md`. On 2026-09-08 the
+The premature #72 merge and #62 closure are recorded in `docs/maintenance-history.md`. On 2026-09-08 the
 maintainer chose to retain that merge; this does not authorize repeating the exception.

@@ -5,25 +5,29 @@ import dev.hyperears.protocol.nicehck.NiceHckWireCodec
 /** Standard-behavior fallback for recognizable NiceHCK/YuanDao headsets. */
 open class NiceHckEarbudAdapter : StandardEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "NiceHCK headset"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
     override val controlApps: List<ControlAppSpec> = listOf(ControlAppCatalog.yuanDao)
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        return name.contains("nicehck") || name.contains("yuandao")
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "nicehck-family"
+
+        internal val definition = AdapterDefinition(
+            ID, "NiceHCK headset", AdapterResolution.FAMILY_MATCH, ::NiceHckEarbudAdapter,
+        ) { identity ->
+            if (identity.nativeSystemEarbud) return@AdapterDefinition false
+            val name = identity.normalizedName
+            name.contains("nicehck") || name.contains("yuandao")
+        }
     }
 }
 
 class NiceHckYuanDaoOrigAdapter : NiceHckEarbudAdapter() {
 
     override val id: String = ID
-    override val displayName: String = "NiceHCK YuanDao OriG in"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
     override val miLinkCardPresentationId: MiLinkCardPresentationId?
         get() = PRESENTATION_ID.takeIf { effectiveCapabilities().noiseControl }
@@ -36,11 +40,7 @@ class NiceHckYuanDaoOrigAdapter : NiceHckEarbudAdapter() {
         ),
     )
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        return name in ORIG_MODEL_NAMES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = NiceHckOrigProtocolSession()
 
@@ -55,6 +55,14 @@ class NiceHckYuanDaoOrigAdapter : NiceHckEarbudAdapter() {
             "nicehckorigin",
             "nicehckyuandaoorigin",
         )
+
+        internal val definition = AdapterDefinition(
+            ID, "NiceHCK YuanDao OriG in", AdapterResolution.EXACT_MATCH, ::NiceHckYuanDaoOrigAdapter,
+        ) { identity ->
+            if (identity.nativeSystemEarbud) return@AdapterDefinition false
+            val name = identity.normalizedName
+            name in ORIG_MODEL_NAMES
+        }
     }
 }
 
