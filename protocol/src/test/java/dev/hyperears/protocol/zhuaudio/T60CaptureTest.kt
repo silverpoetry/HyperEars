@@ -31,6 +31,13 @@ class T60CaptureTest {
     }
 
     @Test
+    fun secondCaptureSeparatesBatteryPushFromTheFollowUpRead() {
+        assertEquals(listOf(100, 88, 67), readFields("01 27 02 00 05 01 03 64 58 43")?.get(1))
+        assertNull(readFields("06 28 03 00 05 01 03 63 58 43"))
+        assertEquals(listOf(99, 88, 67), readFields("09 27 02 00 05 01 03 63 58 43")?.get(1))
+    }
+
+    @Test
     fun rejectsTruncationTrailingDataAndInvalidFieldLengths() {
         assertNull(readFields("02 27 02 00"))
         assertNull(readFields("02 27 02 00 05 01 03 3B 1C"))
