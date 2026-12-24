@@ -310,6 +310,17 @@ fingerprint when stable symbols and the exact-version table are unavailable.
 
 各依赖的二进制和许可证信息由 Gradle 依赖元数据及其上游项目提供。
 
+## SIMGOT OnClip ONE interoperability research
+
+The user-provided SIMGOT Control Android application (`com.simgotcontrol.audio`, version 1.1.4) was
+analyzed only to identify Bluetooth interoperability facts for the SIMGOT OnClip ONE, including
+Bluetrum SPP command/type identifiers and battery-field semantics. The application, APK, decompiled
+output, original source and vendor resources are not included or redistributed. HyperEars records
+only the minimum protocol facts needed for its independent WireCodec implementation; component
+battery percentages and left/right charging states were verified on a real device, while case
+charging-state support was confirmed unavailable through a side-by-side comparison with the
+vendor application. SIMGOT names and marks belong to their respective owners.
+
 ## Honor X5s Pro community contribution
 
 荣耀亲选耳机 X5s Pro（BTV-ME10）的 SPP 帧样本、字段映射与实机验证由 Te_River 在

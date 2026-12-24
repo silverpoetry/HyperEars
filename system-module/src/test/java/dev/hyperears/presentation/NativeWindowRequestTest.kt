@@ -318,6 +318,33 @@ class NativeWindowRequestTest {
     }
 
     @Test
+    fun nativeWindowProjectionPreservesSimultaneousChargingForBothEarsAndCase() {
+        val launched = request(null).let {
+            it.copy(
+                state = it.state.copy(
+                    adapter = it.state.adapter!!.copy(batterySource = BatterySource.PRIVATE_PROTOCOL),
+                ),
+            )
+        }
+        val battery = EarbudBattery(
+            left = BatteryReading(80, charging = true),
+            right = BatteryReading(70, charging = true),
+            case = BatteryReading(90, charging = true),
+        )
+        val latest = launched.copy(
+            state = launched.state.copy(revision = 2)
+                .withFeature(BatteryFeatureState(battery)),
+        )
+        val projection = requireNotNull(NativeHeadsetProjection.from(
+            requireNotNull(launched.forBinding(latest, producer)).state,
+        ))
+
+        assertEquals(listOf("80", "70", "90", "false", "false", "true", "true", "true"),
+            projection.airPodsStateArray().take(8))
+        assertEquals(7, projection.chargingMask())
+    }
+
+    @Test
     fun aggregateAndComponentReportsRetainOneWindowAndNeverDuplicateAggregateValues() {
         val launched = request(100)
         val components = launched.copy(state = launched.state.copy(
