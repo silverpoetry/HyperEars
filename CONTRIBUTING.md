@@ -106,7 +106,11 @@ node tools/validate-docs.mjs
 关闭原 PR。等待期间维护 PR 保持 Draft，原 PR 保持开放，不提前添加自动关闭原 PR 的关键字。
 原版实测、单元测试、CI 和签名构建分别记录，不能代替维护版实机复核。
 
-历史授权与各次实机反馈见[维护记录](docs/maintenance-history.md)。独立 PR 在 `changes/` 下提交简短的 Markdown 更新说明，发版时统一合并到 `CHANGELOG.md`。
+历史授权与各次实机反馈见[维护记录](docs/maintenance-history.md)。
+
+### 发布说明
+
+独立 PR 在 `changes/` 下提交简短的 Markdown 更新说明。发版时对照上一个正式版，按用户能用到的新功能、能感受到的改进和修复的问题整理到 `CHANGELOG.md`。同一功能的多次调整合并成一条，开发过程和测试步骤留在 PR 中。
 
 ### 维护兼容性和翻译
 
