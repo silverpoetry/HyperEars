@@ -1,6 +1,7 @@
 package dev.hyperears.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -10,11 +11,15 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import dev.hyperears.ui.components.LocalNavigationBlur
+import dev.hyperears.ui.components.LocalMiuixBackdrop
+import dev.hyperears.ui.components.rememberMiuixBlurBackdrop
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.lightColorScheme
 
 @Composable
 fun HyperEarsTheme(
@@ -52,15 +57,19 @@ fun HyperEarsTheme(
             val controller = remember(colorSchemeMode, darkTheme) {
                 ThemeController(
                     colorSchemeMode = colorSchemeMode,
+                    lightColors = lightColorScheme(surface = Color(0xFFF3F3F3)),
                     isDark = darkTheme,
                 )
             }
             MiuixTheme(controller = controller) {
                 CompositionLocalProvider(
                     LocalResolvedDarkTheme provides darkTheme,
-                    LocalNavigationBlur provides preferences.navigationBlur,
+                    LocalMiuixBackdrop provides rememberMiuixBlurBackdrop(preferences.navigationBlur),
                 ) {
-                    preservedContent(content)
+                    // Host overlays above the entire navigation tree, outside all sampled layers.
+                    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) {
+                        preservedContent(content)
+                    }
                 }
             }
         }

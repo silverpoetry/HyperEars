@@ -58,7 +58,7 @@
 
         <activity
             android:name=".MainActivity"
-            android:enableOnBackInvokedCallback="true"
+            android:enableOnBackInvokedCallback="false"
             android:exported="true"
             android:launchMode="singleTask">
             <intent-filter>

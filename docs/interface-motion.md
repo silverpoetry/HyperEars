@@ -1,19 +1,17 @@
 # 界面动效与渲染
 
 用“设置 → 调试 → 强制适配器 → 选择型号”检查一次完整的前进与返回。
-从型号页返回时，应先看到刚才的设备列表。取消返回后，搜索词、列表位置和选中的设备都要保留。
-这个路径也适用于检查连续点击、手势中断和进程恢复。
-
-主界面在清单中启用[预测性返回](https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture)。
-在 Android 15 手势导航下，长拖到半途停住，检查前后两页是否跟随手势，再分别验证松手和回撤。
-只测试返回键无法验证系统是否下发了手势进度。
+从型号页返回时，应先看到刚才的设备列表。
+系统返回手势松开确认后再播放退场动画。回撤时应停留在当前页，保留搜索词、列表位置和选中的设备。
+主界面在[清单](../system-module/src/main/AndroidManifest.xml)中关闭[预测性返回](https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture)。
+同时测试三键返回、手势返回和左上角返回键，确认每次只退出一层。
 
 ## 页面与控件
 
 | 操作 | 实现位置 | 约定 |
 | --- | --- | --- |
-| 切换主页、设置和关于 | [TopLevelNavigation](../system-module/src/main/java/dev/hyperears/ui/navigation/TopLevelNavigation.kt) | 分页器持有唯一的页码。点击标签时，Miuix 使用 `NavProgrammaticEasing`，Material 使用主题的空间动画。拖动期间内容跟手，松手后再吸附。 |
-| 打开子页面、返回或取消返回 | [HyperEarsApp](../system-module/src/main/java/dev/hyperears/ui/navigation/HyperEarsApp.kt) | 两种界面共用 `NavDisplay`。由 miuix-nav 处理进退场、遮罩和返回手势。新页面注册独立的可序列化路由，参数只传重建页面所需的标识。 |
+| 切换主页、设置和关于 | [TopLevelNavigation](../system-module/src/main/java/dev/hyperears/ui/navigation/TopLevelNavigation.kt) | 分页器持有唯一的页码。Miuix 标签使用 `springAnimateToPage`，Material 使用主题的空间动画。横滑交给 `pagerGestureOverride`，纵向拖动和速度留给列表。 |
+| 打开子页面、返回或取消返回 | [HyperEarsApp](../system-module/src/main/java/dev/hyperears/ui/navigation/HyperEarsApp.kt) | 两种界面共用 `NavDisplay`。由 miuix-nav 处理进退场和遮罩。新页面注册独立的可序列化路由，参数只传重建页面所需的标识。 |
 | 展开分组、增删设备、显示权限入口 | [InterfaceMotion](../system-module/src/main/java/dev/hyperears/ui/components/InterfaceMotion.kt) | 列表行使用稳定键和局部位移动画。短内容按高度展开。切换箭头只改图层旋转，状态点只在绘制时读取进度。 |
 | 模式、连接与电量变化 | [DashboardCardContent](../system-module/src/main/java/dev/hyperears/ui/dashboard/DashboardCardContent.kt) | 模式文字淡入淡出，操作可用性跟随最新状态。电量直接显示设备读数，保留未知值和缓存标记。 |
 | 弹窗与菜单 | 当前页面的主题组件 | 使用组件自己的进退场。关闭时保留退场内容，避免先清空标题或正文。 |
@@ -23,17 +21,26 @@
 
 ## 顶栏与底栏
 
-每页通过 [MiuixHyperEarsPage](../system-module/src/main/java/dev/hyperears/ui/components/MiuixHyperEarsPage.kt)
-拥有自己的滚动行为。一级页使用可折叠大标题，子页使用紧凑标题和返回键。
-把标题占用的高度放入列表的 `contentPadding`。检查首行、滚动中的标题和末行能否完整显示。
+[MiuixHyperEarsPage](../system-module/src/main/java/dev/hyperears/ui/components/MiuixHyperEarsPage.kt)
+统一提供可折叠标题、列表与安全区。子页使用 Miuix 返回箭头。列表的边缘回弹通过
+`overScrollVertical` 同步到顶栏，列表自带的回弹关闭。标题高度计入列表的 `contentPadding`。
 
-开启模糊且运行环境支持着色器时，顶栏采样本页内容，底栏采样分页器。
-采样层使用页面底色，卡片使用容器色。毛玻璃组件位于自身采样范围之外。
-关闭模糊时直接走普通绘制。悬浮和常规底栏共用实际高度测量，外观预览复用同一组件。
-Material 保持原生标题栏、底栏和字体层级。
+[GlassTopAppBar](https://compose-miuix-ui.github.io/miuix/components/glass/glasstopappbar)
+用页面底色逐渐遮住滚到标题后的内容。渐变由共享页面通过 `bandBrush` 提供，向标题下方延伸 22 dp。
+开启模糊且设备支持时，一级页的菜单、对话框和底栏共用分页器的背景，
+二级页的玻璃返回键采样本页列表。弹层由根 Scaffold 显示在底栏之上。关闭模糊时省去背景采样，
+保留同样的菜单进退场和点击区域。设置选项使用 `GlassDropdownPreference`，弹出时只有选中的行和菜单改变外观。
+悬浮和常规底栏共用实际高度测量，外观预览复用同一组件。Material 保留自己的标题栏、底栏、菜单和字体层级。
 
 ## 渲染与回归
 
+- 在主页点“设置”，趁翻页还没结束开始竖滑，从新页面已滑入的区域起手，分别向左、向右偏移。
+  列表应随手指滚动并留在设置页。
+  反向再测一次横滑，覆盖列表惯性滚动和边缘回弹期间的翻页。再次进入各标签时检查原滚动位置。
+- 打开“连接时显示”，比较弹出前后页面空白处与相邻卡片的亮度。测试点空白、点选菜单项、系统返回，
+  以及模糊关闭、深色、字体放大和屏幕边缘时的菜单位置。
+- 以相同的持续时间和位移上下往返滚动设置页。模糊与悬浮底栏同时打开、同时关闭各测一组。
+  单独记录切页中第一次触摸和稳定滚动的表现。
 - 在使用数据的页面收集状态。被完全遮挡的页面保留返回所需的状态，暂停绘制和页面数据订阅。
 - 按输入变化重算排序和搜索。兼容目录的读取与匹配在后台执行，快速输入时仅提交最新查询的结果。
   按型号组织懒列表，搜索时直接移除过期结果，避免整组旧机型从屏幕上滑过。

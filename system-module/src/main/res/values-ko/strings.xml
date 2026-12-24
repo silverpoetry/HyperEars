@@ -174,7 +174,7 @@
     <string name="module_requested_card_update">모듈이 카드 갱신 요청</string>
     <string name="moondrop">MOONDROP</string>
     <string name="navigation_bar">메뉴 표시줄</string>
-    <string name="navigation_blur_summary">상단 바와 하단 바의 배경을 흐리게 표시합니다.</string>
+    <string name="navigation_blur_summary">메뉴, 대화상자, 뒤로 가기 버튼과 하단 바의 배경을 흐리게 표시합니다.</string>
     <string name="new_version_found">새 버전 %1$s 발견</string>
     <string name="no_adapter_snapshot_yet">어댑터 스냅샷 없음</string>
     <string name="no_confirmation_needed">확인 불필요</string>

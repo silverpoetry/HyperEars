@@ -2,7 +2,6 @@ package dev.hyperears.ui.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,13 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -38,16 +38,16 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.rememberLifecycleOwner
 import dev.hyperears.R
 import dev.hyperears.localization.localizedText
-import dev.hyperears.ui.components.InterfaceMotion
-import dev.hyperears.ui.components.rememberMiuixBlurBackdrop
+import dev.hyperears.ui.components.LocalMiuixBackdrop
 import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiStyle
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.pagerGestureOverride
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 internal enum class TopLevelDestination(
     @StringRes private val labelRes: Int,
@@ -61,37 +61,6 @@ internal enum class TopLevelDestination(
     val label: String get() = localizedText(labelRes)
 }
 
-/**
- * Serializes programmatic pager animations without mirroring pager selection into separate state.
- * The pager remains the only source of truth for both visual renderers.
- */
-@Stable
-private class TopLevelPagerController(
-    private val pagerState: PagerState,
-    private val coroutineScope: CoroutineScope,
-    private val motion: AnimationSpec<Float>,
-) {
-    val indicatorPage: Int
-        get() = pagerState.targetPage
-
-    private var navigationJob: Job? = null
-
-    fun navigateTo(index: Int) {
-        if (index !in 0 until pagerState.pageCount) return
-        if (index == pagerState.targetPage) return
-
-        navigationJob?.cancel()
-        navigationJob = coroutineScope.launch {
-            val currentJob = coroutineContext.job
-            try {
-                pagerState.animateScrollToPage(index, animationSpec = motion)
-            } finally {
-                if (navigationJob == currentJob) navigationJob = null
-            }
-        }
-    }
-}
-
 @Composable
 internal fun HyperEarsTopLevelNavigation(
     preferences: UiPreferences,
@@ -100,15 +69,21 @@ internal fun HyperEarsTopLevelNavigation(
 ) {
     val pagerState = rememberPagerState(pageCount = { TopLevelDestination.entries.size })
     val coroutineScope = rememberCoroutineScope()
-    val motion = when (preferences.style) {
-        UiStyle.MIUIX -> InterfaceMotion.tabMotion
-        UiStyle.MATERIAL3 -> MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val miuix = preferences.style == UiStyle.MIUIX
+    val materialMotion = if (miuix) null else MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val navigateToPage: (Int) -> Unit = remember(pagerState, coroutineScope, materialMotion) {
+        { index ->
+            if (index in 0 until pagerState.pageCount && index != pagerState.targetPage) {
+                coroutineScope.launch {
+                    if (materialMotion == null) {
+                        pagerState.springAnimateToPage(index)
+                    } else {
+                        pagerState.animateScrollToPage(index, animationSpec = materialMotion)
+                    }
+                }
+            }
+        }
     }
-    val pagerController = remember(pagerState, coroutineScope, motion) {
-        TopLevelPagerController(pagerState, coroutineScope, motion)
-    }
-    val selectedPageProvider = remember(pagerController) { { pagerController.indicatorPage } }
-    val navigateToPage = remember(pagerController) { pagerController::navigateTo }
     val dashboardVisible = pagerState.settledPage == TopLevelDestination.DASHBOARD.ordinal
     val currentVisibilityCallback = rememberUpdatedState(onDashboardVisibilityChanged)
 
@@ -129,7 +104,7 @@ internal fun HyperEarsTopLevelNavigation(
 
         UiStyle.MIUIX -> MiuixTopLevelShell(
             pagerState = pagerState,
-            selectedPage = selectedPageProvider,
+            selectedPage = { pagerState.targetPage },
             onNavigate = navigateToPage,
             preferences = preferences,
             pageContent = { index, bottomPadding -> pageContent(TopLevelDestination.entries[index], bottomPadding) },
@@ -174,7 +149,7 @@ private fun MiuixTopLevelShell(
     preferences: UiPreferences,
     pageContent: @Composable (Int, Dp) -> Unit,
 ) {
-    val backdrop = rememberMiuixBlurBackdrop(preferences.navigationBlur)
+    val backdrop = LocalMiuixBackdrop.current
     val density = LocalDensity.current
     var barHeightPx by remember(preferences.floatingNavigationBar, density) { mutableIntStateOf(0) }
     val bottomPadding = if (barHeightPx > 0) with(density) { barHeightPx.toDp() }
@@ -209,14 +184,31 @@ private fun TopLevelPager(
     miuix: Boolean = false,
     pageContent: @Composable (Int) -> Unit,
 ) {
+    // Prepare the other two tabs after the first frame, before the first swipe needs them.
+    var ready by remember(pagerState) { mutableStateOf(false) }
+    LaunchedEffect(pagerState) {
+        withFrameNanos { }
+        ready = true
+    }
+    val fling = if (miuix) {
+        PagerDefaults.flingBehavior(pagerState, snapAnimationSpec = PagerNavigationSpringSpec)
+    } else {
+        PagerDefaults.flingBehavior(pagerState)
+    }
     HorizontalPager(
         state = pagerState,
         key = { TopLevelDestination.entries[it].name },
-        flingBehavior = if (miuix) PagerDefaults.flingBehavior(pagerState, snapAnimationSpec = InterfaceMotion.tabSnap)
-            else PagerDefaults.flingBehavior(pagerState),
+        beyondViewportPageCount = if (ready) pagerState.pageCount - 1 else 0,
+        // Miuix handles touch, trackpads and accessibility. A second recognizer would take
+        // the next vertical drag while the horizontal animation is still settling.
+        userScrollEnabled = false,
+        pageNestedScrollConnection = PagerGestureNestedScrollConnection,
+        overscrollEffect = null,
+        flingBehavior = fling,
         modifier = modifier
             .fillMaxSize()
-            .padding(padding),
+            .padding(padding)
+            .pagerGestureOverride(pagerState, fling),
         pageContent = { page ->
             // A prefetched neighbor can be laid out without subscribing to live Bluetooth reports.
             val ceiling = if (pagerState.settledPage == page) Lifecycle.State.RESUMED else Lifecycle.State.STARTED

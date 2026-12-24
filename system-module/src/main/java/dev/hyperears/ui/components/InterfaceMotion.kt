@@ -2,7 +2,6 @@ package dev.hyperears.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,12 +18,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import dev.hyperears.ui.theme.UiStyle
 import top.yukonga.miuix.kmp.glass.GlassMotion
-import top.yukonga.miuix.kmp.nav.runtime.NavProgrammaticEasing
 
 internal object InterfaceMotion {
-    // Match miuix-nav's programmatic transition. Direct manipulation uses the pager's fling behavior.
-    val tabMotion = tween<Float>(durationMillis = 500, easing = NavProgrammaticEasing)
-    val tabSnap = GlassMotion.barExpand<Float>()
+    val arrowRotation = GlassMotion.barExpand<Float>()
     val appear = GlassMotion.navShowHide<Float>()
     val disappear = GlassMotion.barCollapse<Float>()
     val placement = GlassMotion.default<IntOffset>()
@@ -50,7 +46,7 @@ internal fun Modifier.motionItem(scope: LazyItemScope, style: UiStyle): Modifier
 internal fun Modifier.disclosureArrow(expanded: Boolean, style: UiStyle): Modifier {
     val rotation = animateFloatAsState(
         targetValue = if (expanded) 90f else 0f,
-        animationSpec = if (style == UiStyle.MIUIX) InterfaceMotion.tabSnap
+        animationSpec = if (style == UiStyle.MIUIX) InterfaceMotion.arrowRotation
         else MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "disclosure",
     )

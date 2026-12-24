@@ -29,6 +29,7 @@ import dev.hyperears.ui.about.AboutScreen
 import dev.hyperears.ui.about.CompatibilityScreen
 import dev.hyperears.ui.about.MiuixAboutScreen
 import dev.hyperears.ui.about.MiuixCompatibilityScreen
+import dev.hyperears.ui.components.MiuixDialog
 import dev.hyperears.ui.dashboard.DashboardRuntimeState
 import dev.hyperears.ui.dashboard.DashboardScreen
 import dev.hyperears.ui.dashboard.DashboardUiState
@@ -47,12 +48,12 @@ import dev.hyperears.update.ReleaseInfo
 import dev.hyperears.update.UpdateCheckResult
 import dev.hyperears.update.UpdateCheckUiState
 import kotlinx.coroutines.flow.StateFlow
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
-import top.yukonga.miuix.kmp.window.WindowDialog
-import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
 
 @Composable
 fun HyperEarsApp(
@@ -187,7 +188,7 @@ fun HyperEarsApp(
     }
 }
 
-/** NavDisplay retains the previous page for back gestures. An opaque cover needs no draw or accessibility work. */
+/** NavDisplay retains the previous page for the return transition. An opaque cover needs no draw or accessibility work. */
 @Composable
 private fun PageLayer(content: @Composable () -> Unit) {
     val transition = LocalNavTransitionScope.current
@@ -240,24 +241,23 @@ private fun MiuixUpdateDialog(
     onDismiss: () -> Unit,
     onOpenRelease: (ReleaseInfo) -> Unit,
 ) {
-    WindowDialog(
+    MiuixDialog(
         show = show,
         title = stringResource(R.string.new_version_found, available.release.version),
         summary = stringResource(R.string.download_the_update_from_github_releases),
         onDismissRequest = onDismiss,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MiuixTextButton(
-                text = stringResource(R.string.later),
-                onClick = onDismiss,
-                modifier = Modifier.weight(1f),
-            )
-            MiuixTextButton(
-                text = stringResource(R.string.view_release),
+            GlassDialogButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                MiuixText(stringResource(R.string.later))
+            }
+            GlassDialogButton(
                 onClick = { onOpenRelease(available.release) },
                 modifier = Modifier.weight(1f),
-                colors = MiuixButtonDefaults.textButtonColorsPrimary(),
-            )
+                role = GlassDialogButtonRole.Primary,
+            ) {
+                MiuixText(stringResource(R.string.view_release))
+            }
         }
     }
 }

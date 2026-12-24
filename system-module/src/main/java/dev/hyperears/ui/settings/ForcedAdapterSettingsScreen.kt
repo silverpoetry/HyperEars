@@ -5,13 +5,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
@@ -28,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -45,6 +43,10 @@ import dev.hyperears.ui.theme.UiStyle
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -68,61 +70,58 @@ fun ForcedAdapterSettingsScreen(
     val names = remember(groups) { groups.flatMap { it.adapters }.associate { it.id to it.displayName } }
     val filtered = if (selectedAddress != null) remember(groups, query) { filterProbeGroups(groups, query) } else emptyList()
     val title = if (selectedAddress == null) stringResource(R.string.force_adapter) else stringResource(R.string.select_adapter)
-    val content: @Composable (PaddingValues, NestedScrollConnection) -> Unit = { padding, scroll ->
-        LazyColumn(
-            state = rememberLazyListState(),
-            modifier = Modifier.fillMaxSize()
-                .nestedScroll(scroll),
-            contentPadding = padding.listInsets(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            val address = selectedAddress
-            if (address == null) {
-                item(key = "description") {
-                    ProbeText(style, stringResource(R.string.force_adapter_hint), false)
-                }
-                if (devices.isEmpty()) {
-                    item(key = "empty") { ProbeText(style, stringResource(R.string.connect_a_headset_to_select_a_device), false) }
-                }
-                items(devices, key = ForcedAdapterDevice::address) { device ->
-                    val selection = settings.forcedAdapterIds[device.address]
-                    ProbeChoice(style, device.name,
-                        (if (device.connected) stringResource(R.string.connected) else stringResource(R.string.not_connected)) + " · " +
-                            (selection?.let { names[it] ?: stringResource(R.string.adapter_unavailable) } ?: stringResource(R.string.automatic_detection)),
-                        selected = false, enabled = true, navigation = true,
-                    ) { onSelectDevice(device.address) }
-                }
-            } else {
-                item(key = "device") {
-                    ProbeText(style, devices.firstOrNull { it.address == address }?.name ?: address, true)
-                    ProbeText(style, stringResource(R.string.force_adapter_explanation), false)
-                }
-                item(key = "search") { ProbeSearch(style, query) { query = it } }
-                item(key = "automatic") {
-                    ProbeChoice(style, stringResource(R.string.automatic_detection), stringResource(R.string.use_default_matching_rules), settings.forcedAdapterIds[address] == null,
-                        enabled = true) { onSettingsChanged(settings.withForcedAdapter(address, null)) }
-                }
-                filtered.forEach { group ->
-                    item(key = "group-${group.id}") { ProbeText(style, group.displayName, true) }
-                    items(group.adapters, key = { "adapter-${it.id}" }) { adapter ->
-                        val enabled = adapter.id !in settings.disabledAdapterIds
-                        ProbeChoice(style, adapter.displayName,
-                            if (enabled) adapter.id else stringResource(R.string.adapter_disabled_hint),
-                            selected = settings.forcedAdapterIds[address] == adapter.id, enabled = enabled,
-                        ) { onSettingsChanged(settings.withForcedAdapter(address, adapter.id)) }
-                    }
-                }
-                if (filtered.isEmpty()) item(key = "no-results") { ProbeText(style, stringResource(R.string.no_matching_adapter), false) }
+    val rows: LazyListScope.() -> Unit = {
+        val address = selectedAddress
+        if (address == null) {
+            item(key = "description") {
+                ProbeText(style, stringResource(R.string.force_adapter_hint), false)
             }
+            if (devices.isEmpty()) {
+                item(key = "empty") { ProbeText(style, stringResource(R.string.connect_a_headset_to_select_a_device), false) }
+            }
+            items(devices, key = ForcedAdapterDevice::address) { device ->
+                val selection = settings.forcedAdapterIds[device.address]
+                ProbeChoice(style, device.name,
+                    (if (device.connected) stringResource(R.string.connected) else stringResource(R.string.not_connected)) + " · " +
+                        (selection?.let { names[it] ?: stringResource(R.string.adapter_unavailable) } ?: stringResource(R.string.automatic_detection)),
+                    selected = false, enabled = true, navigation = true,
+                ) { onSelectDevice(device.address) }
+            }
+        } else {
+            item(key = "device") {
+                ProbeText(style, devices.firstOrNull { it.address == address }?.name ?: address, true)
+                ProbeText(style, stringResource(R.string.force_adapter_explanation), false)
+            }
+            item(key = "search") { ProbeSearch(style, query) { query = it } }
+            item(key = "automatic") {
+                ProbeChoice(style, stringResource(R.string.automatic_detection), stringResource(R.string.use_default_matching_rules), settings.forcedAdapterIds[address] == null,
+                    enabled = true) { onSettingsChanged(settings.withForcedAdapter(address, null)) }
+            }
+            filtered.forEach { group ->
+                item(key = "group-${group.id}") { ProbeText(style, group.displayName, true) }
+                items(group.adapters, key = { "adapter-${it.id}" }) { adapter ->
+                    val enabled = adapter.id !in settings.disabledAdapterIds
+                    ProbeChoice(style, adapter.displayName,
+                        if (enabled) adapter.id else stringResource(R.string.adapter_disabled_hint),
+                        selected = settings.forcedAdapterIds[address] == adapter.id, enabled = enabled,
+                    ) { onSettingsChanged(settings.withForcedAdapter(address, adapter.id)) }
+                }
+            }
+            if (filtered.isEmpty()) item(key = "no-results") { ProbeText(style, stringResource(R.string.no_matching_adapter), false) }
         }
     }
     when (style) {
         UiStyle.MATERIAL3 -> HyperEarsPage(title = title, onNavigateBack = onNavigateBack) { padding, behavior ->
-            content(padding, behavior.nestedScrollConnection)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().nestedScroll(behavior.nestedScrollConnection),
+                contentPadding = padding.listInsets(),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                content = rows,
+            )
         }
-        UiStyle.MIUIX -> MiuixHyperEarsPage(title = title, onNavigateBack = onNavigateBack) { padding, behavior ->
-            content(padding, behavior.nestedScrollConnection)
-        }
+        UiStyle.MIUIX -> MiuixHyperEarsPage(
+            title = title, onNavigateBack = onNavigateBack, spacing = 6.dp, content = rows,
+        )
     }
 }
 
@@ -151,11 +150,15 @@ private fun ProbeChoice(
             enter = fadeIn(effects),
             exit = fadeOut(effects),
         ) {
-            val icon = if (navigation) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Default.Check
             val description = if (selected) stringResource(R.string.current_choice) else null
             when (style) {
-                UiStyle.MATERIAL3 -> Icon(icon, description)
-                UiStyle.MIUIX -> MiuixIcon(icon, description, tint = MiuixTheme.colorScheme.primary)
+                UiStyle.MATERIAL3 -> Icon(
+                    if (navigation) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Default.Check,
+                    description,
+                )
+                UiStyle.MIUIX -> MiuixIcon(
+                    rememberSymbolPainter(MiuixIcons.Symbol.Ok), description, tint = MiuixTheme.colorScheme.primary,
+                )
             }
         }
     }
@@ -166,10 +169,14 @@ private fun ProbeChoice(
             modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
         )
         UiStyle.MIUIX -> MiuixCard(modifier = Modifier.fillMaxWidth()) {
-            BasicComponent(
-                title = title, summary = detail, enabled = enabled, onClick = onClick,
-                endActions = { trailing() },
-            )
+            if (navigation) {
+                ArrowPreference(title = title, summary = detail, enabled = enabled, onClick = onClick)
+            } else {
+                BasicComponent(
+                    title = title, summary = detail, enabled = enabled, onClick = onClick,
+                    endActions = { trailing() },
+                )
+            }
         }
     }
 }

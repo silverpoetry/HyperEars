@@ -174,7 +174,7 @@
     <string name="module_requested_card_update">模組發起卡片更新</string>
     <string name="moondrop">MOONDROP / 水月雨</string>
     <string name="navigation_bar">選單欄</string>
-    <string name="navigation_blur_summary">為頂欄和底欄開啟背景模糊。</string>
+    <string name="navigation_blur_summary">為選單、對話框、返回鍵和底欄開啟背景模糊。</string>
     <string name="new_version_found">發現新版本 %1$s</string>
     <string name="no_adapter_snapshot_yet">尚無 Adapter 快照</string>
     <string name="no_confirmation_needed">無需確認</string>

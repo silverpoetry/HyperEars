@@ -44,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +59,7 @@ import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.MoreSettingsTarget
 import dev.hyperears.ui.components.HyperEarsPage
 import dev.hyperears.ui.components.MiuixHyperEarsPage
+import dev.hyperears.ui.components.MiuixSectionTitle
 import dev.hyperears.ui.components.PreferenceReveal
 import dev.hyperears.ui.components.disclosureArrow
 import dev.hyperears.ui.components.listInsets
@@ -708,30 +708,25 @@ private fun SettingsList(
     onNavigateBack: (() -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val spacing = if (style == UiStyle.MIUIX) 12.dp else 16.dp
-    val list: @Composable (PaddingValues, NestedScrollConnection) -> Unit = { padding, scroll ->
-        LazyColumn(
-            state = state,
-            modifier = Modifier.fillMaxSize()
-                .nestedScroll(scroll),
-            contentPadding = padding.listInsets(horizontal = spacing, bottom = bottom),
-            verticalArrangement = Arrangement.spacedBy(spacing),
-            content = content,
-        )
-    }
     when (style) {
-        UiStyle.MIUIX -> MiuixHyperEarsPage(title, onNavigateBack = onNavigateBack) { padding, scroll ->
-            list(padding, scroll.nestedScrollConnection)
-        }
+        UiStyle.MIUIX -> MiuixHyperEarsPage(
+            title = title, onNavigateBack = onNavigateBack, state = state, bottom = bottom, content = content,
+        )
         UiStyle.MATERIAL3 -> HyperEarsPage(title, onNavigateBack = onNavigateBack) { padding, scroll ->
-            list(padding, scroll.nestedScrollConnection)
+            LazyColumn(
+                state = state,
+                modifier = Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
+                contentPadding = padding.listInsets(horizontal = 16.dp, bottom = bottom),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                content = content,
+            )
         }
     }
 }
 
 @Composable
 private fun UiStyle.Section(title: String) {
-    if (this == UiStyle.MIUIX) MiuixPreferenceSectionTitle(title) else PreferenceSectionTitle(title)
+    if (this == UiStyle.MIUIX) MiuixSectionTitle(title) else PreferenceSectionTitle(title)
 }
 
 @Composable

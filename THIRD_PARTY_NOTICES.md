@@ -284,7 +284,7 @@ Core / Buds3 FE 的参考布局仍有 TODO，不把家族外推记为实测，�
 - Version used by HyperEars: `0.9.5-rc06`
 - Upstream license: Apache License 2.0
 
-应用使用 miuix-nav 管理子页面与返回手势。Miuix 风格的顶栏和悬浮底栏分别使用上游
+应用使用 miuix-nav 管理子页面和返回动画。Miuix 风格的顶栏和悬浮底栏分别使用上游
 `GlassTopAppBar` 与 `GlassNavigationBar`，配合其背景采样、模糊和动效组件。
 
 ## KernelSU UI reference
@@ -293,6 +293,7 @@ Core / Buds3 FE 的参考布局仍有 TODO，不把家族外推记为实测，�
 - Upstream license: GNU GPL-3.0
 
 界面设置的独立页面、界面缩放与普通菜单栏模糊参考 KernelSU Manager。
+分页手势、列表回弹与弹层组织参考 [KernelSU Manager a142d896](https://github.com/tiann/KernelSU/tree/a142d89611cdc1accbb633da050fee30673f4a2b/manager/app/src/main/java/me/weishu/kernelsu/ui)，使用 Miuix 提供的组件和手势处理。
 早期从上述提交适配的悬浮底栏、动画和手势代码已移除，由 Miuix 原生组件替代。
 HyperEars 仅接入自身三个顶层页面，未引入 KernelSU 的 Root 管理业务、品牌资源或应用状态代码。
 

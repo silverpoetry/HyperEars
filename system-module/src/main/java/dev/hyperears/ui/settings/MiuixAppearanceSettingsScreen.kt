@@ -1,24 +1,16 @@
 package dev.hyperears.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import dev.hyperears.R
 import dev.hyperears.ui.components.MiuixHyperEarsPage
-import dev.hyperears.ui.components.listInsets
-import dev.hyperears.ui.components.rememberSwitchHaptics
+import dev.hyperears.ui.components.MiuixSectionTitle
 import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiThemeMode
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -27,7 +19,6 @@ import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -39,74 +30,65 @@ fun MiuixAppearanceSettingsScreen(
     MiuixHyperEarsPage(
         title = stringResource(R.string.interface_settings),
         onNavigateBack = onNavigateBack,
-    ) { padding, behavior ->
-        LazyColumn(
-            state = rememberLazyListState(),
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(behavior.nestedScrollConnection),
-            contentPadding = padding.listInsets(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "preview") {
-                AppearancePreview(
-                    preferences = preferences,
-                    backgroundColor = MiuixTheme.colorScheme.surface,
-                    cardColor = MiuixTheme.colorScheme.surfaceContainer,
-                    accentColor = MiuixTheme.colorScheme.primary,
-                    contentColor = MiuixTheme.colorScheme.onBackground,
-                )
-            }
-            item(key = "theme-header") {
-                MiuixAppearanceSectionTitle(stringResource(R.string.theme))
-            }
-            item(key = "theme-mode") {
-                TabRow(
-                    tabs = UiThemeMode.entries.map(UiThemeMode::displayName),
-                    selectedTabIndex = UiThemeMode.entries.indexOf(preferences.themeMode),
-                    onTabSelected = { index ->
-                        UiThemeMode.entries.getOrNull(index)?.let { mode ->
-                            if (mode != preferences.themeMode) {
-                                onPreferencesChanged(preferences.copy(themeMode = mode))
-                            }
+    ) {
+        item(key = "preview") {
+            AppearancePreview(
+                preferences = preferences,
+                backgroundColor = MiuixTheme.colorScheme.surface,
+                cardColor = MiuixTheme.colorScheme.surfaceContainer,
+                accentColor = MiuixTheme.colorScheme.primary,
+                contentColor = MiuixTheme.colorScheme.onBackground,
+            )
+        }
+        item(key = "theme-header") {
+            MiuixSectionTitle(stringResource(R.string.theme))
+        }
+        item(key = "theme-mode") {
+            TabRow(
+                tabs = UiThemeMode.entries.map(UiThemeMode::displayName),
+                selectedTabIndex = UiThemeMode.entries.indexOf(preferences.themeMode),
+                onTabSelected = { index ->
+                    UiThemeMode.entries.getOrNull(index)?.let { mode ->
+                        if (mode != preferences.themeMode) {
+                            onPreferencesChanged(preferences.copy(themeMode = mode))
                         }
+                    }
+                },
+            )
+        }
+        item(key = "navigation-header") {
+            MiuixSectionTitle(stringResource(R.string.navigation_bar))
+        }
+        item(key = "navigation") {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                MiuixSwitchPreference(
+                    title = stringResource(R.string.blur),
+                    summary = stringResource(R.string.navigation_blur_summary),
+                    checked = preferences.navigationBlur,
+                    onCheckedChange = { enabled ->
+                        onPreferencesChanged(preferences.copy(navigationBlur = enabled))
+                    },
+                )
+                MiuixSwitchPreference(
+                    title = stringResource(R.string.floating_bottom_bar),
+                    summary = stringResource(R.string.floating_bar_summary),
+                    checked = preferences.floatingNavigationBar,
+                    onCheckedChange = { enabled ->
+                        onPreferencesChanged(
+                            preferences.copy(floatingNavigationBar = enabled),
+                        )
                     },
                 )
             }
-            item(key = "navigation-header") {
-                MiuixAppearanceSectionTitle(stringResource(R.string.navigation_bar))
-            }
-            item(key = "navigation") {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    MiuixAppearanceSwitch(
-                        title = stringResource(R.string.blur),
-                        summary = stringResource(R.string.navigation_blur_summary),
-                        checked = preferences.navigationBlur,
-                        onCheckedChange = { enabled ->
-                            onPreferencesChanged(preferences.copy(navigationBlur = enabled))
-                        },
-                    )
-                    MiuixAppearanceSwitch(
-                        title = stringResource(R.string.floating_bottom_bar),
-                        summary = stringResource(R.string.floating_bar_summary),
-                        checked = preferences.floatingNavigationBar,
-                        onCheckedChange = { enabled ->
-                            onPreferencesChanged(
-                                preferences.copy(floatingNavigationBar = enabled),
-                            )
-                        },
-                    )
-                }
-            }
-            item(key = "display-header") {
-                MiuixAppearanceSectionTitle(stringResource(R.string.display))
-            }
-            item(key = "display") {
-                MiuixScalePreference(
-                    preferences = preferences,
-                    onPreferencesChanged = onPreferencesChanged,
-                )
-            }
+        }
+        item(key = "display-header") {
+            MiuixSectionTitle(stringResource(R.string.display))
+        }
+        item(key = "display") {
+            MiuixScalePreference(
+                preferences = preferences,
+                onPreferencesChanged = onPreferencesChanged,
+            )
         }
     }
 }
@@ -145,33 +127,4 @@ private fun MiuixScalePreference(
             },
         )
     }
-}
-
-@Composable
-private fun MiuixAppearanceSwitch(
-    title: String,
-    summary: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val haptics = rememberSwitchHaptics()
-    SwitchPreference(
-        title = title,
-        summary = summary,
-        checked = checked,
-        onCheckedChange = { enabled ->
-            haptics.perform(enabled)
-            onCheckedChange(enabled)
-        },
-    )
-}
-
-@Composable
-private fun MiuixAppearanceSectionTitle(title: String) {
-    Text(
-        text = title,
-        modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 2.dp),
-        style = MiuixTheme.textStyles.subtitle,
-        color = MiuixTheme.colorScheme.onBackgroundVariant,
-    )
 }

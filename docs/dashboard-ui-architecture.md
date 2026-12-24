@@ -23,7 +23,7 @@
 
 界面风格、明暗模式和缩放保存在应用的 `UiPreferencesStore`。
 Material 3 使用 Android 动态配色和标准 `NavigationBar`。
-Miuix 使用自身配色，顶栏通过 `GlassTopAppBar` 在内容滚过时逐渐模糊。
+Miuix 的 `GlassTopAppBar` 随滚动淡化标题背后的内容。返回键、菜单和底栏按外观偏好采样各自的背景。
 悬浮底栏使用 `GlassNavigationBar`，组件根据分页器的目标页更新指示器。
 每项首选宽度为 84dp，三项共 252dp。底栏居中，窄屏保留两侧 24dp 的空间并按可用宽度收缩。
 底部间距取 24dp 与系统导航栏、窗口标题栏及屏幕缺口安全区的最大值，不重复累加安全区。

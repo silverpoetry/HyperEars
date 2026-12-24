@@ -6,11 +6,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,7 +16,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -27,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hyperears.R
 import dev.hyperears.ui.components.MiuixHyperEarsPage
-import dev.hyperears.ui.components.listInsets
+import dev.hyperears.ui.components.MiuixSectionTitle
 import dev.hyperears.ui.theme.UiStyle
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.InputField
@@ -37,70 +33,59 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun MiuixCompatibilityScreen(onNavigateBack: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    val filteredBrands = rememberSupportResults(query)
+    val focusManager = LocalFocusManager.current
+    val closeSearch = {
+        query = ""
+        searchExpanded = false
+        focusManager.clearFocus()
+    }
+
     MiuixHyperEarsPage(
         title = stringResource(R.string.compatibility),
         onNavigateBack = onNavigateBack,
-    ) { pagePadding, scrollBehavior ->
-        var query by rememberSaveable { mutableStateOf("") }
-        var searchExpanded by rememberSaveable { mutableStateOf(false) }
-        val filteredBrands = rememberSupportResults(query)
-        val focusManager = LocalFocusManager.current
-        val closeSearch = {
-            query = ""
-            searchExpanded = false
-            focusManager.clearFocus()
+        top = 8.dp,
+        spacing = 0.dp,
+    ) {
+        item(key = "search") {
+            SearchBar(
+                inputField = {
+                    InputField(
+                        query = query,
+                        onQueryChange = { query = it },
+                        onSearch = {
+                            searchExpanded = false
+                            focusManager.clearFocus()
+                        },
+                        expanded = searchExpanded,
+                        onExpandedChange = { searchExpanded = it },
+                        label = stringResource(R.string.search_brands_models_or_capabilities),
+                    )
+                },
+                expanded = searchExpanded,
+                onExpandedChange = { searchExpanded = it },
+                outsideEndAction = {
+                    Text(
+                        text = stringResource(R.string.cancel),
+                        modifier = Modifier
+                            .padding(end = 12.dp)
+                            .clickable(onClick = closeSearch),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MiuixTheme.colorScheme.primary,
+                    )
+                },
+            ) {}
         }
-
-        LazyColumn(
-            state = rememberLazyListState(),
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = pagePadding.listInsets(top = 8.dp),
-        ) {
-            item(key = "search") {
-                SearchBar(
-                    inputField = {
-                        InputField(
-                            query = query,
-                            onQueryChange = { query = it },
-                            onSearch = {
-                                searchExpanded = false
-                                focusManager.clearFocus()
-                            },
-                            expanded = searchExpanded,
-                            onExpandedChange = { searchExpanded = it },
-                            label = stringResource(R.string.search_brands_models_or_capabilities),
-                        )
-                    },
-                    expanded = searchExpanded,
-                    onExpandedChange = { searchExpanded = it },
-                    outsideEndAction = {
-                        Text(
-                            text = stringResource(R.string.cancel),
-                            modifier = Modifier
-                                .padding(end = 12.dp)
-                                .clickable(onClick = closeSearch),
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MiuixTheme.colorScheme.primary,
-                        )
-                    },
-                ) {}
-            }
-            supportRows(filteredBrands, UiStyle.MIUIX)
-        }
+        supportRows(filteredBrands, UiStyle.MIUIX)
     }
 }
 
 @Composable
 internal fun MiuixCompatibilityHeading(brand: SupportBrand) {
-    Text(
-        text = brand.name,
-        modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 2.dp),
-        style = MiuixTheme.textStyles.subtitle,
-        color = MiuixTheme.colorScheme.onBackgroundVariant,
-    )
+    MiuixSectionTitle(brand.name)
 }
 
 @Composable
