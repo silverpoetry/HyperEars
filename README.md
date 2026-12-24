@@ -8,9 +8,20 @@
 [![Release](https://img.shields.io/github/v/release/silverpoetry/HyperEars?display_name=tag)](https://github.com/silverpoetry/HyperEars/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
 
-HyperEars 让第三方蓝牙耳机接入小米澎湃 OS 的融合设备中心。连接耳机后，可以在卡片里查看电量、调节音量，并在支持的型号上切换降噪和通透。点击“更多设置”可打开厂商 App，继续调整均衡器、手势等功能。
+HyperEars 是一款独立开发的 LSPosed 模块，让第三方蓝牙耳机接入小米澎湃 OS 的融合设备中心。连接耳机后，可以在卡片里查看电量、调节音量，并在支持的型号上切换降噪和通透。点击“更多设置”可打开厂商 App，继续调整均衡器、手势等功能。
 
-[下载正式版](https://github.com/silverpoetry/HyperEars/releases/latest) · [按型号查功能](docs/models.md) · [查看更新](CHANGELOG.md)
+[下载正式版](https://github.com/silverpoetry/HyperEars/releases/latest) · [按型号查功能](docs/models.md) · [查看更新](CHANGELOG.md) · [品牌声明](#品牌与商标声明)
+
+## 支持的耳机
+
+HyperEars 支持以下品牌的部分型号。点击品牌，查看对应耳机的电量显示、可用模式和适配依据。
+
+- [华为](docs/models.md#华为) · [荣耀](docs/models.md#荣耀) · [vivo / iQOO](docs/models.md#vivo--iqoo) · [OPPO Enco](docs/models.md#oppo-enco) · [一加 OnePlus](docs/models.md#oneplus--一加) · [三星 Galaxy Buds](docs/models.md#samsung)
+- [索尼 Sony](docs/models.md#sony) · [Bose](docs/models.md#bose) · [森海塞尔 Sennheiser](docs/models.md#sennheiser--森海塞尔) · [Technics](docs/models.md#technics) · [漫步者 Edifier](docs/models.md#edifier--漫步者)
+- [水月雨 MOONDROP](docs/models.md#moondrop--水月雨) · [弱水时砂 ROSESELSA](docs/models.md#roseselsa--弱水时砂) · [NiceHCK / YuanDao](docs/models.md#nicehck--yuandao) · [籁特易耳 StarRing](docs/models.md#starring--籁特易耳)
+- [QCY](docs/models.md#qcy) · [戴灵 DAILING](docs/models.md#戴灵--dailing) · [贝壳王子 SWARMOO](docs/models.md#swarmoo--贝壳王子) · [Dreame / TheAstro](docs/models.md#dreame--theastro)
+
+连接华为 FreeClip 后，可分别查看左右耳和充电盒电量。使用索尼 WH-1000XM4 时，可查看整机电量，切换降噪和环境声。更多机型见[分项实测记录](docs/models.md#分项复核记录)。
 
 ## 开始使用
 
@@ -18,7 +29,7 @@ HyperEars 让第三方蓝牙耳机接入小米澎湃 OS 的融合设备中心。
 
 1. 安装 APK，在 LSPosed 启用 HyperEars，勾选下表中需要的作用域。
 2. 重启设备，连接耳机。打开 HyperEars，点击耳机名称旁的 ⓘ 查看识别结果。
-3. 打开融合设备中心，核对耳机卡片。在 HyperEars「关于 → 兼容性」里搜索耳机名称、别名或型号代码，查看支持的电量显示和模式。[型号速查](docs/models.md)还列出了[各项功能的实测记录](docs/models.md#分项复核记录)。
+3. 打开融合设备中心，核对耳机卡片。也可以在 HyperEars「关于 → 兼容性」里搜索耳机名称、别名或型号代码。
 
 | 要使用的功能 | 在 LSPosed 勾选 |
 | --- | --- |
@@ -43,7 +54,13 @@ HyperEars 让第三方蓝牙耳机接入小米澎湃 OS 的融合设备中心。
 
 [贡献指南](CONTRIBUTING.md) · [项目范围](docs/project-scope.md) · [系统架构](docs/system-module-architecture.md) · [看板](docs/dashboard-ui-architecture.md) · [界面动效](docs/interface-motion.md) · [原生提示](docs/native-headset-integration-design.md) · [签名和发布](docs/release-signing.md)
 
-协议和实测记录按型号列在[兼容性文档](docs/compatibility.md)。HyperEars 是独立开源项目，与设备厂商无隶属关系。
+协议和实测记录按型号列在[兼容性文档](docs/compatibility.md)。
+
+## 品牌与商标声明
+
+HyperEars 是独立开源项目，与小米（Xiaomi）、松下（Panasonic）、华为、荣耀、vivo、iQOO、OPPO、一加（OnePlus）、三星（Samsung）、索尼（Sony）、Bose、森海塞尔（Sennheiser）、Technics、漫步者（Edifier）、水月雨（MOONDROP）、弱水时砂（ROSESELSA）、NiceHCK、YuanDao、籁特易耳（StarRing）、QCY、戴灵（DAILING）、贝壳王子（SWARMOO）、Dreame、TheAstro 及其他相关品牌的权利人无隶属关系。
+
+文中商标、品牌名和产品名均归各自权利人所有。列出这些名称仅为说明兼容性，不代表相关厂商授权、赞助或认可本项目。
 
 ## 许可与致谢
 
@@ -58,8 +75,6 @@ HyperEars 以 [GNU GPL-3.0-only](LICENSE) 发布。协议研究参考了
 、[MelianMiko/OpenFreebuds](https://github.com/MelianMiko/OpenFreebuds)
  和 [moculll/ScrewVivoTWS](https://github.com/moculll/ScrewVivoTWS)，并包含本项目的实机
 抓包与验证结果。具体来源及许可说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-
-商标和产品名称仅用于兼容性描述，归各自权利人所有。
 
 QCY 协议资料入口与 `QYCC50S` 设备标识由
 [@998-998](https://github.com/998-998) 在

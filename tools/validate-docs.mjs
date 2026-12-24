@@ -40,7 +40,8 @@ function githubHeadingSlugs(file) {
       .toLowerCase()
       .trim()
       .replace(/[^\p{L}\p{N}\s_-]/gu, "")
-      .replace(/\s+/g, "-");
+      // GitHub keeps both spaces around removed punctuation, e.g. "vivo / iQOO" → "vivo--iqoo".
+      .replace(/\s/g, "-");
     const occurrence = occurrences.get(base) ?? 0;
     occurrences.set(base, occurrence + 1);
     slugs.add(occurrence === 0 ? base : `${base}-${occurrence}`);
