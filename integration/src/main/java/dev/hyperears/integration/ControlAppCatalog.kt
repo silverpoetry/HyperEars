@@ -117,6 +117,11 @@ object ControlAppCatalog {
         displayName = "流宇",
     )
 
+    val simgotControl = ControlAppSpec(
+        packageName = "com.simgotcontrol.audio",
+        displayName = "SIMGOT Control",
+    )
+
     val tigerListening = ControlAppSpec(
         packageName = "com.example.tigerlistening",
         displayName = "轻链智能",
@@ -194,6 +199,7 @@ object ControlAppCatalog {
         moondrop,
         dailing,
         theAstro,
+        simgotControl,
         tigerListening,
         galaxyWearable,
         galaxyBuds2ProManager,

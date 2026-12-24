@@ -30,3 +30,5 @@ technics-eah-az80	组件电量、三态切换与回读	贡献者实测	-	-	techn
 samsung-galaxy-buds2-pro	电量和模式	原版实测，维护版待复核	-	-	samsung-buds2-pro-protocol.md
 sony-wh-1000xm4	握手重试、重连、整机电量、降噪 / 关闭 / 环境声	维护版实测	小米 25098PN5AC / Android 17	-	https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921
 sony-wf-1000xm6	左右耳与盒电量、三态切换与耳机按键回读	维护版实测	小米 25098PN5AC / Android 17	-	https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921
+simgot-onclip-one	左右耳与充电盒百分比	实机记录	Android 15 HyperOS	-	simgot-onclip-one-protocol.md
+simgot-onclip-one	组件充电标志、充电盒充电	待确认	Android 15 HyperOS	-	simgot-onclip-one-protocol.md
