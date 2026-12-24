@@ -7,6 +7,7 @@ import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.MiLinkCardPresentationId
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.integration.StandardControlRequest
+import dev.hyperears.localization.cardText
 import java.lang.ref.WeakReference
 
 /** Quiet/Aware/Wind: Bose's verified wind preset occupies MiLink's unsupported Off slot. */
@@ -197,6 +198,6 @@ private class UnbindingCardBinding(
 private fun MiLinkCardBinding.withUnbind(block: () -> Unit): MiLinkCardBinding =
     UnbindingCardBinding(renderBlock = ::render, unbindBlock = block)
 
-private const val WIND_LABEL = "抗风噪"
+private val WIND_LABEL: String get() = cardText("wind_noise_reduction")
 private const val ENABLED_ALPHA = 1.0f
 private const val DISABLED_ALPHA = 0.45f

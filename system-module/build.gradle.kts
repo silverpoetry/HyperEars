@@ -1,6 +1,9 @@
+import javax.xml.parsers.DocumentBuilderFactory
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 val releaseStorePath = providers.environmentVariable("HYPEREARS_KEYSTORE_PATH").orNull
@@ -14,6 +17,44 @@ val releaseSigningConfigured = listOf(
     releaseKeyPassword,
 ).all { !it.isNullOrBlank() }
 
+// A hooked MiLink process has the host's R table. Package just the card labels for
+// the module class loader, deriving every language from the same Android resources.
+@CacheableTask
+abstract class GenerateCardResources : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val resources: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val folders = resources.files.associateBy { it.parentFile.name }
+        val parser = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        val locales = parser.parse(folders.getValue("xml")).getElementsByTagName("locale")
+        val dir = output.get().dir("hyperears/cards").asFile.apply { mkdirs() }
+        val tags = List(locales.length) { locales.item(it).attributes.getNamedItem("android:name").nodeValue }
+        for (tag in tags) {
+            val qualifier = when {
+                tag == "en" -> ""
+                '-' in tag -> "-b+" + tag.replace('-', '+')
+                else -> "-$tag"
+            }
+            val file = folders.getValue("values$qualifier")
+            val labels = parser.parse(file).getElementsByTagName("string")
+            val lines = List(labels.length) {
+                val label = labels.item(it)
+                val value = label.textContent.removeSurrounding("\"")
+                require('\n' !in value && '\r' !in value)
+                label.attributes.getNamedItem("name").nodeValue + "=" + value
+            }
+            dir.resolve("$tag.properties").writeText(lines.joinToString("\n", postfix = "\n"))
+        }
+        dir.resolve("languages").writeText(tags.joinToString("\n"))
+    }
+}
+
 android {
     namespace = "dev.hyperears"
     compileSdk {
@@ -26,8 +67,8 @@ android {
         applicationId = "dev.hyperears"
         minSdk = 35
         targetSdk = 36
-        versionCode = 41000
-        versionName = "4.1.0"
+        versionCode = 50000
+        versionName = "5.0.0"
     }
 
     signingConfigs {
@@ -64,14 +105,17 @@ android {
         }
     }
 
+    // Cross-language model search needs all supported language resources on each device.
+    bundle.language.enableSplit = false
+
     buildFeatures {
         buildConfig = true
         compose = true
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     packaging.resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -84,12 +128,21 @@ android {
     }
 }
 
+androidComponents.onVariants { variant ->
+    val files = layout.projectDirectory.dir("src/main/res").asFileTree.matching {
+        include("values*/card_strings.xml", "xml/locales_config.xml")
+    }
+    val task = tasks.register<GenerateCardResources>("generate" + variant.name.replaceFirstChar { it.uppercase() } + "CardResources") {
+        resources.from(files)
+    }
+    variant.sources.resources?.addGeneratedSourceDirectory(task, GenerateCardResources::output)
+}
+
 dependencies {
     implementation(project(":integration"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.navigation.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
@@ -97,6 +150,8 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.compose.material3)
     implementation(libs.miuix.ui)
+    implementation(libs.miuix.symbols)
+    implementation(libs.miuix.nav)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.glass)

@@ -4,6 +4,7 @@ package dev.hyperears.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -12,13 +13,17 @@ import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** Captured once by the pager. Secondary pages supply their own list when needed. */
+internal val LocalMiuixBackdrop = compositionLocalOf<LayerBackdrop?> { null }
 
 @Composable
 internal fun rememberMiuixBlurBackdrop(enableBlur: Boolean): LayerBackdrop? {
     if (!enableBlur || !isRuntimeShaderSupported()) return null
-    return rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.background)
+    return rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
 }
 
 @Composable
@@ -43,4 +48,24 @@ internal fun MiuixBlurredBar(
     ) {
         content()
     }
+}
+
+/** The dialog owns its enter and exit. It samples only the page below the overlay host. */
+@Composable
+internal fun MiuixDialog(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    title: String,
+    summary: String? = null,
+    content: @Composable () -> Unit,
+) {
+    GlassDialog(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        title = title,
+        summary = summary,
+        backdrop = LocalMiuixBackdrop.current,
+        enableWindowDim = false,
+        content = content,
+    )
 }

@@ -1,0 +1,52 @@
+<!-- MiLink reads these labels from the generated class-loader resources.
+     tools/validate-docs.mjs checks the cardText call sites. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
+    <string name="active_noise_cancellation_ambient">主动式降噪 ↔ 环境音</string>
+    <string name="active_noise_cancellation_off">主动式降噪 ↔ 关闭</string>
+    <string name="ambient_off">环境音 ↔ 关闭</string>
+    <string name="answer_or_end_a_call">接听来电或结束通话</string>
+    <string name="both_ears">左右耳</string>
+    <string name="call_controls">通话控制</string>
+    <string name="current_spotify_external_setting">当前：Spotify（外部设置）</string>
+    <string name="double_tap">双击</string>
+    <string name="edge_double_tap_volume">双击耳机边缘调节音量</string>
+    <string name="enable_touch_and_hold">启用长按</string>
+    <string name="enhanced">增强</string>
+    <string name="game_mode">游戏模式</string>
+    <string name="go_back">返回上一级</string>
+    <string name="hold_left_earbud">左耳长按</string>
+    <string name="hold_right_earbud">右耳长按</string>
+    <string name="left">左侧</string>
+    <string name="left_decreases_right_increases">左侧减小 · 右侧增大</string>
+    <string name="left_switch_noise_control">左侧 · 切换噪声控制</string>
+    <string name="master_switch">总开关</string>
+    <string name="media_controls">媒体控制</string>
+    <string name="noise_control_switching_options">噪声切换组合</string>
+    <string name="close_dialog">关闭</string>
+    <string name="play_next_track">播放下一首歌曲</string>
+    <string name="play_or_pause">播放或暂停歌曲</string>
+    <string name="play_previous_track">播放上一首歌曲</string>
+    <string name="reject_a_call">拒绝来电</string>
+    <string name="right">右侧</string>
+    <string name="right_switch_noise_control">右侧 · 切换噪声控制</string>
+    <string name="selected_suffix">，已选择</string>
+    <string name="single_tap">点击</string>
+    <string name="sound_effect">音效</string>
+    <string name="standard">标准</string>
+    <string name="standard_mode">标准模式</string>
+    <string name="swimming">游泳</string>
+    <string name="switch_noise_control">切换噪声控制</string>
+    <string name="switch_noise_control_link">"切换噪声控制  ›"</string>
+    <string name="touch_and_hold">长按</string>
+    <string name="touch_controls">触摸控制</string>
+    <string name="touch_volume_controls">音量触摸控制</string>
+    <string name="triple_tap">点击三次</string>
+    <string name="voice">人声</string>
+    <string name="voice_assistant">语音助手</string>
+    <string name="voice_detection">语音检测</string>
+    <string name="volume">音量</string>
+    <string name="volume_down">音量减小</string>
+    <string name="volume_up">音量增加</string>
+    <string name="waiting_for_headset_response">等待耳机上报</string>
+    <string name="wind_noise_reduction">抗风噪</string>
+</resources>

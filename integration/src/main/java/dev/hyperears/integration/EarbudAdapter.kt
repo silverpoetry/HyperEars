@@ -7,7 +7,9 @@ data class EarbudIdentity(
     val deviceAddress: String? = null,
     val bluetoothDeviceClass: Int? = null,
     val serviceUuids: Set<String> = emptySet(),
-)
+) {
+    internal val normalizedName: String = deviceName.orEmpty().lowercase().filter(Char::isLetterOrDigit)
+}
 
 /**
  * A complete earbud-model adapter.
@@ -70,6 +72,7 @@ abstract class EarbudAdapter(
     open val featureStateContract: DeviceFeatureStateContract =
         StandardDeviceFeatureStateContract
 
+    /** Pure metadata check. The registry may call it concurrently before any session exists. */
     abstract fun matches(identity: EarbudIdentity): Boolean
 
     /**
@@ -470,8 +473,6 @@ abstract class EarbudAdapter(
     /** Clears model-owned transient protocol state whenever the physical conversation is reset. */
     protected open fun onProtocolReset() = Unit
 
-    protected fun normalizeDeviceName(value: String): String =
-        value.lowercase().filter(Char::isLetterOrDigit)
 }
 
 private class RecordingAdapterEventScope : AdapterEventScope {
@@ -525,290 +526,22 @@ open class StandardEarbudAdapter(
     initialRuntimeState: AdapterRuntimeState = AdapterRuntimeState(),
 ) : EarbudAdapter(transferredProtocolSession, initialRuntimeState) {
     override val id: String = ID
-    override val displayName: String = "Standard Bluetooth headset"
+    override val displayName: String get() = definition.displayName
     override val batterySource: BatterySource = BatterySource.SYSTEM_AGGREGATE
     override val capabilities: EarbudCapabilities = EarbudCapabilities(
         battery = true,
         audioHandoff = true,
     )
     override val resolution: AdapterResolution = AdapterResolution.STANDARD
-    override fun matches(identity: EarbudIdentity): Boolean =
-        identity.standardHeadset && !identity.nativeSystemEarbud
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "standard-bluetooth-headset"
-    }
-}
 
-/**
- * Resolves the most specific eligible adapter first.
- */
-enum class EarbudAdapterKind {
-    MODEL,
-    FAMILY,
-    STANDARD,
-}
-
-data class EarbudAdapterDescriptor(
-    val id: String,
-    val displayName: String,
-    val kind: EarbudAdapterKind,
-) {
-    init {
-        require(id.isNotBlank())
-        require(displayName.isNotBlank())
-    }
-}
-
-data class EarbudAdapterGroup(
-    val id: String,
-    val displayName: String,
-    val adapters: List<EarbudAdapterDescriptor>,
-) {
-    init {
-        require(id.isNotBlank())
-        require(displayName.isNotBlank())
-        require(adapters.isNotEmpty())
-    }
-}
-
-object EarbudAdapterRegistry {
-    private data class GroupMetadata(
-        val id: String,
-        val displayName: String,
-    )
-
-    private class Registration(
-        val group: GroupMetadata,
-        val factory: () -> EarbudAdapter,
-    ) {
-        val descriptor: EarbudAdapterDescriptor
-        val privateCapabilitiesInitiallyLocked: Boolean
-
-        init {
-            val adapter = factory()
-            descriptor = EarbudAdapterDescriptor(
-                id = adapter.id,
-                displayName = adapter.displayName,
-                kind = when (adapter.resolution) {
-                    AdapterResolution.EXACT_MATCH,
-                    AdapterResolution.PROTOCOL_CONFIRMED,
-                    -> EarbudAdapterKind.MODEL
-
-                    AdapterResolution.FAMILY_MATCH -> EarbudAdapterKind.FAMILY
-                    AdapterResolution.STANDARD -> EarbudAdapterKind.STANDARD
-                },
-            )
-            val snapshot = adapter.snapshot()
-            val capabilities = snapshot.capabilities
-            privateCapabilitiesInitiallyLocked = !adapter.privateProtocolRequired ||
-                (
-                    snapshot.batterySource == BatterySource.SYSTEM_AGGREGATE &&
-                        capabilities.battery &&
-                        capabilities.audioHandoff &&
-                        !capabilities.noiseControl &&
-                        !capabilities.windNoiseControl &&
-                        !capabilities.spatialAudio &&
-                        !capabilities.wearDetection &&
-                        !capabilities.findDevice &&
-                        snapshot.supportedNoiseModes.isEmpty() &&
-                        snapshot.presentationId == null &&
-                        adapter.transportReadiness == TransportReadiness.PROTOCOL_HANDSHAKE
-                )
+        internal val definition = AdapterDefinition(
+            ID, "Standard Bluetooth headset", AdapterResolution.STANDARD, ::StandardEarbudAdapter,
+        ) { identity ->
+            identity.standardHeadset && !identity.nativeSystemEarbud
         }
     }
-
-    private val vivoGroup = GroupMetadata("vivo", "vivo / iQOO")
-    private val oppoGroup = GroupMetadata("oppo", "OPPO Enco")
-    private val onePlusGroup = GroupMetadata("oneplus", "OnePlus / 一加")
-    private val starRingGroup =
-        GroupMetadata("starring", "StarRing / 籁特易耳")
-    private val boseGroup = GroupMetadata("bose", "Bose")
-    private val edifierGroup =
-        GroupMetadata("edifier", "Edifier / 漫步者")
-    private val roseGroup =
-        GroupMetadata("rose", "ROSESELSA / 弱水时砂")
-    private val niceHckGroup =
-        GroupMetadata("nicehck", "NiceHCK / 原道")
-    private val moondropGroup =
-        GroupMetadata("moondrop", "MOONDROP / 水月雨")
-    private val honorGroup = GroupMetadata("honor", "荣耀")
-    private val huaweiGroup = GroupMetadata("huawei", "华为")
-    private val sonyGroup = GroupMetadata("sony", "Sony")
-    private val qcyGroup = GroupMetadata("qcy", "QCY")
-    private val flos2Group = GroupMetadata("flos2", "Dreame / TheAstro")
-    private val swarmooGroup = GroupMetadata("swarmoo", "SWARMOO / 贝壳王子")
-    private val technicsGroup = GroupMetadata("technics", "Technics")
-    private val sennheiserGroup = GroupMetadata("sennheiser", "Sennheiser")
-    private val samsungGroup = GroupMetadata("samsung", "Samsung Galaxy Buds")
-    private val dailingGroup = GroupMetadata("dailing", "戴灵 / DAILING")
-    private val standardGroup = GroupMetadata("standard", "标准蓝牙耳机")
-
-    private val initialRegistrations: List<Registration> = buildList {
-        add(Registration(vivoGroup, ::VivoTwsAir3ProAdapter))
-        add(Registration(vivoGroup, ::VivoTws3eAdapter))
-        add(Registration(vivoGroup, ::VivoEarbudAdapter))
-        add(Registration(starRingGroup, ::StarRingUltraAdapter))
-        add(Registration(starRingGroup, ::StarRingEarbudAdapter))
-        add(Registration(oppoGroup, ::OppoEncoAir2ProAdapter))
-        add(Registration(oppoGroup, ::OppoEncoFree4Adapter))
-        add(Registration(oppoGroup, ::OppoEncoX3Adapter))
-        add(Registration(oppoGroup, ::OppoEncoAir5Adapter))
-        add(Registration(oppoGroup, ::OppoEarbudAdapter))
-        add(Registration(onePlusGroup, ::OnePlusBuds4Adapter))
-        add(Registration(onePlusGroup, ::OnePlusEarbudAdapter))
-        add(Registration(boseGroup, ::BoseHeadphonesAdapter))
-        add(Registration(boseGroup, ::BoseEarbudAdapter))
-        add(Registration(edifierGroup, ::EdifierW860NBProAdapter))
-        add(Registration(edifierGroup, ::EdifierEvoProAdapter))
-        add(Registration(edifierGroup, ::EdifierFitClipUltraAdapter))
-        add(Registration(edifierGroup, ::EdifierFitBudsTurboAdapter))
-        add(Registration(edifierGroup, ::EdifierHeadphonesAdapter))
-        add(Registration(edifierGroup, ::EdifierEarbudAdapter))
-        add(Registration(roseGroup, ::FurinaEndlessAdapter))
-        add(Registration(roseGroup, ::RoseLuliXAdapter))
-        add(Registration(roseGroup, ::RoseLuliUltraAdapter))
-        add(Registration(roseGroup, ::RoseEarfreeI5Adapter))
-        add(Registration(roseGroup, ::RoseEarfreeProtocolFamilyAdapter))
-        add(Registration(roseGroup, ::RoseBudsFeelMk2Adapter))
-        add(Registration(roseGroup, ::RoseBudsFeelProtocolFamilyAdapter))
-        add(Registration(roseGroup, ::RoseEarbudAdapter))
-        add(Registration(niceHckGroup, ::NiceHckYuanDaoOrigAdapter))
-        add(Registration(niceHckGroup, ::NiceHckEarbudAdapter))
-        add(Registration(moondropGroup, ::MoondropPuddingAdapter))
-        add(Registration(moondropGroup, ::MoondropRobinAdapter))
-        add(Registration(moondropGroup, ::MoondropMirageAdapter))
-        add(Registration(moondropGroup, ::MoondropZzzAngelsAdapter))
-        add(Registration(moondropGroup, ::MoondropPillAdapter))
-        add(Registration(moondropGroup, ::MoondropEarbudAdapter))
-        add(Registration(honorGroup, ::HonorX5sProAdapter))
-        add(Registration(huaweiGroup, ::HuaweiFreebuds5iAdapter))
-        add(Registration(huaweiGroup, ::HuaweiFreebudsPro3Adapter))
-        add(Registration(huaweiGroup, ::HuaweiFreeBuds4Adapter))
-        add(Registration(huaweiGroup, ::HuaweiFreeClipAdapter))
-        add(Registration(huaweiGroup, ::HuaweiFreeClip2Adapter))
-        add(Registration(huaweiGroup, ::HuaweiFreebudsFamilyAdapter))
-        add(Registration(qcyGroup, ::QcyCrosskyC50sAdapter))
-        add(Registration(qcyGroup, ::QcyStandardGattAdapter))
-        add(Registration(flos2Group, ::TheAstroOpenProS2Adapter))
-        add(Registration(flos2Group, ::FloS2SportGattAdapter))
-        add(Registration(swarmooGroup, ::SwarmooMo3ProAdapter))
-        add(Registration(swarmooGroup, ::SwarmooEarbudAdapter))
-        add(Registration(technicsGroup, ::TechnicsEarbudAdapter))
-        dev.hyperears.protocol.samsung.SamsungBudsCodec.Model.entries.forEach { model ->
-            add(Registration(samsungGroup) { SamsungBuds2ProAdapter(model) })
-        }
-        // Apple devices are handled by the platform; keep AAP code available for explicit use,
-        // but do not add Apple adapters to HyperEars' default matching chain.
-        addAll(SennheiserAdapterRegistry.factories.map { Registration(sennheiserGroup, it) })
-        addAll(SonyAdapterRegistry.factories.map { Registration(sonyGroup, it) })
-        add(Registration(dailingGroup, ::DailingT3Adapter))
-        add(Registration(standardGroup, ::StandardEarbudAdapter))
-    }
-
-    /** Protocol-identified models are catalogued lazily and never enter initial name matching. */
-    private val catalogOnlyRegistrations: List<Registration> by lazy {
-        BoseBmapModelRegistry.factories.map { factory ->
-            Registration(
-                group = boseGroup,
-                factory = factory,
-            )
-        }
-    }
-
-    private val catalogRegistrations: List<Registration> by lazy {
-        (initialRegistrations + catalogOnlyRegistrations).also(::requireUniqueIds)
-    }
-
-    val groups: List<EarbudAdapterGroup> by lazy {
-        groupsFor(catalogRegistrations)
-    }
-
-    /** Only fresh, capability-locked entry adapters may be selected for a manual probe. */
-    val probeGroups: List<EarbudAdapterGroup> by lazy { groupsFor(initialRegistrations) }
-
-    private fun groupsFor(registrations: List<Registration>): List<EarbudAdapterGroup> =
-        registrations
-            .groupBy(Registration::group)
-            .map { (group, members) ->
-                EarbudAdapterGroup(
-                    id = group.id,
-                    displayName = group.displayName,
-                    adapters = members.map(Registration::descriptor),
-                )
-            }
-
-    /** Builds the settings-only catalog without touching the connection matching hot path. */
-    fun preloadCatalog() {
-        groups.size
-    }
-
-    val adapters: List<EarbudAdapter> get() = catalogRegistrations.map { it.factory() }
-
-    val adapterIds: Set<String> by lazy {
-        catalogRegistrations.mapTo(linkedSetOf()) { it.descriptor.id }
-    }
-
-    init {
-        requireUniqueIds(initialRegistrations)
-        requireInitialPrivateCapabilitiesLocked(initialRegistrations)
-    }
-
-    fun resolve(
-        identity: EarbudIdentity,
-        disabledAdapterIds: Set<String> = emptySet(),
-    ): EarbudAdapter? {
-        if (PlatformReservedHeadsetPolicy.reserves(identity)) return null
-        return initialRegistrations.asSequence()
-            .filterNot { it.descriptor.id in disabledAdapterIds }
-            .map { it.factory() }
-            .firstOrNull { it.matches(identity) }
-    }
-
-    fun forIntegration(
-        identity: EarbudIdentity,
-        disabledAdapterIds: Set<String> = emptySet(),
-        forcedAdapterId: String? = null,
-    ): EarbudAdapter? {
-        if (forcedAdapterId == null) {
-            return resolve(identity, disabledAdapterIds)?.takeIf(EarbudAdapter::integrationEnabled)
-        }
-        if (!identity.standardHeadset || PlatformReservedHeadsetPolicy.reserves(identity)) return null
-        val candidate = initialRegistrations.firstOrNull {
-            it.descriptor.id == forcedAdapterId && it.descriptor.id !in disabledAdapterIds
-        }?.factory?.invoke()
-        // A removed/disabled/confirmation-only entry never selects a different private protocol.
-        return (candidate ?: StandardEarbudAdapter().takeUnless { it.id in disabledAdapterIds })
-            ?.takeIf(EarbudAdapter::integrationEnabled)
-    }
-
-    private fun requireUniqueIds(registrations: List<Registration>) {
-        val duplicates = registrations
-            .map { it.descriptor.id }
-            .groupingBy { it }
-            .eachCount()
-            .filterValues { it > 1 }
-            .keys
-        require(duplicates.isEmpty()) {
-            "Earbud adapter IDs must be unique: $duplicates"
-        }
-    }
-
-    /**
-     * Identity matching may select a protocol candidate, but it must never authorize a private
-     * feature. Every directly registered private Adapter starts from Android's standard headset
-     * projection and unlocks telemetry, controls, and custom cards only from protocol evidence.
-     * Protocol-confirmed replacement Adapters (for example Bose product-ID models) are catalogued
-     * separately and therefore are intentionally outside this invariant.
-     */
-    private fun requireInitialPrivateCapabilitiesLocked(registrations: List<Registration>) {
-        val violations = registrations
-            .filterNot(Registration::privateCapabilitiesInitiallyLocked)
-            .map { it.descriptor.id }
-        require(violations.isEmpty()) {
-            "Initial private adapters must keep vendor capabilities locked until protocol evidence: " +
-                violations.joinToString()
-        }
-    }
-
 }

@@ -9,16 +9,21 @@ internal class HuaweiFreebudsPro3Adapter : HuaweiFreebudsProtocolAdapter(
     profile = PRO3_PROFILE,
 ) {
     override val id: String = ID
-    override val displayName: String = "HUAWEI FreeBuds Pro 3"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "huawei-freebuds-pro3"
         private val MODEL_NAMES = setOf("huaweifreebudspro3", "freebudspro3")
+
+        internal val definition = AdapterDefinition(
+            ID, "HUAWEI FreeBuds Pro 3", AdapterResolution.EXACT_MATCH, ::HuaweiFreebudsPro3Adapter,
+        ) { identity ->
+            StandardEarbudAdapter.definition.matches(identity) &&
+                identity.normalizedName in MODEL_NAMES
+        }
     }
 }
 

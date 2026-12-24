@@ -4,20 +4,29 @@ import dev.hyperears.protocol.swarmoo.SwarmooMo3WireCodec
 
 /** Unknown SWARMOO models retain standard integration and the vendor-app navigation target. */
 open class SwarmooEarbudAdapter : StandardEarbudAdapter() {
-    override val id: String = "swarmoo-family"
-    override val displayName: String = "SWARMOO headset"
+    override val id: String = ID
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
     override val controlApps: List<ControlAppSpec> = listOf(ControlAppCatalog.tigerListening)
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        identity.standardHeadset && !identity.nativeSystemEarbud &&
-            normalizeDeviceName(identity.deviceName.orEmpty()).startsWith("swarmoo")
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
+
+    companion object {
+        const val ID = "swarmoo-family"
+
+        internal val definition = AdapterDefinition(
+            ID, "SWARMOO headset", AdapterResolution.FAMILY_MATCH, ::SwarmooEarbudAdapter,
+        ) { identity ->
+            identity.standardHeadset && !identity.nativeSystemEarbud &&
+                identity.normalizedName.startsWith("swarmoo")
+        }
+    }
 }
 
 /** Exact MO3/MO3 PRO candidate; shared FFF0/2A19 UUIDs never identify a brand. */
 class SwarmooMo3ProAdapter : SwarmooEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "SWARMOO MO3 PRO"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
     override val privateProtocolRequired: Boolean = true
     override val transportReadiness: TransportReadiness = TransportReadiness.PROTOCOL_HANDSHAKE
@@ -45,9 +54,7 @@ class SwarmooMo3ProAdapter : SwarmooEarbudAdapter() {
     private var expectedMode: NoiseMode? = null
     private var settleAttempt = 0
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        identity.standardHeadset && !identity.nativeSystemEarbud &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) in setOf("swarmoomo3", "swarmoomo3pro")
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = SwarmooMo3ProtocolSession()
 
@@ -98,5 +105,14 @@ class SwarmooMo3ProAdapter : SwarmooEarbudAdapter() {
         val PRESENTATION_ID = MiLinkCardPresentationId(ID)
         private const val WRITE_INTERVAL_MS = 300L
         private val SETTLE_DELAYS = longArrayOf(250L, 500L, 700L)
+
+        private val MODEL_NAMES = setOf("swarmoomo3", "swarmoomo3pro")
+
+        internal val definition = AdapterDefinition(
+            ID, "SWARMOO MO3 PRO", AdapterResolution.EXACT_MATCH, ::SwarmooMo3ProAdapter,
+        ) { identity ->
+            identity.standardHeadset && !identity.nativeSystemEarbud &&
+                identity.normalizedName in MODEL_NAMES
+        }
     }
 }

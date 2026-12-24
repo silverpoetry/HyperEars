@@ -8,11 +8,22 @@ body:
       value: |
         Do not post full Bluetooth MAC addresses, WLAN/ADB pairing details, accounts or credentials.
 
+  - type: dropdown
+    id: distribution
+    attributes:
+      label: Build source
+      options:
+        - Official release (GitHub or LSPosed)
+        - Maintenance or CI build
+        - Local build
+    validations:
+      required: true
+
   - type: input
     id: version
     attributes:
       label: HyperEars version
-      placeholder: vX.Y.Z, official GitHub Release
+      placeholder: vX.Y.Z or the short commit ID shown on the test build
     validations:
       required: true
 
@@ -71,7 +82,11 @@ body:
     id: logs
     attributes:
       label: Redacted logs or screenshots
-      description: Paste only the relevant time window and remove personal identifiers.
+      description: |
+        Include the reproduction time, Adapter ID and the relevant log lines.
+        For popups include NativeOwnership, NativePresentation and NativeWindow.
+        For BLE detection include GattScan counts, duration and error code.
+        Replace personal addresses with 00:11:22:33:44:55 and omit names, accounts and pairing details.
       render: text
 
   - type: checkboxes
@@ -79,9 +94,7 @@ body:
     attributes:
       label: Safety checks
       options:
-        - label: I installed the APK from this repository's Releases page.
-          required: true
         - label: I reproduced the issue after a full device reboot.
-          required: true
+          required: false
         - label: I removed complete MAC addresses, pairing codes and account data.
           required: true

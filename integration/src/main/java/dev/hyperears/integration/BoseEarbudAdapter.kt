@@ -15,7 +15,7 @@ open class BoseEarbudAdapter(
     initialRuntimeState: AdapterRuntimeState = AdapterRuntimeState(),
 ) : StandardEarbudAdapter(transferredSession, initialRuntimeState) {
     override val id: String = ID
-    override val displayName: String = "Bose BMAP headset"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
     override val controlApps: List<ControlAppSpec> = listOf(
         ControlAppCatalog.bose,
@@ -41,17 +41,7 @@ open class BoseEarbudAdapter(
     )
     open val wireConfig: BoseWireConfig? = null
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        val oui = identity.deviceAddress
-            ?.uppercase(Locale.ROOT)
-            ?.take(8)
-        val hasBoseVendorService = identity.serviceUuids.any { uuid ->
-            uuid.equals(BOSE_BMAP_BLE_SERVICE_UUID, ignoreCase = true)
-        }
-        return hasBoseVendorService || BOSE_NAME_MARKERS.any(name::contains) || oui in BOSE_OUIS
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession =
         BoseBmapProtocolSession(
@@ -126,6 +116,20 @@ open class BoseEarbudAdapter(
 
         /** Bose-owned OUI observed on the locally captured QuietComfort Headphones. */
         private val BOSE_OUIS = setOf("BC:87:FA")
+
+        internal val definition = AdapterDefinition(
+            ID, "Bose BMAP headset", AdapterResolution.FAMILY_MATCH, ::BoseEarbudAdapter,
+        ) { identity ->
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
+            val name = identity.normalizedName
+            val oui = identity.deviceAddress
+                ?.uppercase(Locale.ROOT)
+                ?.take(8)
+            val hasBoseVendorService = identity.serviceUuids.any { uuid ->
+                uuid.equals(BOSE_BMAP_BLE_SERVICE_UUID, ignoreCase = true)
+            }
+            hasBoseVendorService || BOSE_NAME_MARKERS.any(name::contains) || oui in BOSE_OUIS
+        }
     }
 }
 
@@ -135,21 +139,26 @@ open class BoseHeadphonesAdapter(
     initialRuntimeState: AdapterRuntimeState = AdapterRuntimeState(),
 ) : BoseEarbudAdapter(transferredSession, initialRuntimeState) {
     override val id: String = ID
-    override val displayName: String = "Bose headphones"
+    override val displayName: String get() = definition.displayName
     override val formFactor: HeadsetFormFactor = HeadsetFormFactor.HEADPHONES
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) &&
-            (
-                identity.bluetoothDeviceClass == BLUETOOTH_DEVICE_CLASS_HEADPHONES ||
-                    normalizeDeviceName(identity.deviceName.orEmpty()).contains("headphones")
-                )
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "bose-headphones-family"
 
         // android.bluetooth.BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES
         const val BLUETOOTH_DEVICE_CLASS_HEADPHONES = 0x0418
+
+        internal val definition = AdapterDefinition(
+            ID, "Bose headphones", AdapterResolution.FAMILY_MATCH, ::BoseHeadphonesAdapter,
+        ) { identity ->
+            BoseEarbudAdapter.definition.matches(identity) &&
+                (
+                    identity.bluetoothDeviceClass == BLUETOOTH_DEVICE_CLASS_HEADPHONES ||
+                        identity.normalizedName.contains("headphones")
+                    )
+        }
     }
 }
 
@@ -201,20 +210,12 @@ data class BoseWireConfig(
 )
 
 /** Common concrete-model behavior for Bose products represented as TWS/in-ear devices. */
-abstract class BoseBmapModelAdapter(
-    final override val id: String,
-    product: BoseProductCatalog.Product,
-    noiseControl: BoseNoiseControlConfig? = null,
-    final override val miLinkCardPresentationId: MiLinkCardPresentationId? = null,
-) : BoseEarbudAdapter() {
-    final override val displayName: String = product.displayName
-    final override val wireConfig: BoseWireConfig = BoseWireConfig(
-        productId = product.productId,
-        modelId = id,
-        noiseControl = noiseControl,
-    )
-    final override val supportedNoiseModes: Set<NoiseMode> =
-        noiseControl?.supportedModes.orEmpty()
+abstract class BoseBmapModelAdapter internal constructor(model: BoseModel) : BoseEarbudAdapter() {
+    final override val id: String = model.config.modelId
+    final override val displayName: String = model.product.displayName
+    final override val wireConfig: BoseWireConfig = model.config
+    final override val miLinkCardPresentationId = model.miLinkCardPresentationId
+    final override val supportedNoiseModes = wireConfig.noiseControl?.supportedModes.orEmpty()
     final override val capabilities: EarbudCapabilities = super.capabilities.copy(
         battery = true,
         noiseControl = supportedNoiseModes.isNotEmpty(),
@@ -227,20 +228,12 @@ abstract class BoseBmapModelAdapter(
 }
 
 /** Common concrete-model behavior for Bose over-ear products. */
-abstract class BoseBmapHeadphonesModelAdapter(
-    final override val id: String,
-    product: BoseProductCatalog.Product,
-    noiseControl: BoseNoiseControlConfig? = null,
-    final override val miLinkCardPresentationId: MiLinkCardPresentationId? = null,
-) : BoseHeadphonesAdapter() {
-    final override val displayName: String = product.displayName
-    final override val wireConfig: BoseWireConfig = BoseWireConfig(
-        productId = product.productId,
-        modelId = id,
-        noiseControl = noiseControl,
-    )
-    final override val supportedNoiseModes: Set<NoiseMode> =
-        noiseControl?.supportedModes.orEmpty()
+abstract class BoseBmapHeadphonesModelAdapter internal constructor(model: BoseModel) : BoseHeadphonesAdapter() {
+    final override val id: String = model.config.modelId
+    final override val displayName: String = model.product.displayName
+    final override val wireConfig: BoseWireConfig = model.config
+    final override val miLinkCardPresentationId = model.miLinkCardPresentationId
+    final override val supportedNoiseModes = wireConfig.noiseControl?.supportedModes.orEmpty()
     final override val capabilities: EarbudCapabilities = super.capabilities.copy(
         battery = true,
         noiseControl = supportedNoiseModes.isNotEmpty(),
@@ -306,25 +299,11 @@ internal object BoseRuntimeAdapterFactory {
         protocolSession: BoseBmapProtocolSession,
         runtimeState: AdapterRuntimeState,
     ): EarbudAdapter? {
-        val definition = BoseBmapModelRegistry.adapters.firstOrNull { adapter ->
-            val config = when (adapter) {
-                is BoseBmapModelAdapter -> adapter.wireConfig
-                is BoseBmapHeadphonesModelAdapter -> adapter.wireConfig
-                else -> null
-            }
-            config?.productId == productId
-        }
-            ?: return null
-        val configuration = when (definition) {
-            is BoseBmapModelAdapter -> definition.wireConfig
-            is BoseBmapHeadphonesModelAdapter -> definition.wireConfig
-            is BoseEarbudAdapter -> definition.wireConfig
-            else -> null
-        } ?: return null
+        val definition = BoseBmapModelRegistry.model(productId) ?: return null
         return create(
-            configuration = configuration,
+            configuration = definition.config,
             formFactor = definition.formFactor,
-            displayName = definition.displayName,
+            displayName = definition.product.displayName,
             presentationId = definition.miLinkCardPresentationId,
             protocolSession = protocolSession,
             runtimeState = runtimeState,

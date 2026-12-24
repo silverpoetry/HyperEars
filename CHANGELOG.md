@@ -10,6 +10,31 @@
   MiLink 原生卡片空间音频开关（经私有 GAIA 指令控制）、Smart Control 运行时退避恢复，
   并在卡片上隐藏原生音量滑块区域同时自适应收紧高度。
 
+## [5.0.0] - 2026-12-24
+
+### 新增与改进
+
+- HyperEars 和融合设备中心的耳机卡片现支持简体中文、繁体中文、英语、日语和韩语。若系统提供「应用语言」选项，可为 HyperEars 单独选择语言。
+- 「关于 → 兼容性」支持按型号代码、别名和多语言关键词搜索耳机。
+- 重新设计了页面转场和弹窗动画，优化了列表滚动，减少上下滑动时误切换标签页的情况。
+- 改善了耳机重连和厂商 App 接管耳机时的稳定性。
+
+### 问题修复
+
+- 修复附近有其他设备时，连接耳机偶尔不弹窗或不显示超级岛的问题。
+- 修复 LSPosed 同步失败时，刚修改的设置可能丢失的问题。
+
+### 文档更新
+
+- 新增[耳机型号速查](https://github.com/silverpoetry/HyperEars/blob/main/docs/models.md)，与应用内的兼容性列表共用一份清单。可以按型号查看电量显示、可用模式和实测记录。
+- [安装指南](https://github.com/silverpoetry/HyperEars/blob/main/docs/installation.md)按功能列出需勾选的 LSPosed 作用域。[问题排查](https://github.com/silverpoetry/HyperEars/blob/main/docs/troubleshooting.md)可按“卡片不显示”“连接时不弹窗”等现象查找解决办法。
+
+### 升级提示
+
+覆盖安装后，请在 HyperEars 设置中重启蓝牙和 MiLink，或直接重启手机。使用连接弹窗、超级岛或电量通知时，请在 LSPosed 中勾选 `com.xiaomi.bluetooth`。
+
+感谢 [Doohee Kang](https://github.com/silverpoetry/HyperEars/pull/163) 贡献英文和韩文翻译。
+
 ## [4.1.0] - 2026-12-19
 
 ### 新增适配
@@ -1146,7 +1171,10 @@ MOONDROP Pudding 实机适配；同时更新 Android、Kotlin 与 Gradle 构建�
 - Release 构建改用独立环境变量签名，不再使用 debug 证书。
 - 增加 CI、标签发布、APK 签名验证和 SHA-256 产物。
 
-[Unreleased]: https://github.com/silverpoetry/HyperEars/compare/v3.2.1...HEAD
+[Unreleased]: https://github.com/silverpoetry/HyperEars/compare/v5.0.0...HEAD
+[5.0.0]: https://github.com/silverpoetry/HyperEars/compare/v4.1.0...v5.0.0
+[4.1.0]: https://github.com/silverpoetry/HyperEars/compare/v4.0.0...v4.1.0
+[4.0.0]: https://github.com/silverpoetry/HyperEars/compare/v3.5.0...v4.0.0
 [3.2.1]: https://github.com/silverpoetry/HyperEars/compare/v3.2.0...v3.2.1
 [2.3.1]: https://github.com/silverpoetry/HyperEars/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/silverpoetry/HyperEars/compare/v2.2.1...v2.3.0

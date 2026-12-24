@@ -216,6 +216,11 @@ adb shell pm path com.vivo.vivotws
 模块控制。若状态不出现或停止 App 后不恢复，按
 [问题排查](troubleshooting.md)采集 Bluetooth 进程和对应厂商 App 的模块日志。
 
+如果停止厂商 App 后很快再次退避，先对照“耳机事件”里的恢复和退避时间，确认同一应用是否重新启动。
+[智慧音频的反馈 #169](https://github.com/silverpoetry/HyperEars/issues/169) 中，系统通过配套设备服务再次启动了应用。
+这时可以检查系统设置里的配套设备关联，并在反馈中附上重新启动前后的模块日志和系统启动原因。
+解除关联可能影响厂商应用的自动连接和后台功能。
+
 ## 7. 维护规则
 
 控制 App 目录的代码真源为

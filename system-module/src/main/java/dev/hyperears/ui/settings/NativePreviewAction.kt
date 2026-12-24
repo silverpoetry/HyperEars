@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import dev.hyperears.R
 import dev.hyperears.bridge.BroadcastIdentity
 import dev.hyperears.bridge.ModuleContract
 import dev.hyperears.bridge.NativePresentationContract
@@ -34,7 +35,7 @@ private class NativePreviewAction(private val context: Context) : Closeable {
     private var pendingId: String? = null
     private val timeout = Runnable {
         pendingId = null
-        show("未收到系统耳机服务响应，请重启蓝牙后重试")
+        show(context.getString(R.string.headset_service_timeout))
     }
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -65,7 +66,7 @@ private class NativePreviewAction(private val context: Context) : Closeable {
             .onFailure {
                 handler.removeCallbacks(timeout)
                 pendingId = null
-                show("无法发送预览请求")
+                show(context.getString(R.string.unable_to_send_preview_request))
             }
     }
 

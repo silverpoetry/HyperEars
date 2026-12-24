@@ -27,14 +27,6 @@ internal abstract class HookContext {
         .getDeclaredMethod(methodName, *parameterTypes)
         .apply { isAccessible = true }
 
-    fun findMethodByParamCount(
-        className: String,
-        methodName: String,
-        parameterCount: Int,
-    ): Method = findClass(className).declaredMethods
-        .first { it.name == methodName && it.parameterCount == parameterCount }
-        .apply { isAccessible = true }
-
     fun hookBefore(method: Method, block: HookParam.() -> Unit) {
         module.hook(method).intercept { chain ->
             val parameter = HookParam(chain, null).apply(block)
@@ -114,20 +106,6 @@ internal fun getObjectField(instance: Any?, fieldName: String): Any? {
         type = type.superclass
     }
     throw NoSuchFieldException(fieldName)
-}
-
-internal fun callMethod(instance: Any?, methodName: String, vararg arguments: Any?): Any? {
-    var type: Class<*>? = instance?.javaClass
-    while (type != null) {
-        type.declaredMethods
-            .firstOrNull { it.name == methodName && it.parameterCount == arguments.size }
-            ?.let { method ->
-                method.isAccessible = true
-                return method.invoke(instance, *arguments)
-            }
-        type = type.superclass
-    }
-    throw NoSuchMethodException(methodName)
 }
 
 internal fun maskBluetoothAddress(address: String?): String =

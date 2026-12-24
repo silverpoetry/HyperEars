@@ -1,33 +1,26 @@
 import {
   existsSync,
   readFileSync,
-  readdirSync,
-  statSync,
 } from "node:fs";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 
-const repositoryRoot = process.cwd();
-const ignoredDirectories = new Set([
-  ".git",
-  ".gradle",
-  ".idea",
-  ".kotlin",
-  "build",
-]);
-const failures = [];
+import { renderCatalog } from "./compatibility.mjs";
 
-function collectFiles(directory, predicate) {
-  const files = [];
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if (entry.isDirectory() && ignoredDirectories.has(entry.name)) continue;
-    const absolutePath = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...collectFiles(absolutePath, predicate));
-    } else if (predicate(absolutePath)) {
-      files.push(absolutePath);
-    }
+const repositoryRoot = process.cwd();
+const failures = [];
+if (readFileSync("docs/models.md", "utf8").replaceAll("\r\n", "\n") !== renderCatalog()) {
+  failures.push("docs/models.md is stale. Run node tools/compatibility.mjs");
+}
+const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+  encoding: "utf8",
+}).split("\0").filter(Boolean).map((file) => path.join(repositoryRoot, file)).filter(existsSync);
+const projectFiles = new Set(files);
+const directories = new Set([repositoryRoot]);
+for (const file of files) {
+  for (let dir = path.dirname(file); !directories.has(dir); dir = path.dirname(dir)) {
+    directories.add(dir);
   }
-  return files;
 }
 
 function relative(file) {
@@ -55,10 +48,7 @@ function githubHeadingSlugs(file) {
   return slugs;
 }
 
-const markdownFiles = collectFiles(
-  repositoryRoot,
-  (file) => path.extname(file).toLowerCase() === ".md",
-).sort();
+const markdownFiles = files.filter((file) => path.extname(file).toLowerCase() === ".md").sort();
 const slugCache = new Map();
 
 function checkLocalLink(source, rawTarget) {
@@ -80,11 +70,12 @@ function checkLocalLink(source, rawTarget) {
     failures.push(`${relative(source)}: link escapes repository: ${target}`);
     return;
   }
-  if (!existsSync(destination)) {
+  if (directories.has(destination)) return;
+  if (!projectFiles.has(destination)) {
     failures.push(`${relative(source)}: missing local target: ${target}`);
     return;
   }
-  if (anchor === "" || statSync(destination).isDirectory()) return;
+  if (anchor === "") return;
   if (path.extname(destination).toLowerCase() !== ".md") return;
 
   const destinationSlugs = slugCache.get(destination) ?? githubHeadingSlugs(destination);
@@ -115,7 +106,7 @@ const scopePath = path.join(
 );
 const controlAppDocumentPath = path.join(repositoryRoot, "docs/control-apps.md");
 const manifestPath = path.join(repositoryRoot, "system-module/src/main/AndroidManifest.xml");
-const legacyScopePath = path.join(repositoryRoot, "system-module/src/main/res/values/strings.xml");
+const legacyScopePath = path.join(repositoryRoot, "system-module/src/main/res/values/scopes.xml");
 const catalogSource = readFileSync(catalogPath, "utf8");
 const controlAppDocument = readFileSync(controlAppDocumentPath, "utf8").replaceAll("\\|", "|");
 const controlAppPattern = /val\s+(\w+)\s*=\s*ControlAppSpec\(\s*packageName\s*=\s*"([^"]+)"\s*,\s*displayName\s*=\s*"([^"]+)"/gs;
@@ -134,7 +125,7 @@ const legacyScopeBlock = /<string-array\b[^>]*name="xposed_scope"[^>]*>([\s\S]*?
 const registrationsBlock = /val\s+all:\s*List<ControlAppSpec>\s*=\s*listOf\(([\s\S]*?)\n\s*\)/
   .exec(catalogSource)?.[1];
 if (queriesBlock == null) failures.push("AndroidManifest.xml: missing package visibility declarations");
-if (legacyScopeBlock == null) failures.push("strings.xml: missing xposed_scope array");
+if (legacyScopeBlock == null) failures.push("scopes.xml: missing xposed_scope array");
 if (registrationsBlock == null) failures.push("ControlAppCatalog: missing all registration list");
 const visiblePackages = new Set(
   [...(queriesBlock ?? "").matchAll(/<package\b[^>]*android:name="([^"]+)"[^>]*\/>/g)]
@@ -144,10 +135,14 @@ const legacyScopes = new Set(
   [...(legacyScopeBlock ?? "").matchAll(/<item>\s*([^<]+?)\s*<\/item>/g)].map((match) => match[1]),
 );
 const registrations = new Set((registrationsBlock ?? "").split(",").map((entry) => entry.trim()).filter(Boolean));
-const adapterSources = collectFiles(
-  path.join(repositoryRoot, "integration/src/main/java"),
-  (file) => path.extname(file) === ".kt" && file !== catalogPath,
-).map((file) => readFileSync(file, "utf8")).join("\n");
+const adapterRoot = path.join(repositoryRoot, "integration/src/main/java") + path.sep;
+const controllerReferences = new Set();
+for (const file of files) {
+  if (!file.startsWith(adapterRoot) || !file.endsWith(".kt") || file === catalogPath) continue;
+  for (const match of readFileSync(file, "utf8").matchAll(/\bControlAppCatalog\.(\w+)/g)) {
+    controllerReferences.add(match[1]);
+  }
+}
 
 for (const app of controlApps) {
   if (!registrations.has(app.symbol)) {
@@ -163,12 +158,12 @@ for (const app of controlApps) {
     failures.push(`scope.list: missing optional package ${app.packageName}`);
   }
   if (!legacyScopes.has(app.packageName)) {
-    failures.push(`strings.xml xposed_scope: missing optional package ${app.packageName}`);
+    failures.push(`scopes.xml xposed_scope: missing optional package ${app.packageName}`);
   }
   if (!visiblePackages.has(app.packageName)) {
     failures.push(`AndroidManifest.xml queries: missing optional package ${app.packageName}`);
   }
-  if (!adapterSources.includes(`ControlAppCatalog.${app.symbol}`)) {
+  if (!controllerReferences.has(app.symbol)) {
     failures.push(`Adapter declarations: unused control app ${app.symbol}`);
   }
 }
@@ -190,8 +185,19 @@ for (const coreScope of coreScopes) {
   if (!declaredScopes.has(coreScope)) {
     failures.push(`scope.list: missing core package ${coreScope}`);
   }
-  if (!legacyScopes.has(coreScope)) failures.push(`strings.xml xposed_scope: missing core package ${coreScope}`);
+  if (!legacyScopes.has(coreScope)) failures.push(`scopes.xml xposed_scope: missing core package ${coreScope}`);
   if (!visiblePackages.has(coreScope)) failures.push(`AndroidManifest.xml queries: missing core package ${coreScope}`);
+}
+
+// Labels consumed in MiLink travel via the module class loader. Android Lint only
+// sees direct R references, so compare those labels with the host's actual calls.
+const hookRoot = path.join(repositoryRoot, "system-module/src/main/java/dev/hyperears/hook") + path.sep;
+const usedCards = new Set(files.filter(f => f.startsWith(hookRoot) && f.endsWith(".kt"))
+  .flatMap(file => [...readFileSync(file, "utf8").matchAll(/\bcardText\("(\w+)"\)/g)].map(m => m[1])));
+for (const file of files.filter(f => f.endsWith(path.sep + "card_strings.xml"))) {
+  const keys = new Set([...readFileSync(file, "utf8").matchAll(/<string name="(\w+)">/g)].map(m => m[1]));
+  for (const key of usedCards) if (!keys.has(key)) failures.push(`${relative(file)}: missing MiLink label ${key}`);
+  for (const key of keys) if (!usedCards.has(key)) failures.push(`${relative(file)}: unused MiLink label ${key}`);
 }
 
 if (failures.length > 0) {

@@ -12,18 +12,23 @@ import dev.hyperears.protocol.sennheiser.SennheiserGaiaWireCodec
  */
 open class SennheiserEarbudAdapter : StandardEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "Sennheiser headset"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
     override val controlApps: List<ControlAppSpec> =
         listOf(ControlAppCatalog.sennheiserSmartControl)
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        identity.isEligibleSennheiserHeadset() && identity.hasSennheiserName()
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "sennheiser-family"
         const val MOMENTUM_4_PRESENTATION_ID = "sennheiser-momentum-4"
         const val MOMENTUM_TW_5_PRESENTATION_ID = "sennheiser-momentum-tw-5"
+
+        internal val definition = AdapterDefinition(
+            ID, "Sennheiser headset", AdapterResolution.FAMILY_MATCH, ::SennheiserEarbudAdapter,
+        ) { identity ->
+            identity.isEligibleSennheiserHeadset() && identity.hasSennheiserName()
+        }
     }
 }
 
@@ -169,15 +174,6 @@ open class SennheiserProtocolFamilyAdapter internal constructor(
     }
 }
 
-private class SennheiserModelAdapter(
-    configuration: SennheiserAdapterConfig,
-) : SennheiserProtocolFamilyAdapter(
-    configuration = configuration,
-    matcher = { identity ->
-        identity.normalizedSennheiserName().removePrefix("sennheiser") in configuration.nameMarkers
-    },
-)
-
 /** Sennheiser model and family composition root, ordered from exact models to safe fallbacks. */
 object SennheiserAdapterRegistry {
     private val modelConfigs = listOf(
@@ -223,19 +219,24 @@ object SennheiserAdapterRegistry {
         ),
     )
 
-    private val modelFactories: List<() -> EarbudAdapter> =
-        modelConfigs.map { config -> { SennheiserModelAdapter(config) } }
-
     /** Known complete model names first, then the brand-name standard fallback. */
-    val factories: List<() -> EarbudAdapter> = buildList {
-        addAll(modelFactories)
-        add(::SennheiserEarbudAdapter)
+    internal val definitions: List<AdapterDefinition> = buildList {
+        for (configuration in modelConfigs) {
+            add(definition(configuration) { identity ->
+                identity.normalizedSennheiserName().removePrefix("sennheiser") in configuration.nameMarkers
+            })
+        }
+        add(SennheiserEarbudAdapter.definition)
     }
 
-    init {
-        val adapters = factories.map { it() }
-        require(adapters.map(EarbudAdapter::id).distinct().size == adapters.size)
-    }
+    private fun definition(
+        config: SennheiserAdapterConfig,
+        matcher: (EarbudIdentity) -> Boolean,
+    ) = AdapterDefinition(
+        config.id, config.displayName, config.resolution,
+        factory = { SennheiserProtocolFamilyAdapter(config, matcher) },
+        matches = { it.isEligibleSennheiserHeadset() && matcher(it) },
+    )
 }
 
 private class SennheiserProtocolSession(

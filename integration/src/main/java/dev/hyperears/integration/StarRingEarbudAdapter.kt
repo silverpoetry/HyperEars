@@ -10,17 +10,21 @@ import dev.hyperears.protocol.starring.StarRingWireCodec
  */
 open class StarRingEarbudAdapter : StandardEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "StarRing headset"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
     override val controlApps: List<ControlAppSpec> = listOf(ControlAppCatalog.lightYear)
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        return name.startsWith("starring") || name.startsWith("lightyear")
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "starring-family"
+
+        internal val definition = AdapterDefinition(
+            ID, "StarRing headset", AdapterResolution.FAMILY_MATCH, ::StarRingEarbudAdapter,
+        ) { identity ->
+            val name = identity.normalizedName
+            name.startsWith("starring") || name.startsWith("lightyear")
+        }
     }
 }
 
@@ -28,7 +32,7 @@ open class StarRingEarbudAdapter : StandardEarbudAdapter() {
 class StarRingUltraAdapter : StarRingEarbudAdapter() {
 
     override val id: String = ID
-    override val displayName: String = "StarRing Ultra"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
     override val miLinkCardPresentationId: MiLinkCardPresentationId?
         get() = PRESENTATION_ID.takeIf { effectiveCapabilities().noiseControl }
@@ -52,8 +56,7 @@ class StarRingUltraAdapter : StarRingEarbudAdapter() {
         RfcommEndpointSpec.Channel(number = 5),
     )
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        normalizeDeviceName(identity.deviceName.orEmpty()) == "starringultra"
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = StarRingUltraProtocolSession()
 
@@ -66,6 +69,12 @@ class StarRingUltraAdapter : StarRingEarbudAdapter() {
             "00007777-0000-1000-8000-00805F9B34FB"
         private const val NOTIFY_CHARACTERISTIC_UUID =
             "00008888-0000-1000-8000-00805F9B34FB"
+
+        internal val definition = AdapterDefinition(
+            ID, "StarRing Ultra", AdapterResolution.EXACT_MATCH, ::StarRingUltraAdapter,
+        ) { identity ->
+            identity.normalizedName == "starringultra"
+        }
     }
 }
 

@@ -12,7 +12,7 @@ import dev.hyperears.protocol.vivo.VivoTwsProtocol
  */
 open class VivoEarbudAdapter : StandardEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "vivo / iQOO TWS"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
     override val controlApps: List<ControlAppSpec> = listOf(ControlAppCatalog.vivoEarphones)
     override val transports: List<EarbudTransportSpec> = listOf(
@@ -24,8 +24,7 @@ open class VivoEarbudAdapter : StandardEarbudAdapter() {
     protected open val protocolConfig: VivoTwsProtocol.WireConfig =
         VivoTwsProtocol.WireConfig.FAMILY_DEFAULT_V4
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        VivoRetailModelCatalog.isFamilyName(identity.deviceName)
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override val privateProtocolRequired: Boolean = true
     override val transportReadiness: TransportReadiness =
@@ -44,6 +43,12 @@ open class VivoEarbudAdapter : StandardEarbudAdapter() {
             NoiseMode.OFF,
             NoiseMode.TRANSPARENCY,
         )
+
+        internal val definition = AdapterDefinition(
+            ID, "vivo / iQOO TWS", AdapterResolution.FAMILY_MATCH, ::VivoEarbudAdapter,
+        ) { identity ->
+            VivoRetailModelCatalog.isFamilyName(identity.deviceName)
+        }
     }
 }
 
@@ -58,15 +63,20 @@ abstract class VivoModelEarbudAdapter : VivoEarbudAdapter() {
 class VivoTwsAir3ProAdapter : VivoModelEarbudAdapter() {
 
     override val id: String = ID
-    override val displayName: String = "vivo TWS Air3 Pro"
+    override val displayName: String get() = definition.displayName
     override val protocolConfig: VivoTwsProtocol.WireConfig =
         VivoTwsProtocol.WireConfig.AIR3_PRO_CAPTURED
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        normalizeDeviceName(identity.deviceName.orEmpty()) == "vivotwsair3pro"
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "vivo-tws-air3-pro"
+
+        internal val definition = AdapterDefinition(
+            ID, "vivo TWS Air3 Pro", AdapterResolution.EXACT_MATCH, ::VivoTwsAir3ProAdapter,
+        ) { identity ->
+            identity.normalizedName == "vivotwsair3pro"
+        }
     }
 }
 
@@ -79,17 +89,22 @@ class VivoTwsAir3ProAdapter : VivoModelEarbudAdapter() {
 class VivoTws3eAdapter : VivoModelEarbudAdapter() {
 
     override val id: String = ID
-    override val displayName: String = "vivo TWS 3e"
+    override val displayName: String get() = definition.displayName
     override val protocolConfig: VivoTwsProtocol.WireConfig =
         VivoTwsProtocol.WireConfig.TWS_3E_V3
     override val transports: List<EarbudTransportSpec> =
         super.transports + RfcommEndpointSpec.Channel(number = 13)
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        normalizeDeviceName(identity.deviceName.orEmpty()) == "vivotws3e"
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "vivo-tws-3e"
+
+        internal val definition = AdapterDefinition(
+            ID, "vivo TWS 3e", AdapterResolution.EXACT_MATCH, ::VivoTws3eAdapter,
+        ) { identity ->
+            identity.normalizedName == "vivotws3e"
+        }
     }
 }
 

@@ -4,6 +4,7 @@ import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.MiLinkCardPresentationId
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.integration.StandardControlRequest
+import dev.hyperears.localization.cardText
 
 /** Protocol-confirmed wind option on the shared native ANC host. */
 internal open class WindNoiseToggleMiLinkCardAdapter(
@@ -12,7 +13,7 @@ internal open class WindNoiseToggleMiLinkCardAdapter(
 ) : NativeAncToggleMiLinkCardAdapter(presentationId, modelLabel, listOf(WindNoiseToggleSpec))
 
 internal object WindNoiseToggleSpec : MiLinkToggleSpec {
-    override val label = "抗风噪"
+    override val label: String get() = cardText("wind_noise_reduction")
 
     override fun render(state: EarbudState): MiLinkToggleState {
         val value = WindNoiseToggleControlPolicy.render(state)
