@@ -1,8 +1,8 @@
 # 耳机型号速查
 
-搜索完整型号，核对电量和可用模式。点击证据一栏查看协议记录。实际可用的功能取决于耳机回传的状态。
+这里与 HyperEars「关于 → 兼容性」共用一份清单。搜索耳机名称或[型号编号](#型号编号和搜索词)，查看支持的电量显示和模式。
 
-“原版实测”表示贡献者测试过原版，维护版仍待复核。更多信息见[确认条件与例外](compatibility.md)。
+点“证据”查看协议来源，或查阅[分项复核记录](#分项复核记录)，了解实际测试过的功能。“原版实测”表示贡献者测试过原版，维护版改动仍待复核。详见[兼容性说明](compatibility.md)。
 
 <!-- Generated with node tools/compatibility.mjs -->
 
@@ -84,7 +84,7 @@
 | 花再 Evo Pro | 左右耳电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](edifier-bes-protocol.md) |
 | W820 / W830 / W860 系列 | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [家族探测](edifier-bes-protocol.md) |
 | FitClip Ultra | 组件电量 | 无；支持游戏模式 | [实机验证](edifier-bes-protocol.md) |
-| FitBuds Turbo | 左右耳电量 | 降噪 / 关闭 / 通透 / 抗风噪；支持游戏模式 | [实机验证](edifier-bes-protocol.md) |
+| FitBuds Turbo | 左右耳电量 | 降噪 / 关闭 / 通透 / 抗风噪；支持游戏模式 | [原版实测](edifier-bes-protocol.md) |
 | 其他 Edifier 耳机 | 整机或聚合 | 降噪 / 关闭 / 通透 / 抗风噪 | [家族探测](edifier-bes-protocol.md) |
 
 ## ROSESELSA / 弱水时砂
@@ -178,7 +178,7 @@
 | --- | --- | --- | --- |
 | WH-1000XM2 | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [公开实现](sony-headphones-protocol.md) |
 | WH-1000XM3 | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [公开实现](sony-headphones-protocol.md) |
-| WH-1000XM4 | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [公开实现](sony-headphones-protocol.md) |
+| WH-1000XM4 | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](sony-headphones-protocol.md) |
 | WH-1000XM5 | 整机电量 | 降噪 / 关闭 / 通透 | [公开实现](sony-headphones-protocol.md) |
 | WH-1000XM6 | 整机电量 | 降噪 / 关闭 / 通透 | [公开实现](sony-headphones-protocol.md) |
 | WH-CH720N | 整机电量 | 降噪 / 关闭 / 通透 | [公开实现](sony-headphones-protocol.md) |
@@ -239,20 +239,38 @@
 
 ## 分项复核记录
 
-同一型号可以有多条记录。未列出的固件、系统版本和功能需要另行确认。
+每条记录只覆盖列出的功能。实机抓包用于核对协议，卡片操作和重连等体验以相应的测试反馈为准。“—”表示原记录未注明。
 
-| 型号 | 功能 | 复核范围 | 固件或系统 | 提交 | 记录 |
+| 型号 | 功能 | 复核范围 | 测试环境 | 测试提交 | 记录 |
 | --- | --- | --- | --- | --- | --- |
-| HUAWEI FreeClip | 三项电量、重连 | 维护版实测 | 待补 | [3e9fb726](https://github.com/silverpoetry/HyperEars/commit/3e9fb726) | [详情](https://github.com/silverpoetry/HyperEars/pull/152) |
+| vivo TWS Air3 Pro | 左右耳与盒电量、降噪 / 关闭 / 通透 | 实机记录 | 小米 23116PN5BC | — | [详情](vivo-tws-air3-pro-protocol.md) |
+| OnePlus Buds 4 | 三态、弹窗与连接提示 | 维护版实测 | — | [60810be2](https://github.com/silverpoetry/HyperEars/commit/60810be2) | [详情](https://github.com/silverpoetry/HyperEars/issues/94#issuecomment-6558665113) |
+| StarRing Ultra | 左右耳电量、模式读取与切换 | 厂商 App 实机抓包 | 官方 App 3.1.4 | — | [详情](starring-ultra-protocol.md) |
 | T3 | 左右耳电量、三态、游戏模式、厂商退避 | 维护版实测 | 1.6.0 | [d31582c6](https://github.com/silverpoetry/HyperEars/commit/d31582c6) | [详情](https://github.com/silverpoetry/HyperEars/pull/131) |
 | T3 | 充电盒电量、充电标志 | 待确认 | 1.6.0 | [d31582c6](https://github.com/silverpoetry/HyperEars/commit/d31582c6) | [详情](dailing-t3-protocol.md) |
-| OnePlus Buds 4 | 三态、弹窗与连接提示 | 维护版实测 | 待补 | [60810be2](https://github.com/silverpoetry/HyperEars/commit/60810be2) | [详情](https://github.com/silverpoetry/HyperEars/pull/115) |
-| Pudding | 降噪、抗风噪、卡片 | 维护版实测 | 3.5.6 / MiLink 18.2.2.2.2610091932 | [d88f5bae](https://github.com/silverpoetry/HyperEars/commit/d88f5bae) | [详情](https://github.com/silverpoetry/HyperEars/pull/103) |
-| TheAstro OpenPro S2 | 电量、音效高亮、重连、厂商退避 | 维护版实测 | 待补 | [2f804558](https://github.com/silverpoetry/HyperEars/commit/2f804558) | [详情](https://github.com/silverpoetry/HyperEars/pull/96) |
-| Galaxy Buds2 Pro | 电量和模式 | 原版实测，维护版待复核 | 待补 | 待补 | [详情](samsung-buds2-pro-protocol.md) |
-| MOMENTUM 4 | 四种模式 | 原版实测，维护版待复核 | 待补 | 待补 | [详情](https://github.com/silverpoetry/HyperEars/pull/125) |
-| FitBuds Turbo | 左右耳电量、降噪 | 原版实测，维护版卡片待复核 | 待补 | 待补 | [详情](https://github.com/silverpoetry/HyperEars/pull/62) |
-| FitBuds Turbo | 盒电量 | 待确认 | 待补 | 待补 | [详情](edifier-bes-protocol.md) |
-| MO3 PRO | 单耳、恢复双耳后的电量与模式 | 维护版实测 | 待补 | 待补 | [详情](https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-7641694782) |
-| PILL | 左右耳电量、重连、厂商 App 跳转与退避恢复 | 贡献者实测 | 1.6.0 | 待补 | [详情](moondrop-pill-protocol.md) |
-| EAH-AZ80 | 组件电量、三态切换与回读 | 贡献者实测 | 待补 | 待补 | [详情](technics-race-protocol.md) |
+| MO3 PRO | 单耳、恢复双耳后的电量与模式 | 维护版实测 | — | [0dae25bf](https://github.com/silverpoetry/HyperEars/commit/0dae25bf) | [详情](https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-7641694782) |
+| MO3 PRO | 双耳电量、四种模式与重连 | 维护版实测 | — | [be6152e4](https://github.com/silverpoetry/HyperEars/commit/be6152e4) | [详情](https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-6721483679) |
+| MOMENTUM 4 | 四种模式 | 原版实测，维护版待复核 | — | — | [详情](https://github.com/silverpoetry/HyperEars/pull/125) |
+| QuietComfort Headphones | 产品识别、整机电量与模式 | 协议实测，卡片布局待复核 | — | — | [详情](bose-bmap-protocol.md) |
+| W860NB PRO | 整机电量、降噪与协议识别 | 实机抓包 | Edifier Connect 8.4.39 | — | [详情](edifier-bes-protocol.md) |
+| 花再 Evo Pro | 左右耳电量、降噪、通透和抗风噪 | 贡献者实机抓包 | — | — | [详情](https://github.com/silverpoetry/HyperEars/pull/17) |
+| FitClip Ultra | 游戏模式、卡片完整显示、重连 | 合入后实测 | — | [a11aef0](https://github.com/silverpoetry/HyperEars/commit/a11aef0) | [详情](https://github.com/silverpoetry/HyperEars/pull/59#issuecomment-5487564014) |
+| FitBuds Turbo | 左右耳电量、四种模式与游戏模式 | 原版实测，维护版卡片待复核 | — | — | [详情](https://github.com/silverpoetry/HyperEars/pull/62) |
+| FitBuds Turbo | 盒电量 | 待确认 | — | — | [详情](edifier-bes-protocol.md) |
+| Furina Endless Solo of Solitude | 左右耳与盒电量、四种模式 | 实机记录 | — | — | [详情](https://github.com/silverpoetry/HyperEars/commit/e34d7f1) |
+| ROSE Ceramics X（琉璃 X） | 同地址端点连接、厂商 App 退避和恢复 | 维护版实测 | — | [f11a831](https://github.com/silverpoetry/HyperEars/commit/f11a831) | [详情](https://github.com/silverpoetry/HyperEars/pull/76#issuecomment-6385293269) |
+| ROSE Ceramics Ultra（琉璃 Ultra） | 左右耳与盒电量、三态切换与回读 | 贡献者实测 | Redmi K50 Pro / HyperOS 3 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/30) |
+| Pudding | 降噪、抗风噪、卡片 | 维护版实测 | 3.5.6 / MiLink 18.2.2.2.2610091932 | [d88f5bae](https://github.com/silverpoetry/HyperEars/commit/d88f5bae) | [详情](https://github.com/silverpoetry/HyperEars/pull/100#issuecomment-6532424439) |
+| MIRAGE（初音未来） | 连接、左右耳与盒电量、模式回读 | 维护版实测 | 小米 14 / HyperOS 3.0.307.0 / MiLink 18.2.2.1 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/107) |
+| ZZZ-ANGELS-OWS（妄想天使） | 左右耳电量、未知值清除、重连与退避恢复 | 维护版实测 | 1.2.0 / HyperOS 4.0.5.0.XPMCNXM | [b333f1fe](https://github.com/silverpoetry/HyperEars/commit/b333f1fe) | [详情](https://github.com/silverpoetry/HyperEars/pull/92#issuecomment-6439746141) |
+| PILL | 左右耳电量、重连、厂商 App 跳转与退避恢复 | 贡献者实测 | 1.6.0 | — | [详情](moondrop-pill-protocol.md) |
+| 荣耀亲选耳机 X5s Pro | 左右耳与盒电量、模式与降噪深度 | 厂商 App 实机抓包 | BTV-ME10 | — | [详情](honor-x5s-protocol.md) |
+| HUAWEI FreeBuds 5i | 识别、电量与三态读写、卡片回读 | 实机记录 | — | — | [详情](huawei-freebuds-protocol.md) |
+| HUAWEI FreeBuds Pro 3 | 电量、三态与降噪档位 | 贡献者实测 | T0018 / T0018C | — | [详情](https://github.com/silverpoetry/HyperEars/pull/35) |
+| HUAWEI FreeClip | 三项电量、重连 | 维护版实测 | — | [3e9fb726](https://github.com/silverpoetry/HyperEars/commit/3e9fb726) | [详情](https://github.com/silverpoetry/HyperEars/pull/152#issuecomment-7503066324) |
+| HUAWEI FreeClip 2 | 左右耳与盒电量、卡片显示 | 维护版实测 | — | — | [详情](https://github.com/silverpoetry/HyperEars/pull/58#issuecomment-5481909063) |
+| TheAstro OpenPro S2 | 电量、音效高亮、重连、厂商退避 | 维护版实测 | — | [2f804558](https://github.com/silverpoetry/HyperEars/commit/2f804558) | [详情](https://github.com/silverpoetry/HyperEars/pull/96) |
+| EAH-AZ80 | 组件电量、三态切换与回读 | 贡献者实测 | — | — | [详情](technics-race-protocol.md) |
+| Galaxy Buds2 Pro | 电量和模式 | 原版实测，维护版待复核 | — | — | [详情](samsung-buds2-pro-protocol.md) |
+| WH-1000XM4 | 握手重试、重连、整机电量、降噪 / 关闭 / 环境声 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
+| WF-1000XM6 | 左右耳与盒电量、三态切换与耳机按键回读 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |

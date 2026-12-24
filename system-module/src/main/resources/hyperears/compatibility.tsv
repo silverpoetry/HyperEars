@@ -33,7 +33,7 @@ edifier-w860nb-pro	@edifier	W860NB PRO	-	edifier-w860nb-pro	HEADPHONES	VERIFIED	
 edifier-evo-pro	@edifier	@huazai_evo_pro	-	edifier-evo-pro	TWS	VERIFIED	LEFT_RIGHT	modes_wind	edifier-bes-protocol.md
 edifier-headphones-family	@edifier	@w820_w830_w860_series	W820NB|W830NB|W860NB	edifier-headphones-family	HEADPHONES	FAMILY_PROBE	DEVICE	modes_wind	edifier-bes-protocol.md
 edifier-fitclip-ultra	@edifier	FitClip Ultra	-	edifier-fitclip-ultra	TWS	VERIFIED	COMPONENT	none_game_mode_supported	edifier-bes-protocol.md
-edifier-fitbuds-turbo	@edifier	FitBuds Turbo	-	edifier-fitbuds-turbo	TWS	VERIFIED	LEFT_RIGHT	modes_wind_game	edifier-bes-protocol.md
+edifier-fitbuds-turbo	@edifier	FitBuds Turbo	-	edifier-fitbuds-turbo	TWS	ORIGINAL	LEFT_RIGHT	modes_wind_game	edifier-bes-protocol.md
 edifier-family	@edifier	@other_edifier_headsets	-	edifier-family	TWS	FAMILY_PROBE	DEVICE_OR_AGGREGATE	modes_wind	edifier-bes-protocol.md
 roseselsa-earfree-i5	@roseselsa	EARFREE i5	-	roseselsa-earfree-i5	TWS	PUBLIC_IMPLEMENTATION	COMPONENT	modes_wind	compatibility.md
 furina-endless-budsfeel	@roseselsa	Furina Endless Solo of Solitude	-	furina-endless-budsfeel	TWS	VERIFIED	COMPONENT	modes_wind	compatibility.md
@@ -77,7 +77,7 @@ samsung-galaxy-buds4-pro	Samsung	Galaxy Buds4 Pro	三星|SM-R640	samsung-galaxy-
 samsung-galaxy-buds-family	Samsung	@buds_family	三星	samsung-galaxy-buds-family	TWS	FAMILY_PROBE	COMPONENT	noise_cancellation_off_ambient	samsung-buds2-pro-protocol.md
 sony-wh-1000xm2	Sony	WH-1000XM2	-	sony-wh-1000xm2	HEADPHONES	PUBLIC_IMPLEMENTATION	DEVICE	modes_wind	sony-headphones-protocol.md
 sony-wh-1000xm3	Sony	WH-1000XM3	-	sony-wh-1000xm3	HEADPHONES	PUBLIC_IMPLEMENTATION	DEVICE	modes_wind	sony-headphones-protocol.md
-sony-wh-1000xm4	Sony	WH-1000XM4	-	sony-wh-1000xm4	HEADPHONES	PUBLIC_IMPLEMENTATION	DEVICE	modes_wind	sony-headphones-protocol.md
+sony-wh-1000xm4	Sony	WH-1000XM4	-	sony-wh-1000xm4	HEADPHONES	VERIFIED	DEVICE	modes_wind	sony-headphones-protocol.md
 sony-wh-1000xm5	Sony	WH-1000XM5	-	sony-wh-1000xm5	HEADPHONES	PUBLIC_IMPLEMENTATION	DEVICE	noise_cancellation_off_ambient	sony-headphones-protocol.md
 sony-wh-1000xm6	Sony	WH-1000XM6	-	sony-wh-1000xm6	HEADPHONES	PUBLIC_IMPLEMENTATION	DEVICE	noise_cancellation_off_ambient	sony-headphones-protocol.md
 sony-wh-ch720n	Sony	WH-CH720N	-	sony-wh-ch720n	HEADPHONES	PUBLIC_IMPLEMENTATION	DEVICE	noise_cancellation_off_ambient	sony-headphones-protocol.md

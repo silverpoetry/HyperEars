@@ -112,11 +112,13 @@ node tools/validate-docs.mjs
 
 独立 PR 在 `changes/` 下提交简短的 Markdown 更新说明。发版时对照上一个正式版，按用户能用到的新功能、能感受到的改进和修复的问题整理到 `CHANGELOG.md`。同一功能的多次调整合并成一条，开发过程和测试步骤留在 PR 中。
 
+新增型号清单、安装或排障指南时，在更新日志中说明能查到什么，附上主仓库的完整链接，方便从两个发布渠道直接打开。GitHub 和 LSPosed 使用同一版发布说明。LSPosed 介绍页链接到主仓库的型号速查和实测记录。
+
 ### 维护兼容性和翻译
 
 1. 在 [compatibility.tsv](system-module/src/main/resources/hyperears/compatibility.tsv) 记录型号、搜索别名、适配器 ID、形态、证据和能力。条目 ID 稳定，多个注册项用逗号分开，零售别名用竖线分开。系列型号可共用同一个注册项。
 2. 固定型号直接写原名。可翻译的品牌和说明以 `@` 引用文本键，控制说明直接写键名。同步维护[五种语言的 Android 资源](system-module/src/main/res)及格式参数。目录里引用的新文本键还要在 [CatalogLabels.kt](system-module/src/main/java/dev/hyperears/ui/about/CatalogLabels.kt) 中对应到资源 ID。
-3. 在协议页记录触发条件和例外。在 [verification.tsv](docs/verification.tsv) 按功能补充原版或维护版的复核提交、环境和证据链接。
+3. 在协议页记录触发条件和例外。标为“实机验证”或“原版实测”的条目在 [verification.tsv](docs/verification.tsv) 按功能列出复核范围、测试环境、测试提交和证据链接。环境或提交未注明时填 `-`。区分厂商 App 抓包、原版测试和维护版测试。
 4. 运行 `node tools/compatibility.mjs` 更新 [型号速查](docs/models.md)，然后执行文档校验与单元测试。注册表决定协议候选，目录只描述潜在支持。
 
 应用文案放入 `strings.xml`。英语用默认目录 `values`，简体中文和繁体中文分别用

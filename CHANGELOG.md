@@ -18,6 +18,11 @@
 - 修复附近有其他设备时，连接耳机偶尔不弹窗或不显示超级岛的问题。
 - 修复 LSPosed 同步失败时，刚修改的设置可能丢失的问题。
 
+### 文档更新
+
+- 新增[耳机型号速查](https://github.com/silverpoetry/HyperEars/blob/main/docs/models.md)，与应用内的兼容性列表共用一份清单。可以按型号查看电量显示、可用模式和实测记录。
+- [安装指南](https://github.com/silverpoetry/HyperEars/blob/main/docs/installation.md)按功能列出需勾选的 LSPosed 作用域。[问题排查](https://github.com/silverpoetry/HyperEars/blob/main/docs/troubleshooting.md)可按“卡片不显示”“连接时不弹窗”等现象查找解决办法。
+
 ### 升级提示
 
 覆盖安装后，请在 HyperEars 设置中重启蓝牙和 MiLink，或直接重启手机。使用连接弹窗、超级岛或电量通知时，请在 LSPosed 中勾选 `com.xiaomi.bluetooth`。

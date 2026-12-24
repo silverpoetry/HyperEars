@@ -1,14 +1,32 @@
 id	feature	status	environment	commit	source
-huawei-freeclip	三项电量、重连	维护版实测	待补	3e9fb726	https://github.com/silverpoetry/HyperEars/pull/152
+vivo-tws-air3-pro	左右耳与盒电量、降噪 / 关闭 / 通透	实机记录	小米 23116PN5BC	-	vivo-tws-air3-pro-protocol.md
+oneplus-buds-4	三态、弹窗与连接提示	维护版实测	-	60810be2	https://github.com/silverpoetry/HyperEars/issues/94#issuecomment-6558665113
+starring-ultra	左右耳电量、模式读取与切换	厂商 App 实机抓包	官方 App 3.1.4	-	starring-ultra-protocol.md
 dailing-t3	左右耳电量、三态、游戏模式、厂商退避	维护版实测	1.6.0	d31582c6	https://github.com/silverpoetry/HyperEars/pull/131
 dailing-t3	充电盒电量、充电标志	待确认	1.6.0	d31582c6	dailing-t3-protocol.md
-oneplus-buds-4	三态、弹窗与连接提示	维护版实测	待补	60810be2	https://github.com/silverpoetry/HyperEars/pull/115
-moondrop-pudding	降噪、抗风噪、卡片	维护版实测	3.5.6 / MiLink 18.2.2.2.2610091932	d88f5bae	https://github.com/silverpoetry/HyperEars/pull/103
-theastro-openpro-s2	电量、音效高亮、重连、厂商退避	维护版实测	待补	2f804558	https://github.com/silverpoetry/HyperEars/pull/96
-samsung-galaxy-buds2-pro	电量和模式	原版实测，维护版待复核	待补	-	samsung-buds2-pro-protocol.md
-sennheiser-momentum-4	四种模式	原版实测，维护版待复核	待补	-	https://github.com/silverpoetry/HyperEars/pull/125
-edifier-fitbuds-turbo	左右耳电量、降噪	原版实测，维护版卡片待复核	待补	-	https://github.com/silverpoetry/HyperEars/pull/62
-edifier-fitbuds-turbo	盒电量	待确认	待补	-	edifier-bes-protocol.md
-swarmoo-mo3-pro	单耳、恢复双耳后的电量与模式	维护版实测	待补	-	https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-7641694782
+swarmoo-mo3-pro	单耳、恢复双耳后的电量与模式	维护版实测	-	0dae25bf	https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-7641694782
+swarmoo-mo3-pro	双耳电量、四种模式与重连	维护版实测	-	be6152e4	https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-6721483679
+sennheiser-momentum-4	四种模式	原版实测，维护版待复核	-	-	https://github.com/silverpoetry/HyperEars/pull/125
+bose-quietcomfort-headphones-4075	产品识别、整机电量与模式	协议实测，卡片布局待复核	-	-	bose-bmap-protocol.md
+edifier-w860nb-pro	整机电量、降噪与协议识别	实机抓包	Edifier Connect 8.4.39	-	edifier-bes-protocol.md
+edifier-evo-pro	左右耳电量、降噪、通透和抗风噪	贡献者实机抓包	-	-	https://github.com/silverpoetry/HyperEars/pull/17
+edifier-fitclip-ultra	游戏模式、卡片完整显示、重连	合入后实测	-	a11aef0	https://github.com/silverpoetry/HyperEars/pull/59#issuecomment-5487564014
+edifier-fitbuds-turbo	左右耳电量、四种模式与游戏模式	原版实测，维护版卡片待复核	-	-	https://github.com/silverpoetry/HyperEars/pull/62
+edifier-fitbuds-turbo	盒电量	待确认	-	-	edifier-bes-protocol.md
+furina-endless-budsfeel	左右耳与盒电量、四种模式	实机记录	-	-	https://github.com/silverpoetry/HyperEars/commit/e34d7f1
+rose-luli-x-gatt	同地址端点连接、厂商 App 退避和恢复	维护版实测	-	f11a831	https://github.com/silverpoetry/HyperEars/pull/76#issuecomment-6385293269
+rose-luli-ultra-budsfeel	左右耳与盒电量、三态切换与回读	贡献者实测	Redmi K50 Pro / HyperOS 3	-	https://github.com/silverpoetry/HyperEars/pull/30
+moondrop-pudding	降噪、抗风噪、卡片	维护版实测	3.5.6 / MiLink 18.2.2.2.2610091932	d88f5bae	https://github.com/silverpoetry/HyperEars/pull/100#issuecomment-6532424439
+moondrop-mirage	连接、左右耳与盒电量、模式回读	维护版实测	小米 14 / HyperOS 3.0.307.0 / MiLink 18.2.2.1	-	https://github.com/silverpoetry/HyperEars/pull/107
+moondrop-zzz-angels-ows	左右耳电量、未知值清除、重连与退避恢复	维护版实测	1.2.0 / HyperOS 4.0.5.0.XPMCNXM	b333f1fe	https://github.com/silverpoetry/HyperEars/pull/92#issuecomment-6439746141
 moondrop-pill	左右耳电量、重连、厂商 App 跳转与退避恢复	贡献者实测	1.6.0	-	moondrop-pill-protocol.md
-technics-eah-az80	组件电量、三态切换与回读	贡献者实测	待补	-	technics-race-protocol.md
+honor-x5spro	左右耳与盒电量、模式与降噪深度	厂商 App 实机抓包	BTV-ME10	-	honor-x5s-protocol.md
+huawei-freebuds-5i	识别、电量与三态读写、卡片回读	实机记录	-	-	huawei-freebuds-protocol.md
+huawei-freebuds-pro3	电量、三态与降噪档位	贡献者实测	T0018 / T0018C	-	https://github.com/silverpoetry/HyperEars/pull/35
+huawei-freeclip	三项电量、重连	维护版实测	-	3e9fb726	https://github.com/silverpoetry/HyperEars/pull/152#issuecomment-7503066324
+huawei-freeclip-2	左右耳与盒电量、卡片显示	维护版实测	-	-	https://github.com/silverpoetry/HyperEars/pull/58#issuecomment-5481909063
+theastro-openpro-s2	电量、音效高亮、重连、厂商退避	维护版实测	-	2f804558	https://github.com/silverpoetry/HyperEars/pull/96
+technics-eah-az80	组件电量、三态切换与回读	贡献者实测	-	-	technics-race-protocol.md
+samsung-galaxy-buds2-pro	电量和模式	原版实测，维护版待复核	-	-	samsung-buds2-pro-protocol.md
+sony-wh-1000xm4	握手重试、重连、整机电量、降噪 / 关闭 / 环境声	维护版实测	小米 25098PN5AC / Android 17	-	https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921
+sony-wf-1000xm6	左右耳与盒电量、三态切换与耳机按键回读	维护版实测	小米 25098PN5AC / Android 17	-	https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921

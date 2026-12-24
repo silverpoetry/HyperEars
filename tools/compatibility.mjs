@@ -47,11 +47,12 @@ export function renderCatalog() {
   const labels = new Map([...catalog.matchAll(/^    ([A-Z_]+)\(R\.string\.(\w+)\)/gm)].map(m => [m[1], m[2]]));
   const lines = [
     "# 耳机型号速查", "",
-    "搜索完整型号，核对电量和可用模式。点击证据一栏查看协议记录。实际可用的功能取决于耳机回传的状态。", "",
-    "“原版实测”表示贡献者测试过原版，维护版仍待复核。更多信息见[确认条件与例外](compatibility.md)。", "",
+    "这里与 HyperEars「关于 → 兼容性」共用一份清单。搜索耳机名称或[型号编号](#型号编号和搜索词)，查看支持的电量显示和模式。", "",
+    "点“证据”查看协议来源，或查阅[分项复核记录](#分项复核记录)，了解实际测试过的功能。“原版实测”表示贡献者测试过原版，维护版改动仍待复核。详见[兼容性说明](compatibility.md)。", "",
     "<!-- Generated with node tools/compatibility.mjs -->", "",
   ];
   const modelNames = new Map();
+  const missingEvidence = new Set();
   const names = new Set();
   const groups = new Map();
   const aliases = [];
@@ -62,6 +63,7 @@ export function renderCatalog() {
     const identity = (title + "/" + name).toLowerCase();
     if (modelNames.has(id) || names.has(identity)) throw Error("Duplicated catalog entry " + id);
     modelNames.set(id, name);
+    if (evidence === "VERIFIED" || evidence === "ORIGINAL") missingEvidence.add(id);
     names.add(identity);
     if (!["HEADPHONES", "TWS", "MIXED"].includes(form)) throw Error("Invalid form " + id);
     if (!groups.has(title)) groups.set(title, []);
@@ -81,15 +83,18 @@ export function renderCatalog() {
       "| 品牌 | 目录条目 | 搜索词 |", "| --- | --- | --- |", ...aliases);
   }
   lines.push("", "## 分项复核记录", "",
-    "同一型号可以有多条记录。未列出的固件、系统版本和功能需要另行确认。", "",
-    "| 型号 | 功能 | 复核范围 | 固件或系统 | 提交 | 记录 |", "| --- | --- | --- | --- | --- | --- |");
+    "每条记录只覆盖列出的功能。实机抓包用于核对协议，卡片操作和重连等体验以相应的测试反馈为准。“—”表示原记录未注明。", "",
+    "| 型号 | 功能 | 复核范围 | 测试环境 | 测试提交 | 记录 |", "| --- | --- | --- | --- | --- | --- |");
   for (const row of records("docs/verification.tsv")) {
     if (!modelNames.has(row.id)) throw Error("Unknown model in verification.tsv " + row.id);
     if (!/^(-|[0-9a-f]{7,40})$/.test(row.commit)) throw Error("Invalid verification commit for " + row.id);
-    const ref = row.commit === "-" ? "待补" :
+    missingEvidence.delete(row.id);
+    const ref = row.commit === "-" ? "—" :
       "[" + row.commit + "](https://github.com/silverpoetry/HyperEars/commit/" + row.commit + ")";
-    lines.push("| " + [modelNames.get(row.id), row.feature, row.status, row.environment, ref, "[详情](" + row.source + ")"].join(" | ") + " |");
+    const environment = row.environment === "-" ? "—" : row.environment;
+    lines.push("| " + [modelNames.get(row.id), row.feature, row.status, environment, ref, "[详情](" + row.source + ")"].join(" | ") + " |");
   }
+  if (missingEvidence.size) throw Error("Missing records in docs/verification.tsv: " + [...missingEvidence].join(", "));
   return lines.join("\n") + "\n";
 }
 

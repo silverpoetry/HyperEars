@@ -18,13 +18,13 @@ Use a rooted HyperOS device running Android 15 or later with LSPosed API 101 or 
 
 1. Install the APK, enable HyperEars in LSPosed and select the scopes below.
 2. Restart your device and connect the headset. Open HyperEars and tap ⓘ beside its name to check the selected adapter.
-3. Open Device Center and compare the readings with the [model list](docs/models.md). Some headsets report only a single charge level.
+3. Check the headset card in Device Center. In HyperEars, open **About → Compatibility** and search by name, alias or model number to see which battery readings and modes are available. The [model list](docs/models.md) also links to [test results by feature](docs/models.md#分项复核记录).
 
 | Feature | LSPosed scope |
 | --- | --- |
 | Device card, battery and controls | `com.android.bluetooth` and `com.milink.service` |
 | Connection popup, Super Island and battery notification | Also enable `com.xiaomi.bluetooth` |
-| Yield control while the vendor app is running | Also select the [installed controller](docs/control-apps.md) and enable runtime yield |
+| Yield control while the vendor app is running | Also select the [installed controller](docs/control-apps.md) and enable **Yield control at runtime** |
 
 ## Everyday settings
 
@@ -37,10 +37,13 @@ Use a rooted HyperOS device running Android 15 or later with LSPosed API 101 or 
 
 Follow [troubleshooting](docs/troubleshooting.md) and include the firmware, headset model, Adapter ID, time of the issue and a redacted log excerpt. You can turn off the daily GitHub update check in settings. Read the [privacy notice](PRIVACY.md) and [security policy](SECURITY.md).
 
+Remove personal Bluetooth addresses, account details and credentials from logs and screenshots before sharing them.
+
 ## Contributing and licensing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a model or protocol change. Never publish
-a complete personal Bluetooth MAC, account data, credentials or proprietary vendor assets.
+See the [contribution guide](CONTRIBUTING.md), [project scope](docs/project-scope.md) and [system architecture](docs/system-module-architecture.md).
+For interface changes, see the [dashboard](docs/dashboard-ui-architecture.md), [motion and rendering](docs/interface-motion.md) and [native prompts](docs/native-headset-integration-design.md).
+The [release guide](docs/release-signing.md) explains how to verify the APK signature.
 
 HyperEars is licensed under [GNU GPL-3.0-only](LICENSE). Protocol research references and
 attributions are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Product and trademark

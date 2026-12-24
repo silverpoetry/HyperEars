@@ -18,7 +18,7 @@ HyperEars 让第三方蓝牙耳机接入小米澎湃 OS 的融合设备中心。
 
 1. 安装 APK，在 LSPosed 启用 HyperEars，勾选下表中需要的作用域。
 2. 重启设备，连接耳机。打开 HyperEars，点击耳机名称旁的 ⓘ 查看识别结果。
-3. 打开融合设备中心，核对耳机卡片。只有整机电量时，可在[型号速查](docs/models.md)确认该型号支持哪些读数。
+3. 打开融合设备中心，核对耳机卡片。在 HyperEars「关于 → 兼容性」里搜索耳机名称、别名或型号代码，查看支持的电量显示和模式。[型号速查](docs/models.md)还列出了[各项功能的实测记录](docs/models.md#分项复核记录)。
 
 | 要使用的功能 | 在 LSPosed 勾选 |
 | --- | --- |
@@ -31,7 +31,7 @@ HyperEars 让第三方蓝牙耳机接入小米澎湃 OS 的融合设备中心。
 - **连接时显示**默认使用“智能”。在桌面显示弹窗，在应用内显示超级岛。可以单独选择其中一种或关闭。通知栏里的“耳机电量通知”单独设置。
 - **保留充电盒电量**会在耳机暂时读不到充电盒时显示本次连接的上一次读数，标为“（缓存）”。耳机与充电盒的低电量提醒可分别设置，只看有效的新读数。
 - **更多设置**可选择系统设置、厂商 App 或 HyperEars。仅打开厂商 App 时，安装并确保它能启动即可。
-- **语言**支持简体中文、繁体中文、英语、韩语和日语。系统提供「应用语言」时，可单独设置 HyperEars 的语言。融合设备中心的卡片跟随 MiLink 的语言。没有匹配语言时使用英语。任意语言下都能搜索耳机原名。
+- **语言**支持简体中文、繁体中文、英语、韩语和日语。系统提供「应用语言」时，可单独设置 HyperEars 的语言。融合设备中心的卡片跟随 MiLink 的语言。没有匹配语言时使用英语。
 
 ## 遇到问题
 
@@ -41,7 +41,7 @@ HyperEars 让第三方蓝牙耳机接入小米澎湃 OS 的融合设备中心。
 
 ## 参与开发
 
-[贡献指南](CONTRIBUTING.md) · [项目范围](docs/project-scope.md) · [系统架构](docs/system-module-architecture.md) · [看板](docs/dashboard-ui-architecture.md) · [原生提示](docs/native-headset-integration-design.md) · [签名和发布](docs/release-signing.md)
+[贡献指南](CONTRIBUTING.md) · [项目范围](docs/project-scope.md) · [系统架构](docs/system-module-architecture.md) · [看板](docs/dashboard-ui-architecture.md) · [界面动效](docs/interface-motion.md) · [原生提示](docs/native-headset-integration-design.md) · [签名和发布](docs/release-signing.md)
 
 协议和实测记录按型号列在[兼容性文档](docs/compatibility.md)。HyperEars 是独立开源项目，与设备厂商无隶属关系。
 
