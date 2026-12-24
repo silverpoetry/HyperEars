@@ -40,6 +40,18 @@ class AdapterSettingsPresentationTest {
     }
 
     @Test
+    fun expansionPreservesHeaderIdentityAndEndsOnlyAfterTheLastSection() {
+        val groups = listOf(presentation)
+        val header = buildAdapterRows(groups, null).single()
+        val rows = buildAdapterRows(groups, presentation.group.id)
+        assertEquals(header.key, rows.first().key)
+        assertEquals(rows.size, rows.map { it.key }.distinct().size)
+        val toggles = rows.filterIsInstance<AdapterListRow.AdapterToggle>()
+        assertEquals(listOf(modelAdapter, familyAdapter), toggles.map { it.adapter })
+        assertEquals(listOf(false, true), toggles.map { it.endsGroup })
+    }
+
+    @Test
     fun groupAndIndividualUpdatesShareTheSameStateTransition() {
         val disabledGroup = ModuleSettings().withAdapterGroupEnabled(presentation, enabled = false)
         assertTrue(presentation.adapterIds.all { it in disabledGroup.disabledAdapterIds })

@@ -2,11 +2,9 @@ package dev.hyperears.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,21 +19,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.Dp
+import dev.hyperears.R
 import dev.hyperears.integration.EarbudAdapterGroup
-import dev.hyperears.root.RootAction
-import dev.hyperears.root.RootActionState
 import dev.hyperears.settings.ModuleSettings
-import dev.hyperears.settings.BatteryReminderThreshold
-import dev.hyperears.settings.HeadsetConnectionPresentation
-import dev.hyperears.settings.MoreSettingsTarget
+import dev.hyperears.ui.components.MiuixGroupRow
 import dev.hyperears.ui.components.MiuixHyperEarsPage
+import dev.hyperears.ui.components.disclosureArrow
+import dev.hyperears.ui.components.listInsets
+import dev.hyperears.ui.components.motionItem
 import dev.hyperears.ui.components.rememberSwitchHaptics
-import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiStyle
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -49,352 +44,63 @@ import top.yukonga.miuix.kmp.preference.WindowSpinnerPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun MiuixSettingsScreen(
-    settings: ModuleSettings,
-    autoCheckUpdates: Boolean,
-    rootAvailable: Boolean?,
-    rootActionState: RootActionState,
-    onSettingsChanged: (ModuleSettings) -> Unit,
-    onAutoCheckUpdatesChanged: (Boolean) -> Unit,
-    onRunRootAction: (RootAction) -> Unit,
-    uiPreferences: UiPreferences,
-    onUiPreferencesChanged: (UiPreferences) -> Unit,
-    onOpenAppearance: () -> Unit,
-    onOpenDebug: () -> Unit,
-    bottomContentPadding: Dp = 0.dp,
-) {
-    val battery = settings.batteryPresentation
-    val notificationPermission = rememberBatteryNotificationPermission()
-    MiuixHyperEarsPage(title = "设置") { pagePadding, scrollBehavior ->
-        LazyColumn(
-            state = rememberLazyListState(),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(pagePadding)
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = 12.dp,
-                end = 12.dp,
-                top = 12.dp,
-                bottom = bottomContentPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "module-header") {
-                MiuixPreferenceSectionTitle("模块")
-            }
-            item(key = "module-preferences") {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    MiuixSwitchPreference(
-                        title = "暂停模块",
-                        summary = "停用第三方耳机集成。",
-                        checked = settings.modulePaused,
-                        onCheckedChange = {
-                            onSettingsChanged(settings.copy(modulePaused = it))
-                        },
-                    )
-                    MiuixSwitchPreference(
-                        title = "运行时退避",
-                        summary = "厂商控制 App 运行时自动让出耳机私有控制通道，需勾选对应作用域。",
-                        checked = settings.yieldToVendorControlApp,
-                        onCheckedChange = {
-                            onSettingsChanged(settings.copy(yieldToVendorControlApp = it))
-                        },
-                    )
-                }
-            }
-            item(key = "native-presentation-header") {
-                MiuixPreferenceSectionTitle("系统提示")
-            }
-            item(key = "native-presentation-preferences") {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    WindowSpinnerPreference(
-                        items = HeadsetConnectionPresentation.entries.map { DropdownItem(text = it.title) },
-                        selectedIndex = HeadsetConnectionPresentation.entries.indexOf(settings.headsetConnectionPresentation),
-                        title = "连接时显示",
-                        summary = "智能：桌面弹窗，应用内超级岛。需勾选 com.xiaomi.bluetooth 作用域。",
-                        onSelectedIndexChange = { index ->
-                            HeadsetConnectionPresentation.entries.getOrNull(index)?.let {
-                                onSettingsChanged(settings.copy(headsetConnectionPresentation = it))
-                            }
-                        },
-                    )
-                    MiuixSwitchPreference(
-                        title = "耳机电量通知",
-                        summary = "在通知栏显示已连接耳机的电量。需勾选 com.xiaomi.bluetooth 作用域。",
-                        checked = settings.headsetDetailNotification,
-                        onCheckedChange = { onSettingsChanged(settings.copy(headsetDetailNotification = it)) },
-                    )
-                }
-            }
-            item(key = "battery-header") {
-                MiuixPreferenceSectionTitle("电量")
-            }
-            item(key = "battery-preferences") {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    MiuixSwitchPreference(
-                        title = "保留充电盒电量",
-                        summary = "保留本次连接中最后读取的充电盒电量。",
-                        checked = battery.retainCase,
-                        onCheckedChange = { onSettingsChanged(settings.copy(
-                            batteryPresentation = battery.copy(retainCase = it),
-                        )) },
-                    )
-                    BatteryReminderPreference.entries.forEach { reminder ->
-                        val choices = BatteryReminderThreshold.entries
-                        WindowSpinnerPreference(
-                            title = reminder.title,
-                            items = choices.map { DropdownItem(text = it.title) },
-                            selectedIndex = choices.indexOf(reminder.selected(battery)),
-                            onSelectedIndexChange = { index ->
-                                val choice = choices.getOrNull(index) ?: return@WindowSpinnerPreference
-                                val next = reminder.change(battery, choice)
-                                onSettingsChanged(settings.copy(batteryPresentation = next))
-                                if (!battery.remindersEnabled && next.remindersEnabled) notificationPermission.request()
-                            },
-                        )
-                    }
-                    if (battery.remindersEnabled && !notificationPermission.granted) {
-                        ArrowPreference(
-                            title = "通知权限",
-                            summary = "允许 HyperEars 发送低电量提醒。",
-                            onClick = notificationPermission.openSettings,
-                        )
-                    }
-                }
-            }
-            item(key = "application-header") {
-                MiuixPreferenceSectionTitle("界面")
-            }
-            item(key = "application-preferences") {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    WindowSpinnerPreference(
-                        items = UiStyle.entries.map { style ->
-                            DropdownItem(text = style.displayName)
-                        },
-                        selectedIndex = UiStyle.entries.indexOf(uiPreferences.style),
-                        title = "界面风格",
-                        onSelectedIndexChange = { index ->
-                            UiStyle.entries.getOrNull(index)?.let { style ->
-                                if (style != uiPreferences.style) {
-                                    onUiPreferencesChanged(uiPreferences.copy(style = style))
-                                }
-                            }
-                        },
-                    )
-                    ArrowPreference(
-                        title = "界面设置",
-                        summary = if (uiPreferences.style == UiStyle.MIUIX) {
-                            "主题、菜单栏与界面缩放。"
-                        } else {
-                            "主题与界面缩放。"
-                        },
-                        onClick = onOpenAppearance,
-                    )
-                }
-            }
-            item(key = "behavior-header") {
-                MiuixPreferenceSectionTitle("行为")
-            }
-            item(key = "behavior-preferences") {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    MiuixMoreSettingsPreference(
-                        selected = settings.moreSettingsTarget,
-                        onSelected = { target ->
-                            onSettingsChanged(settings.copy(moreSettingsTarget = target))
-                        },
-                    )
-                    MiuixSwitchPreference(
-                        title = "自动检查更新",
-                        summary = "打开应用时检查 GitHub Release，每天最多一次。",
-                        checked = autoCheckUpdates,
-                        onCheckedChange = onAutoCheckUpdatesChanged,
-                    )
-                    ArrowPreference(
-                        title = "调试",
-                        summary = "适配器、详细日志与日志导出。",
-                        onClick = onOpenDebug,
-                    )
-                }
-            }
-            item(key = "quick-actions-header") {
-                MiuixPreferenceSectionTitle("快捷控制")
-            }
-            item(key = "quick-actions") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (rootAvailable != true) {
-                        MiuixRootRequirement(rootAvailable)
-                    }
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        RootAction.entries.forEach { action ->
-                            MiuixActionPreference(
-                                title = action.title,
-                                summary = action.detail,
-                                available = rootAvailable == true,
-                                running = rootActionState is RootActionState.Running &&
-                                    rootActionState.action == action,
-                                onClick = { onRunRootAction(action) },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-    }
-}
-
-@Composable
-fun MiuixDebugSettingsScreen(
-    settings: ModuleSettings,
-    rootAvailable: Boolean?,
-    onSettingsChanged: (ModuleSettings) -> Unit,
-    onExportLogs: () -> Unit,
-    onOpenAdapters: () -> Unit,
-    onOpenForcedAdapters: () -> Unit,
-    onNavigateBack: () -> Unit,
-) {
-    val preview = rememberNativePreviewAction()
-    MiuixHyperEarsPage(title = "调试", onNavigateBack = onNavigateBack) { padding, behavior ->
-        LazyColumn(
-            state = rememberLazyListState(),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .navigationBarsPadding()
-                .nestedScroll(behavior.nestedScrollConnection),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            item(key = "debug-header") {
-                MiuixPreferenceSectionTitle("诊断")
-            }
-            item(key = "debug-preferences") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (rootAvailable != true) {
-                        Text(
-                            text = if (rootAvailable == false) {
-                                "导出 LSPosed 日志需要 Root 权限"
-                            } else {
-                                "正在检查 Root 权限"
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        ArrowPreference(
-                            title = "适配器",
-                            summary = "按品牌管理具体型号与家族回退。",
-                            onClick = onOpenAdapters,
-                        )
-                        ArrowPreference(
-                            title = "强制适配器",
-                            summary = "为指定设备选择协议探测入口。",
-                            onClick = onOpenForcedAdapters,
-                        )
-                        MiuixSwitchPreference(
-                            title = "详细日志",
-                            summary = "记录模块生命周期、协议与退避状态；需在 LSPosed 中允许详细日志并输出到守护进程。",
-                            checked = settings.diagnosticLogging,
-                            onCheckedChange = {
-                                onSettingsChanged(settings.copy(diagnosticLogging = it))
-                            },
-                        )
-                        MiuixActionPreference(
-                            title = "导出日志",
-                            summary = "导出 LSPosed 模块日志与应用操作日志。",
-                            available = rootAvailable == true,
-                            running = false,
-                            onClick = onExportLogs,
-                        )
-                        MiuixActionPreference(
-                            title = "预览超级岛", summary = "显示当前耳机的连接提示。",
-                            available = !settings.modulePaused, running = false,
-                            onClick = { preview("hint") },
-                        )
-                        MiuixActionPreference(
-                            title = "预览电量弹窗", summary = "查看当前耳机的原生电量窗口。",
-                            available = !settings.modulePaused, running = false,
-                            onClick = { preview("popup") },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun MiuixAdapterSettingsScreen(
     groups: List<EarbudAdapterGroup>,
     settings: ModuleSettings,
     onSettingsChanged: (ModuleSettings) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    MiuixHyperEarsPage(title = "适配器", onNavigateBack = onNavigateBack) { padding, behavior ->
+    MiuixHyperEarsPage(title = stringResource(R.string.adapter), onNavigateBack = onNavigateBack) { padding, behavior ->
         var expandedGroupId by rememberSaveable { mutableStateOf<String?>(null) }
         val presentations = remember(groups) { groups.toAdapterGroupPresentations() }
+        val rows = remember(presentations, expandedGroupId) {
+            buildAdapterRows(presentations, expandedGroupId)
+        }
         LazyColumn(
             state = rememberLazyListState(),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .navigationBarsPadding()
                 .nestedScroll(behavior.nestedScrollConnection),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = padding.listInsets(),
         ) {
-            items(items = presentations, key = { it.group.id }) { presentation ->
-                val group = presentation.group
-                val expanded = expandedGroupId == group.id
-                val enabledCount = presentation.enabledCount(settings.disabledAdapterIds)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MiuixPreferenceSectionTitle(group.displayName)
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        MiuixAdapterGroupHeader(
-                            title = "全部适配器",
-                            enabledCount = enabledCount,
-                            totalCount = group.adapters.size,
-                            expanded = expanded,
-                            enabled = enabledCount > 0,
-                            onEnabledChange = { enabled ->
-                                onSettingsChanged(
-                                    settings.withAdapterGroupEnabled(presentation, enabled),
+            items(rows, key = AdapterListRow::key, contentType = AdapterListRow::contentType) { row ->
+                val motion = Modifier.motionItem(this, UiStyle.MIUIX)
+                when (row) {
+                    is AdapterListRow.GroupHeader -> {
+                        val presentation = row.presentation
+                        val group = presentation.group
+                        val count = presentation.enabledCount(settings.disabledAdapterIds)
+                        Column(motion, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            MiuixPreferenceSectionTitle(group.displayName)
+                            MiuixGroupRow(Modifier, first = true, last = !row.expanded) {
+                                MiuixAdapterGroupHeader(
+                                    title = stringResource(R.string.all_adapters),
+                                    enabledCount = count,
+                                    totalCount = group.adapters.size,
+                                    expanded = row.expanded,
+                                    enabled = count > 0,
+                                    onEnabledChange = { onSettingsChanged(settings.withAdapterGroupEnabled(presentation, it)) },
+                                    onClick = { expandedGroupId = group.id.takeUnless { row.expanded } },
                                 )
-                            },
-                            onClick = {
-                                expandedGroupId = group.id.takeUnless { expanded }
-                            },
-                        )
-                        if (expanded) {
-                            presentation.sections.forEach { section ->
-                                Text(
-                                    text = section.kind.sectionTitle,
-                                    modifier = Modifier.padding(
-                                        start = 16.dp,
-                                        end = 16.dp,
-                                        top = 12.dp,
-                                        bottom = 4.dp,
-                                    ),
-                                    style = MiuixTheme.textStyles.subtitle,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                )
-                                section.adapters.forEach { adapter ->
-                                    MiuixSwitchPreference(
-                                        title = adapter.displayName,
-                                        summary = adapter.id,
-                                        checked = adapter.id !in settings.disabledAdapterIds,
-                                        onCheckedChange = { enabled ->
-                                            onSettingsChanged(
-                                                settings.withAdapterEnabled(adapter.id, enabled),
-                                            )
-                                        },
-                                    )
-                                }
                             }
                         }
+                    }
+                    is AdapterListRow.SectionHeader -> MiuixGroupRow(motion) {
+                        Text(
+                            text = row.kind.sectionTitle,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                            style = MiuixTheme.textStyles.subtitle,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                    is AdapterListRow.AdapterToggle -> MiuixGroupRow(motion, last = row.endsGroup) {
+                        val adapter = row.adapter
+                        MiuixSwitchPreference(
+                            title = adapter.displayName,
+                            summary = adapter.id,
+                            checked = adapter.id !in settings.disabledAdapterIds,
+                            onCheckedChange = { onSettingsChanged(settings.withAdapterEnabled(adapter.id, it)) },
+                        )
                     }
                 }
             }
@@ -403,27 +109,7 @@ fun MiuixAdapterSettingsScreen(
 }
 
 @Composable
-private fun MiuixMoreSettingsPreference(
-    selected: MoreSettingsTarget,
-    onSelected: (MoreSettingsTarget) -> Unit,
-) {
-    val items = MoreSettingsTarget.entries.map { target ->
-        DropdownItem(text = target.actionLabel)
-    }
-    WindowSpinnerPreference(
-        items = items,
-        selectedIndex = MoreSettingsTarget.entries.indexOf(selected),
-        title = "点击卡片“更多设置”",
-        onSelectedIndexChange = { index ->
-            MoreSettingsTarget.entries.getOrNull(index)?.let { target ->
-                if (target != selected) onSelected(target)
-            }
-        },
-    )
-}
-
-@Composable
-private fun MiuixSwitchPreference(
+internal fun MiuixSwitchPreference(
     title: String,
     summary: String,
     checked: Boolean,
@@ -454,7 +140,7 @@ private fun MiuixAdapterGroupHeader(
     val haptics = rememberSwitchHaptics()
     BasicComponent(
         title = title,
-        summary = "$enabledCount / $totalCount 已启用",
+        summary = stringResource(R.string.enabled, enabledCount, totalCount),
         onClick = onClick,
         endActions = {
             Row(
@@ -470,8 +156,8 @@ private fun MiuixAdapterGroupHeader(
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = if (expanded) "收起" else "展开",
-                    modifier = Modifier.rotate(if (expanded) 90f else 0f),
+                    contentDescription = if (expanded) stringResource(R.string.collapse) else stringResource(R.string.expand),
+                    modifier = Modifier.disclosureArrow(expanded, UiStyle.MIUIX),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                 )
             }
@@ -480,7 +166,7 @@ private fun MiuixAdapterGroupHeader(
 }
 
 @Composable
-private fun MiuixActionPreference(
+internal fun MiuixActionPreference(
     title: String,
     summary: String,
     available: Boolean,
@@ -489,7 +175,7 @@ private fun MiuixActionPreference(
 ) {
     BasicComponent(
         title = title,
-        summary = if (running) "$summary\n正在执行" else summary,
+        summary = if (running) stringResource(R.string.running, summary) else summary,
         enabled = available,
         onClick = { if (available && !running) onClick() },
         endActions = {
@@ -503,21 +189,46 @@ private fun MiuixActionPreference(
 }
 
 @Composable
-private fun MiuixRootRequirement(rootAvailable: Boolean?) {
-    Text(
-        text = if (rootAvailable == false) "需要 Root 权限" else "正在检查 Root 权限",
-        modifier = Modifier.padding(horizontal = 12.dp),
-        style = MiuixTheme.textStyles.footnote1,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-    )
-}
-
-@Composable
-private fun MiuixPreferenceSectionTitle(title: String) {
+internal fun MiuixPreferenceSectionTitle(title: String) {
     Text(
         text = title,
         modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 2.dp),
         style = MiuixTheme.textStyles.subtitle,
         color = MiuixTheme.colorScheme.onBackgroundVariant,
+    )
+}
+
+@Composable
+internal fun MiuixGroup(content: @Composable () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) { content() }
+}
+
+@Composable
+internal fun MiuixLink(title: String, detail: String, action: () -> Unit) {
+    ArrowPreference(title = title, summary = detail, onClick = action)
+}
+
+@Composable
+internal fun <T> MiuixChoice(
+    title: String, detail: String?, choices: List<T>, selected: T, label: (T) -> String, onSelected: (T) -> Unit,
+) {
+    WindowSpinnerPreference(
+        items = choices.map { DropdownItem(text = label(it)) },
+        selectedIndex = choices.indexOf(selected),
+        title = title,
+        summary = detail,
+        onSelectedIndexChange = { index ->
+            choices.getOrNull(index)?.takeIf { it != selected }?.let(onSelected)
+        },
+    )
+}
+
+@Composable
+internal fun MiuixRequirement(message: String) {
+    Text(
+        text = message,
+        modifier = Modifier.padding(horizontal = 12.dp),
+        style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     )
 }

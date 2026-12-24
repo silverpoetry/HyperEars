@@ -41,11 +41,7 @@ import java.util.WeakHashMap
  * battery and ANC state, and translates only the three verified noise-control commands.
  */
 internal class MiLinkServiceHook : HookContext() {
-    private data class SessionStages(
-        val sessionToken: String,
-        val stages: MutableMap<BridgeStage, Long> = mutableMapOf(),
-        var stateRevision: Long? = null,
-    )
+    private val receipts = MiLinkReceipts { context }
 
     private val knownAddresses = Collections.synchronizedSet(mutableSetOf<String>())
     private val deviceOwnership = MiLinkDeviceOwnershipRegistry()
@@ -57,10 +53,6 @@ internal class MiLinkServiceHook : HookContext() {
     private val targetHeadsetAddresses = Collections.synchronizedMap(
         WeakHashMap<Any, String>(),
     )
-    private val observationLock = Any()
-    private val sessionStages = mutableMapOf<String, SessionStages>()
-    private val pendingStages = mutableMapOf<String, MutableMap<BridgeStage, Long>>()
-
     @Volatile
     private var context: Context? = null
 
@@ -245,7 +237,7 @@ internal class MiLinkServiceHook : HookContext() {
             getObjectField(serviceInfo, "deviceId") as? String
         }.getOrNull()?.takeIf(::isBluetoothAddress)
 
-    private fun hookHeadsetSettingsNavigation() {
+    private val settingsNavigation by lazy {
         MiLinkHeadsetSettingsNavigationBridge(
             contextProvider = { context },
             isHyperEarsCard = { serviceInfo, address ->
@@ -257,7 +249,7 @@ internal class MiLinkServiceHook : HookContext() {
             it.module = module
             it.appClassLoader = appClassLoader
             it.packageName = packageName
-        }.install()
+        }
     }
 
     private fun openPreferredHeadsetSettings(address: String): Boolean {
@@ -300,7 +292,8 @@ internal class MiLinkServiceHook : HookContext() {
                 ),
             ) {
                 registerStateReceiver(args[0] as? Context)
-                hookHeadsetSettingsNavigation()
+                runCatching { settingsNavigation.install() }
+                    .onFailure { ModuleLog.warn("MiLink", "settings navigation unavailable", it) }
             }
         }.onFailure {
             ModuleLog.warn("MiLink", "Application.attach hook unavailable", it)
@@ -386,33 +379,15 @@ internal class MiLinkServiceHook : HookContext() {
             ModuleLog.debug("MiLink", "optional setAncStateBlock unavailable")
         }
 
-        hookHeadsetInfo("getPowers") { info ->
-            activeStateForHeadsetInfo(info)?.let { state ->
-                batteryLevelsFor(state) ?: UNKNOWN_COMPONENT_BATTERY_LEVELS
-            }
+        hookHeadsetInfo(HeadsetProperty.BATTERY) { info ->
+            activeStateForHeadsetInfo(info)?.let { batteryLevelsFor(it) ?: UNKNOWN_COMPONENT_BATTERY_LEVELS }
         }
-        hookHeadsetInfo("component4") { info ->
-            activeStateForHeadsetInfo(info)?.let { state ->
-                batteryLevelsFor(state) ?: UNKNOWN_COMPONENT_BATTERY_LEVELS
-            }
-        }
-        hookHeadsetInfo("getMode") { info ->
+        hookHeadsetInfo(HeadsetProperty.MODE) { info ->
             val state = activeStateForHeadsetInfo(info) ?: return@hookHeadsetInfo null
-            adapterIdentity(state)?.let { adapter -> nativeAncStateForSurface(state, adapter) }
+            adapterIdentity(state)?.let { nativeAncStateForSurface(state, it) }
         }
-        hookHeadsetInfo("component5") { info ->
-            val state = activeStateForHeadsetInfo(info) ?: return@hookHeadsetInfo null
-            adapterIdentity(state)?.let { adapter -> nativeAncStateForSurface(state, adapter) }
-        }
-        hookHeadsetInfo("getSwitchState") { info ->
-            adapterForHeadsetInfo(info)
-                ?.let(::supportsNativeAncSurface)
-                ?.let { supported -> if (supported) 1 else 0 }
-        }
-        hookHeadsetInfo("component8") { info ->
-            adapterForHeadsetInfo(info)
-                ?.let(::supportsNativeAncSurface)
-                ?.let { supported -> if (supported) 1 else 0 }
+        hookHeadsetInfo(HeadsetProperty.SWITCH) { info ->
+            adapterForHeadsetInfo(info)?.let { if (supportsNativeAncSurface(it)) 1 else 0 }
         }
     }
 
@@ -438,12 +413,12 @@ internal class MiLinkServiceHook : HookContext() {
                 if (adapterFor(device) == null) return@hookBefore
                 rememberRuntimeOwner(className, instance)
                 captureContext(instance)
-                recordBridgeStage(device, BridgeStage.CAPABILITIES_QUERIED)
+                receipts.recordBridgeStage(device, BridgeStage.CAPABILITIES_QUERIED)
 
-                val listenerCount = notifyHeadsetPropertyChanged(
+                val listenerCount = MiLinkCallbacks.notifyProperties(
                     device = device,
                     updateTypes = setOf(HEADSET_PROPERTY_CHANGED),
-                    additionalOwner = instance,
+                    listeners = propertyChangeListeners(instance),
                 )
                 result = HEADSET_OPERATION_SUCCESS
                 ModuleLog.debug(
@@ -472,7 +447,7 @@ internal class MiLinkServiceHook : HookContext() {
                 if (ModuleRuntimeGate.paused) return@hookAfter
                 val device = args[0] as? BluetoothDevice ?: return@hookAfter
                 val adapter = adapterFor(device) ?: return@hookAfter
-                recordBridgeStage(device, methodName.bridgeStage())
+                receipts.recordBridgeStage(device, methodName.bridgeStage())
                 rememberRuntimeOwner(className, instance)
                 captureContext(instance)
                 value(device, adapter)?.let {
@@ -531,7 +506,7 @@ internal class MiLinkServiceHook : HookContext() {
 
                     MiLinkDeviceOwnershipRegistry.Owner.HYPEREARS -> {
                         knownAddresses += normalizeAddress(address)
-                        recordBridgeStage(device, BridgeStage.IDENTITY_QUERIED)
+                        receipts.recordBridgeStage(device, BridgeStage.IDENTITY_QUERIED)
                         rememberRuntimeOwner(className, instance)
                         result = NATIVE_HEADSET_SUPPORTED
                     }
@@ -555,7 +530,7 @@ internal class MiLinkServiceHook : HookContext() {
                 if (ModuleRuntimeGate.paused) return@hookAfter
                 val address = args[0] as? String ?: return@hookAfter
                 if (!isTargetAddress(address)) return@hookAfter
-                recordBridgeStage(address, methodName.bridgeStage())
+                receipts.recordBridgeStage(address, methodName.bridgeStage())
                 value(address)?.let { result = it }
             }
         }.onFailure {
@@ -645,28 +620,19 @@ internal class MiLinkServiceHook : HookContext() {
         }
     }
 
-    private fun hookHeadsetInfo(
-        methodName: String,
-        value: (Any) -> Any?,
-    ) {
-        val method: Method = runCatching {
-            findMethodByParamCount(
-                "com.miui.headset.api.HeadsetInfo",
-                methodName,
-                0,
-            )
-        }.getOrElse {
-            ModuleLog.debug("MiLink", "optional HeadsetInfo.$methodName unavailable")
-            return
-        }
-        hookAfter(method) {
-            if (ModuleRuntimeGate.paused) return@hookAfter
-            val info = instance ?: return@hookAfter
-            if (!isTargetHeadsetInfo(info)) return@hookAfter
-            headsetAddress(info)?.let {
-                recordBridgeStage(it, methodName.bridgeStage())
-            }
-            value(info)?.let { result = it }
+    private fun hookHeadsetInfo(property: HeadsetProperty, value: (Any) -> Any?) {
+        val owner = findClassOrNull("com.miui.headset.api.HeadsetInfo") ?: return
+        for (name in listOf(property.getter, property.component)) {
+            runCatching {
+                val method = owner.instanceMethod(name, property.result)
+                hookAfter(method) {
+                    if (ModuleRuntimeGate.paused) return@hookAfter
+                    val info = instance ?: return@hookAfter
+                    if (!isTargetHeadsetInfo(info)) return@hookAfter
+                    headsetAddress(info)?.let { receipts.recordBridgeStage(it, name.bridgeStage()) }
+                    value(info)?.let { result = it }
+                }
+            }.onFailure { ModuleLog.debug("MiLink") { "optional HeadsetInfo.$name unavailable: $it" } }
         }
     }
 
@@ -691,7 +657,7 @@ internal class MiLinkServiceHook : HookContext() {
                             val targetPackage = with(ModuleContract) {
                                 intent.readReplyPackage()
                             }?.takeIf { it == ModuleContract.MODULE_PACKAGE } ?: return
-                            publishCurrentBridgeStatus(targetPackage)
+                            receipts.publishCurrentBridgeStatus(targetPackage)
                         }
 
                         ModuleContract.ACTION_SYSTEM_OWNERSHIP_CLAIMED ->
@@ -712,7 +678,7 @@ internal class MiLinkServiceHook : HookContext() {
             Context.RECEIVER_EXPORTED,
         )
         receiverRegistered = true
-        publishBridgeRuntimeReceipt(ModuleContract.MODULE_PACKAGE)
+        receipts.publishBridgeRuntimeReceipt(ModuleContract.MODULE_PACKAGE)
         flushPendingSystemOwnershipClaims()
         requestState()
         ModuleLog.debug("MiLink", "state receiver registered")
@@ -723,10 +689,7 @@ internal class MiLinkServiceHook : HookContext() {
         deviceOwnership.clear()
         pendingSystemOwnershipClaims.clear()
         targetHeadsetAddresses.clear()
-        synchronized(observationLock) {
-            sessionStages.clear()
-            pendingStages.clear()
-        }
+        receipts.clear()
         ProcessStateStore.clear()
     }
 
@@ -750,15 +713,12 @@ internal class MiLinkServiceHook : HookContext() {
             val systemOwned = deviceOwnership.isSystemOwned(it)
             if (state.sessionActive && !systemOwned) {
                 knownAddresses += normalized
-                observeStateAccepted(state, sessionToken)
+                receipts.observeStateAccepted(state, sessionToken)
             } else {
                 if (systemOwned) {
                     knownAddresses.remove(normalized)
                 }
-                synchronized(observationLock) {
-                    sessionStages.remove(normalized)
-                    pendingStages.remove(normalized)
-                }
+                receipts.remove(normalized)
             }
         }
         if (state.address?.let(deviceOwnership::isSystemOwned) != true) {
@@ -784,10 +744,7 @@ internal class MiLinkServiceHook : HookContext() {
         if (!deviceOwnership.claimSystemOwnership(address)) return
         val normalized = normalizeAddress(address)
         knownAddresses.remove(normalized)
-        synchronized(observationLock) {
-            sessionStages.remove(normalized)
-            pendingStages.remove(normalized)
-        }
+        receipts.remove(normalized)
         headsetDetailExtension?.unbind(address)
         ModuleLog.debug(
             "MiLink",
@@ -810,135 +767,6 @@ internal class MiLinkServiceHook : HookContext() {
             if (ModuleContract.MILINK_PACKAGE !in packages) return false
         }
         return true
-    }
-
-    private fun publishBridgeRuntimeReceipt(targetPackage: String) {
-        val targetContext = context ?: return
-        BroadcastIdentity.send(targetContext,
-            ModuleContract.bridgeRuntimeObserved(
-                consumerProcess = Application.getProcessName(),
-                targetPackage = targetPackage,
-            ).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
-        )
-    }
-
-    private fun publishCurrentBridgeStatus(targetPackage: String) {
-        publishBridgeRuntimeReceipt(targetPackage)
-        ProcessStateStore.snapshots().forEach { state ->
-            val address = state.address ?: return@forEach
-            val token = ProcessStateStore.sessionToken(address) ?: return@forEach
-            val stages = synchronized(observationLock) {
-                sessionStages[normalizeAddress(address)]
-                    ?.takeIf { it.sessionToken == token }
-                    ?.let { tracked ->
-                        tracked.stages.filterKeys { stage ->
-                            stage != BridgeStage.STATE_ACCEPTED || tracked.stateRevision == state.revision
-                        }
-                    }
-                    .orEmpty()
-            }
-            (stages.keys + BridgeStage.STATE_ACCEPTED).forEach { stage ->
-                publishBridgeReceipt(state, token, targetPackage, stage, stages[stage])
-            }
-        }
-    }
-
-    private fun publishBridgeReceipt(
-        state: EarbudState,
-        sessionToken: String,
-        targetPackage: String,
-        stage: BridgeStage,
-        observedAtMillis: Long?,
-    ) {
-        val targetContext = context ?: return
-        BroadcastIdentity.send(targetContext,
-            ModuleContract.bridgeStateObserved(
-                state = state,
-                sessionToken = sessionToken,
-                consumerProcess = Application.getProcessName(),
-                targetPackage = targetPackage,
-                stage = stage,
-                observedAtMillis = observedAtMillis,
-            ).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
-        )
-    }
-
-    private fun observeStateAccepted(
-        state: EarbudState,
-        sessionToken: String,
-    ) {
-        val address = state.address ?: return
-        val key = normalizeAddress(address)
-        val (pending, observedAtMillis) = synchronized(observationLock) {
-            val tracked = sessionStages[key]
-                ?.takeIf { it.sessionToken == sessionToken }
-                ?: SessionStages(sessionToken).also { sessionStages[key] = it }
-            if (tracked.stateRevision != state.revision) {
-                tracked.stateRevision = state.revision
-                tracked.stages[BridgeStage.STATE_ACCEPTED] = System.currentTimeMillis()
-            }
-            pendingStages.remove(key)?.toMap().orEmpty() to tracked.stages[BridgeStage.STATE_ACCEPTED]
-        }
-        publishBridgeReceipt(
-            state,
-            sessionToken,
-            ModuleContract.MODULE_PACKAGE,
-            BridgeStage.STATE_ACCEPTED,
-            observedAtMillis,
-        )
-        pending.forEach { (stage, time) ->
-            observeBridgeStage(state, sessionToken, stage, time)
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun recordBridgeStage(
-        device: BluetoothDevice,
-        stage: BridgeStage,
-    ) {
-        val address = runCatching { device.address }.getOrNull() ?: return
-        recordBridgeStage(address, stage)
-    }
-
-    private fun recordBridgeStage(
-        address: String,
-        stage: BridgeStage,
-    ) {
-        val state = ProcessStateStore.find(address)
-        val sessionToken = ProcessStateStore.sessionToken(address)
-        if (state == null || sessionToken == null) {
-            synchronized(observationLock) {
-                pendingStages
-                    .getOrPut(normalizeAddress(address)) { mutableMapOf() }
-                    .putIfAbsent(stage, System.currentTimeMillis())
-            }
-            return
-        }
-        observeBridgeStage(state, sessionToken, stage)
-    }
-
-    private fun observeBridgeStage(
-        state: EarbudState,
-        sessionToken: String,
-        stage: BridgeStage,
-        observedAtMillis: Long = System.currentTimeMillis(),
-    ) {
-        val address = state.address ?: return
-        val isNew = synchronized(observationLock) {
-            val key = normalizeAddress(address)
-            val tracked = sessionStages[key]
-                ?.takeIf { it.sessionToken == sessionToken }
-                ?: SessionStages(sessionToken).also { sessionStages[key] = it }
-            tracked.stages.putIfAbsent(stage, observedAtMillis) == null
-        }
-        if (!isNew) return
-        publishBridgeReceipt(
-            state,
-            sessionToken,
-            ModuleContract.MODULE_PACKAGE,
-            stage,
-            observedAtMillis,
-        )
     }
 
     @SuppressLint("MissingPermission")
@@ -1106,73 +934,22 @@ internal class MiLinkServiceHook : HookContext() {
             }
             if (identityChanged || ancChanged) add(8)
         }
-        notifyHeadsetPropertyChanged(
+        val notified = MiLinkCallbacks.notifyProperties(
             device = device,
             updateTypes = updateTypes,
             listeners = propertyListeners,
         )
 
-        val battery = batteryLevelsFor(snapshot)?.toIntArray() ?: return
-        val anc = currentAncState
-        val deviceId = adapterIdentity(snapshot)
-            ?.let(MiLinkCarrierIdentity::deviceId)
-            ?: return
-        owners.forEach { owner ->
-            val callbackCollections = listOf("mCallbacks", "callbacks")
-                .mapNotNull { field ->
-                    runCatching { getObjectField(owner, field) as? Collection<*> }
-                        .getOrNull()
-                }
-            callbackCollections
-                .flatMap { it.filterNotNull() }
-                .distinctBy(System::identityHashCode)
-                .forEach { callback ->
-                    if (identityChanged) {
-                        runCatching {
-                            callMethod(callback, "onDeviceIdUpdate", device, deviceId)
-                        }
-                    }
-                    if (batteryChanged) {
-                        runCatching { callMethod(callback, "onBatteryLevel", device, battery) }
-                    }
-                    if (ancChanged) {
-                        runCatching { callMethod(callback, "onAncStateChanged", device, anc) }
-                        runCatching { callMethod(callback, "onReportAncState", device, anc) }
-                    }
-                    if (connectionChanged) runCatching {
-                        callMethod(
-                            callback,
-                            "onConnectMmaStateChanged",
-                            device,
-                            snapshot.connected,
-                        )
-                    }
-                }
+        val callbacks = MiLinkCallbacks.notify(
+            owners, device,
+            deviceId = if (identityChanged) MiLinkCarrierIdentity.deviceId(adapter) else null,
+            battery = if (batteryChanged) batteryLevelsFor(snapshot)?.toIntArray() else null,
+            anc = if (ancChanged) currentAncState else null,
+            connected = if (connectionChanged) snapshot.connected else null,
+        )
+        if (snapshot.sessionActive && (callbacks || notified > 0)) {
+            receipts.recordBridgeStage(address, BridgeStage.RUNTIME_NOTIFIED)
         }
-        if (snapshot.sessionActive) {
-            recordBridgeStage(address, BridgeStage.RUNTIME_NOTIFIED)
-        }
-    }
-
-    private fun notifyHeadsetPropertyChanged(
-        device: BluetoothDevice,
-        updateTypes: Set<Int>,
-        additionalOwner: Any? = null,
-        listeners: List<Any> = propertyChangeListeners(additionalOwner),
-    ): Int {
-        listeners.forEach { listener ->
-            updateTypes.forEach { updateType ->
-                runCatching { callMethod(listener, "invoke", device, updateType) }
-                    .onFailure {
-                        ModuleLog.warn(
-                            "MiLink",
-                            "headset property callback failed type=$updateType",
-                            it,
-                        )
-                    }
-            }
-        }
-        return listeners.size
     }
 
     /** MiLink exposes the same downstream listener through multiple runtime facades. */

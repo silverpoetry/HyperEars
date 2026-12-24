@@ -1,5 +1,6 @@
 package dev.hyperears.ui.dashboard
 
+import dev.hyperears.R
 import dev.hyperears.bridge.BridgeReceipt
 import dev.hyperears.bridge.BridgeRuntimeReceipt
 import dev.hyperears.bridge.BridgeStage
@@ -7,6 +8,8 @@ import dev.hyperears.diagnostics.SessionEvent
 import dev.hyperears.diagnostics.SessionHistorySnapshot
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.SystemProfileState
+import dev.hyperears.localization.localizedQuantity
+import dev.hyperears.localization.localizedText
 import java.util.Locale
 
 data class DeviceSessionSnapshot(
@@ -58,23 +61,27 @@ data class DashboardUiState(
 
     val runtimeTitle: String
         get() = when {
-            runtimeReady -> "模块已加载"
-            runtimeResponsive -> "等待 MiLink 响应"
-            miLinkProcesses.isNotEmpty() -> "等待蓝牙进程响应"
-            else -> "等待作用域响应"
+            runtimeReady -> localizedText(R.string.module_loaded)
+            runtimeResponsive -> localizedText(R.string.waiting_for_milink_response)
+            miLinkProcesses.isNotEmpty() -> localizedText(R.string.waiting_for_bluetooth_process_response)
+            else -> localizedText(R.string.waiting_for_scoped_processes)
         }
 
     val runtimeSummary: String
         get() = when {
-            runtimeReady -> "蓝牙与 MiLink 已响应"
-            runtimeResponsive -> "蓝牙进程已响应"
-            miLinkProcesses.isNotEmpty() -> "MiLink 进程已响应"
-            else -> "尚未收到蓝牙与 MiLink 的回执"
+            runtimeReady -> localizedText(R.string.bluetooth_and_milink_responded)
+            runtimeResponsive -> localizedText(R.string.bluetooth_process_responded)
+            miLinkProcesses.isNotEmpty() -> localizedText(R.string.milink_process_responded)
+            else -> localizedText(R.string.no_response_from_bluetooth_or_milink_yet)
         }
 
     val runtimeCounts: String
-        get() = if (miLinkProcesses.isEmpty()) "$connectedCount 个连接设备 · 尚无 MiLink 回执"
-        else "$connectedCount 个连接设备 · ${miLinkProcesses.size} 个 MiLink 进程"
+        get() {
+            val devices = localizedQuantity(R.plurals.connected_devices, connectedCount)
+            val processes = if (miLinkProcesses.isEmpty()) localizedText(R.string.waiting_for_milink_receipt)
+                else localizedQuantity(R.plurals.milink_processes, miLinkProcesses.size)
+            return localizedText(R.string.runtime_counts, devices, processes)
+        }
 }
 
 object DeviceSessionReducer {

@@ -11,7 +11,7 @@ import dev.hyperears.protocol.edifier.EdifierWireCodec
  */
 open class EdifierEarbudAdapter : StandardEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "Edifier headset"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
     override val controlApps: List<ControlAppSpec> = listOf(
         ControlAppCatalog.edifierConnect,
@@ -35,14 +35,7 @@ open class EdifierEarbudAdapter : StandardEarbudAdapter() {
         RfcommEndpointSpec.Channel(number = 1),
     )
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        val advertisedService = identity.serviceUuids.any {
-            it.equals(EDF_SPP_UUID, ignoreCase = true)
-        }
-        return advertisedService || EDIFIER_NAME_MARKERS.any(name::contains)
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession =
         EdifierProtocolSession(wireConfig)
@@ -60,6 +53,17 @@ open class EdifierEarbudAdapter : StandardEarbudAdapter() {
             "evopro",
             "花再",
         )
+
+        internal val definition = AdapterDefinition(
+            ID, "Edifier headset", AdapterResolution.FAMILY_MATCH, ::EdifierEarbudAdapter,
+        ) { identity ->
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
+            val name = identity.normalizedName
+            val advertisedService = identity.serviceUuids.any {
+                it.equals(EDF_SPP_UUID, ignoreCase = true)
+            }
+            advertisedService || EDIFIER_NAME_MARKERS.any(name::contains)
+        }
     }
 }
 
@@ -71,19 +75,13 @@ open class EdifierEarbudAdapter : StandardEarbudAdapter() {
  */
 open class EdifierHeadphonesAdapter : EdifierEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "Edifier headphones"
+    override val displayName: String get() = definition.displayName
     override val formFactor: HeadsetFormFactor = HeadsetFormFactor.HEADPHONES
     override val wireConfig: EdifierWireConfig = EdifierWireConfig(
         batteryProjection = EdifierBatteryProjection.OVERALL,
     )
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) && (
-            identity.bluetoothDeviceClass == BLUETOOTH_DEVICE_CLASS_HEADPHONES ||
-                normalizeDeviceName(identity.deviceName.orEmpty()).let { name ->
-                    HEADPHONE_MARKERS.any(name::contains)
-                }
-        )
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "edifier-headphones-family"
@@ -97,6 +95,17 @@ open class EdifierHeadphonesAdapter : EdifierEarbudAdapter() {
             "w830nb",
             "stax",
         )
+
+        internal val definition = AdapterDefinition(
+            ID, "Edifier headphones", AdapterResolution.FAMILY_MATCH, ::EdifierHeadphonesAdapter,
+        ) { identity ->
+            EdifierEarbudAdapter.definition.matches(identity) && (
+                identity.bluetoothDeviceClass == BLUETOOTH_DEVICE_CLASS_HEADPHONES ||
+                    identity.normalizedName.let { name ->
+                        HEADPHONE_MARKERS.any(name::contains)
+                    }
+            )
+        }
     }
 }
 
@@ -109,7 +118,7 @@ open class EdifierHeadphonesAdapter : EdifierEarbudAdapter() {
 class EdifierW860NBProAdapter : EdifierHeadphonesAdapter() {
 
     override val id: String = ID
-    override val displayName: String = "Edifier W860NB PRO"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
     override val wireConfig: EdifierWireConfig = EdifierWireConfig(
         batteryQueries = listOf(EdifierBatteryQuery.BATTERY),
@@ -132,12 +141,17 @@ class EdifierW860NBProAdapter : EdifierHeadphonesAdapter() {
             }
         }
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) == "edifierw860nbpro"
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "edifier-w860nb-pro"
+
+        internal val definition = AdapterDefinition(
+            ID, "Edifier W860NB PRO", AdapterResolution.EXACT_MATCH, ::EdifierW860NBProAdapter,
+        ) { identity ->
+            EdifierHeadphonesAdapter.definition.matches(identity) &&
+                identity.normalizedName == "edifierw860nbpro"
+        }
     }
 }
 
@@ -149,7 +163,7 @@ class EdifierW860NBProAdapter : EdifierHeadphonesAdapter() {
  */
 class EdifierEvoProAdapter : EdifierEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "Edifier 花再 Evo Pro"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
     override val wireConfig: EdifierWireConfig = EdifierWireConfig(
         batteryQueries = listOf(EdifierBatteryQuery.DEVICE_STATE),
@@ -166,12 +180,17 @@ class EdifierEvoProAdapter : EdifierEarbudAdapter() {
             }
         }
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) &&
-            "evopro" in normalizeDeviceName(identity.deviceName.orEmpty())
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "edifier-evo-pro"
+
+        internal val definition = AdapterDefinition(
+            ID, "Edifier 花再 Evo Pro", AdapterResolution.EXACT_MATCH, ::EdifierEvoProAdapter,
+        ) { identity ->
+            EdifierEarbudAdapter.definition.matches(identity) &&
+                "evopro" in identity.normalizedName
+        }
     }
 }
 
@@ -189,7 +208,7 @@ class EdifierEvoProAdapter : EdifierEarbudAdapter() {
  */
 class EdifierFitClipUltraAdapter : EdifierGameModeAdapter() {
     override val id: String = ID
-    override val displayName: String = "Edifier FitClip Ultra"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
     override val miLinkCardPresentationId: MiLinkCardPresentationId?
         get() = EdifierMiLinkPresentationIds.GAME_MODE.takeIf {
@@ -202,10 +221,7 @@ class EdifierFitClipUltraAdapter : EdifierGameModeAdapter() {
         gameModeQuery = true,
     )
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "edifier-fitclip-ultra"
@@ -214,6 +230,13 @@ class EdifierFitClipUltraAdapter : EdifierGameModeAdapter() {
             "edifierfitclipultra",
             "fitclipultra",
         )
+
+        internal val definition = AdapterDefinition(
+            ID, "Edifier FitClip Ultra", AdapterResolution.EXACT_MATCH, ::EdifierFitClipUltraAdapter,
+        ) { identity ->
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
+            identity.normalizedName in MODEL_NAMES
+        }
     }
 }
 

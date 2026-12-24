@@ -31,8 +31,6 @@ object EdifierWireCodec {
     const val CMD_ANC_QUERY = 0xCC            // 204 — query ANC/noise state
     const val CMD_ANC_SET = 0xC1              // 193 — set ANC mode
     const val CMD_DEVICE_STATE_QUERY = 0xF2   // 242 — query TWS/device state
-    const val CMD_VERSION_QUERY = 0xC6        // 198 — query version
-    const val CMD_NAME_QUERY = 0xC9           // 201 — query name
     const val CMD_FUNCTION_QUERY = 0xD8       // 216 — query device capabilities
     const val CMD_GAME_STATE_QUERY = 0x08     // 8   — query game mode
     const val CMD_GAME_STATE_SET = 0x09       // 9   — set game mode
@@ -87,7 +85,6 @@ object EdifierWireCodec {
     val queryAnc: ByteArray = packet(CMD_ANC_QUERY)
     val queryDeviceState: ByteArray = packet(CMD_DEVICE_STATE_QUERY)
     val queryFunction: ByteArray = packet(CMD_FUNCTION_QUERY)
-    val queryVersion: ByteArray = packet(CMD_VERSION_QUERY)
     val queryGameState: ByteArray = packet(CMD_GAME_STATE_QUERY)
 
     fun setAnc(ancValue: Int, ancIndex: Int = ANC_INDEX, encrypt: Boolean = true): ByteArray =

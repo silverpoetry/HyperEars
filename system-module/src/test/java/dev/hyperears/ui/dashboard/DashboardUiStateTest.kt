@@ -23,6 +23,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DashboardUiStateTest {
+    @get:org.junit.Rule
+    val chineseLabels = dev.hyperears.localization.ChineseLabels()
+
     @Test
     fun deviceRepliesConfirmRuntimeWithoutASeparateStatusReply() {
         val state = activeState(FIRST_ADDRESS, "Headset")

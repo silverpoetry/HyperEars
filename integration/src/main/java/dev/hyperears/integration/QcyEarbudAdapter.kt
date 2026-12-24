@@ -13,16 +13,18 @@ abstract class QcyEarbudAdapter(
         ControlAppCatalog.qcyChina,
     )
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        return name.startsWith("qcy") ||
-            name.startsWith("crossky") ||
-            name in REPORTED_QCY_ALIASES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = matchesFamily(identity)
 
-    private companion object {
+    companion object {
         val REPORTED_QCY_ALIASES = setOf("qycc50s")
+
+        internal fun matchesFamily(identity: EarbudIdentity): Boolean {
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
+            val name = identity.normalizedName
+            return name.startsWith("qcy") ||
+                name.startsWith("crossky") ||
+                name in REPORTED_QCY_ALIASES
+        }
     }
 }
 
@@ -37,7 +39,7 @@ open class QcyStandardGattAdapter(
     initialRuntimeState: AdapterRuntimeState = AdapterRuntimeState(),
 ) : QcyEarbudAdapter(transferredSession, initialRuntimeState) {
     override val id: String = ID
-    override val displayName: String = "QCY standard GATT family"
+    override val displayName: String get() = definition.displayName
     override val privateProtocolRequired: Boolean = true
     override val transportReadiness: TransportReadiness =
         TransportReadiness.PROTOCOL_HANDSHAKE
@@ -73,19 +75,22 @@ open class QcyStandardGattAdapter(
         const val SERVICE_UUID = "0000a001-0000-1000-8000-00805f9b34fb"
         const val WRITE_CHARACTERISTIC_UUID = "00001001-0000-1000-8000-00805f9b34fb"
         const val NOTIFY_CHARACTERISTIC_UUID = "00001002-0000-1000-8000-00805f9b34fb"
+
+        internal val definition = AdapterDefinition(
+            ID, "QCY standard GATT family", AdapterResolution.FAMILY_MATCH, ::QcyStandardGattAdapter,
+        ) { identity ->
+            QcyEarbudAdapter.matchesFamily(identity)
+        }
     }
 }
 
 /** Exact public-protocol candidate reported as QYCC50S / Crossky C50S. */
 class QcyCrosskyC50sAdapter : QcyStandardGattAdapter() {
     override val id: String = ID
-    override val displayName: String = "QCY Crossky C50S"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "qcy-crossky-c50s"
@@ -94,6 +99,13 @@ class QcyCrosskyC50sAdapter : QcyStandardGattAdapter() {
             "crosskyc50s",
             "qcycrosskyc50s",
         )
+
+        internal val definition = AdapterDefinition(
+            ID, "QCY Crossky C50S", AdapterResolution.EXACT_MATCH, ::QcyCrosskyC50sAdapter,
+        ) { identity ->
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
+            identity.normalizedName in MODEL_NAMES
+        }
     }
 }
 

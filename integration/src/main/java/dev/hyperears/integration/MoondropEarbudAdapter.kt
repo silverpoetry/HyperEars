@@ -8,18 +8,22 @@ open class MoondropEarbudAdapter(
     initialRuntimeState: AdapterRuntimeState = AdapterRuntimeState(),
 ) : StandardEarbudAdapter(transferredSession, initialRuntimeState) {
     override val id: String = ID
-    override val displayName: String = "MOONDROP headset"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        return "moondrop" in name || "水月雨" in name || name in UNBRANDED_MODEL_NAMES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "moondrop-family"
         private val UNBRANDED_MODEL_NAMES = setOf("spacetravel2ultra")
+
+        internal val definition = AdapterDefinition(
+            ID, "MOONDROP headset", AdapterResolution.FAMILY_MATCH, ::MoondropEarbudAdapter,
+        ) { identity ->
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
+            val name = identity.normalizedName
+            "moondrop" in name || "水月雨" in name || name in UNBRANDED_MODEL_NAMES
+        }
     }
 }
 
@@ -37,7 +41,7 @@ class MoondropRobinAdapter : MoondropEarbudAdapter() {
     private var noiseModeAttempt = 0
 
     override val id: String = ID
-    override val displayName: String = "MOONDROP Robin"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
     override val privateProtocolRequired: Boolean = true
     override val transportReadiness: TransportReadiness = TransportReadiness.PROTOCOL_HANDSHAKE
@@ -53,13 +57,7 @@ class MoondropRobinAdapter : MoondropEarbudAdapter() {
         ),
     )
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        return name in EXACT_NAMES ||
-            ("moondrop" in name && "robin" in name) ||
-            ("水月雨" in name && "知更鸟" in name)
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = MoondropRobinProtocolSession()
 
@@ -159,6 +157,16 @@ class MoondropRobinAdapter : MoondropEarbudAdapter() {
             "moondroprobinsearphones",
             "水月雨知更鸟",
         )
+
+        internal val definition = AdapterDefinition(
+            ID, "MOONDROP Robin", AdapterResolution.EXACT_MATCH, ::MoondropRobinAdapter,
+        ) { identity ->
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
+            val name = identity.normalizedName
+            name in EXACT_NAMES ||
+                ("moondrop" in name && "robin" in name) ||
+                ("水月雨" in name && "知更鸟" in name)
+        }
     }
 }
 

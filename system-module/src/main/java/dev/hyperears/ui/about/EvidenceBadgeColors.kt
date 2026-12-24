@@ -14,7 +14,7 @@ internal fun evidenceBadgeColors(
 ): EvidenceBadgeColors = if (dark) {
     when (evidence) {
         EvidenceLevel.VERIFIED -> EvidenceBadgeColors(Color(0xFF173B24), Color(0xFF82D99A))
-        EvidenceLevel.PUBLIC_IMPLEMENTATION ->
+        EvidenceLevel.ORIGINAL, EvidenceLevel.PUBLIC_IMPLEMENTATION ->
             EvidenceBadgeColors(Color(0xFF17335B), Color(0xFF8DB8FF))
         EvidenceLevel.REFERENCE_PROTOCOL ->
             EvidenceBadgeColors(Color(0xFF49340F), Color(0xFFF4C66A))
@@ -26,7 +26,7 @@ internal fun evidenceBadgeColors(
 } else {
     when (evidence) {
         EvidenceLevel.VERIFIED -> EvidenceBadgeColors(Color(0xFFDFF6E5), Color(0xFF187A3D))
-        EvidenceLevel.PUBLIC_IMPLEMENTATION ->
+        EvidenceLevel.ORIGINAL, EvidenceLevel.PUBLIC_IMPLEMENTATION ->
             EvidenceBadgeColors(Color(0xFFE8F1FF), Color(0xFF1F63C6))
         EvidenceLevel.REFERENCE_PROTOCOL ->
             EvidenceBadgeColors(Color(0xFFFFF1D6), Color(0xFF8A5800))

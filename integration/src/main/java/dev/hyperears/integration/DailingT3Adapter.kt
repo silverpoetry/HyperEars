@@ -3,7 +3,7 @@ package dev.hyperears.integration
 /** Exact retail-name candidate; every private feature requires its own valid device report. */
 class DailingT3Adapter : StandardEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "戴灵 T3"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
     override val privateProtocolRequired: Boolean = true
     override val transportReadiness = TransportReadiness.PROTOCOL_HANDSHAKE
@@ -28,9 +28,7 @@ class DailingT3Adapter : StandardEarbudAdapter() {
                 runtimeState().features.get<DailingGameModeFeatureState>() != null
         }
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = DailingT3ProtocolSession()
 
@@ -48,5 +46,12 @@ class DailingT3Adapter : StandardEarbudAdapter() {
     companion object {
         const val ID = "dailing-t3"
         private val MODEL_NAMES = setOf("dailingt3", "戴灵t3")
+
+        internal val definition = AdapterDefinition(
+            ID, "戴灵 T3", AdapterResolution.EXACT_MATCH, ::DailingT3Adapter,
+        ) { identity ->
+            StandardEarbudAdapter.definition.matches(identity) &&
+                identity.normalizedName in MODEL_NAMES
+        }
     }
 }

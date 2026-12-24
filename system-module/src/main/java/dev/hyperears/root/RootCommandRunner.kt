@@ -1,40 +1,49 @@
 package dev.hyperears.root
 
+import androidx.annotation.StringRes
+import dev.hyperears.R
 import dev.hyperears.bridge.ModuleContract
 import dev.hyperears.integration.ControlAppCatalog
+import dev.hyperears.localization.localizedText
+import java.io.Reader
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 
 enum class RootAction(
-    val title: String,
-    val detail: String,
+    @StringRes private val titleRes: Int,
+    @StringRes private val detailRes: Int,
     val command: String,
     val verificationCommand: String,
     val verificationSuccess: (String) -> Boolean,
 ) {
+
     RESTART_MILINK(
-        title = "重启 MiLink",
-        detail = "停止 MiLink；再次打开融合设备中心时由系统启动。",
+        titleRes = R.string.restart_milink,
+        detailRes = R.string.restart_milink_summary,
         command = "am force-stop com.milink.service",
         verificationCommand = "pidof com.milink.service || true",
         verificationSuccess = String::isBlank,
     ),
     RESTART_BLUETOOTH(
-        title = "重启蓝牙",
-        detail = "重启蓝牙及系统耳机服务，已连接设备会暂时断开。",
+        titleRes = R.string.restart_bluetooth,
+        detailRes = R.string.restart_bluetooth_summary,
         command = BluetoothRootCommands.restart,
         verificationCommand = "settings get global bluetooth_on",
         verificationSuccess = { it.trim() == "1" },
     ),
     STOP_VENDOR_APPS(
-        title = "停止厂商应用",
-        detail = "停止受支持的厂商应用，并恢复 HyperEars 控制。",
+        titleRes = R.string.stop_vendor_apps,
+        detailRes = R.string.stop_vendor_apps_summary,
         command = VendorAppRootCommands.stop,
         verificationCommand = VendorAppRootCommands.verifyStopped,
         verificationSuccess = { it.isBlank() },
     ),
+    ;
+
+    val title: String get() = localizedText(titleRes)
+    val detail: String get() = localizedText(detailRes)
 }
 
 /** Reloads both Bluetooth hosts; switching the radio alone can leave an old module process alive. */
@@ -89,7 +98,7 @@ internal object RootCommandRunner {
             return RootActionState.Finished(
                 action = action,
                 success = false,
-                detail = result.describe("执行"),
+                detail = result.describe(localizedText(R.string.execute)),
             )
         }
         val verification = RootShell.execute(action.verificationCommand)
@@ -98,9 +107,9 @@ internal object RootCommandRunner {
             action = action,
             success = verified,
             detail = buildString {
-                append(result.describe("执行"))
+                append(result.describe(localizedText(R.string.execute)))
                 append('\n')
-                append(verification.describe("验证"))
+                append(verification.describe(localizedText(R.string.verify)))
             },
         )
     }
@@ -129,19 +138,20 @@ internal object RootShell {
     suspend fun execute(
         command: String,
         timeoutSeconds: Long = DEFAULT_TIMEOUT_SECONDS,
+        maxOutputChars: Int = 64 * 1024,
     ): RootCommandResult = withContext(Dispatchers.IO) {
         runCatching {
             val process = ProcessBuilder("su", "-c", command)
                 .redirectErrorStream(true)
                 .start()
             val outputReader = async(Dispatchers.IO) {
-                process.inputStream.bufferedReader().use { it.readText().trim() }
+                process.inputStream.bufferedReader().use { it.readTail(maxOutputChars).trim() }
             }
             val completed = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
             if (!completed) {
                 process.destroyForcibly()
                 outputReader.cancel()
-                return@runCatching RootCommandResult(null, "命令执行超时")
+                return@runCatching RootCommandResult(null, localizedText(R.string.command_timed_out))
             }
             RootCommandResult(process.exitValue(), outputReader.await())
         }.getOrElse { error ->
@@ -150,4 +160,32 @@ internal object RootShell {
     }
 
     private const val DEFAULT_TIMEOUT_SECONDS = 12L
+}
+
+/** Drain the pipe while retaining only the newest UTF-16 code units, even for one long line. */
+internal fun Reader.readTail(limit: Int): String {
+    require(limit > 0)
+    val chunk = CharArray(minOf(limit, 8192))
+    val blocks = ArrayDeque<String>()
+    var size = 0
+    var dropped = false
+    while (true) {
+        val count = read(chunk)
+        if (count < 0) break
+        if (count == 0) continue
+        blocks.addLast(String(chunk, 0, count))
+        size += count
+        while (size - blocks.first().length >= limit) {
+            size -= blocks.removeFirst().length
+            dropped = true
+        }
+    }
+    val start = size - minOf(size, limit)
+    return buildString {
+        if (dropped || start > 0) appendLine("[Earlier output omitted]")
+        if (blocks.isEmpty()) return@buildString
+        val first = blocks.removeFirst()
+        append(first, if (first[start].isLowSurrogate()) start + 1 else start, first.length)
+        for (block in blocks) append(block)
+    }
 }

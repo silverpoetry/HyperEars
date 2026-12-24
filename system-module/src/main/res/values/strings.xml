@@ -1,50 +1,375 @@
 <resources>
     <string name="app_name" translatable="false">HyperEars</string>
-    <string name="xposed_description">Third-party headset integration for Xiaomi HyperOS and MiLink.</string>
+
+    <string name="off">Off</string>
+    <string name="about">About</string>
+    <string name="adapter">Adapter</string>
+    <string name="adapter_disabled_hint">Disabled. Enable it on the adapter page first.</string>
+    <string name="adapter_management_summary">Manage model and family fallback settings by brand.</string>
+    <string name="adapter_unavailable">Adapter unavailable</string>
+    <string name="adapters_detailed_logs_and_log_export">Adapters, detailed logs and log export.</string>
+    <string name="aggregate_battery">Aggregate battery</string>
+    <string name="all_adapters">All adapters</string>
+    <string name="ambient">Ambient</string>
+    <string name="android_device_battery">Android device battery</string>
+    <string name="app_summary">Integrates third-party Bluetooth headsets with HyperOS and MiLink.</string>
+    <string name="appearance">Interface</string>
+    <string name="automatic_detection">Automatic detection</string>
+    <string name="automatically_check_for_updates">Automatically check for updates</string>
+    <string name="available_modes">Available modes</string>
+    <string name="az_family">Other EAH-AZ models</string>
+    <string name="back">Back</string>
+    <string name="basic_noise_cancellation_off_ambient">Basic noise cancellation / Off / Ambient</string>
+    <string name="battery">Battery</string>
+    <string name="battery_noise_control">Battery: %1$s · Noise control: %2$s</string>
+    <string name="battery_notification_summary">Show connected headset battery levels in notifications. Requires com.xiaomi.bluetooth scope.</string>
+    <string name="battery_source">Battery source</string>
+    <string name="behavior">Behavior</string>
+    <string name="bluetooth_address">Bluetooth address</string>
+    <string name="bluetooth_and_milink_responded">Bluetooth and MiLink responded</string>
+    <string name="bluetooth_process_responded">Bluetooth process responded</string>
+    <string name="blur">Blur</string>
+    <string name="buds_family">Other Galaxy Buds</string>
+    <string name="cached">" (cached)"</string>
+    <string name="cached_reading_description">Using cached readings from this connection</string>
+    <string name="cancel">Cancel</string>
+    <string name="candidate_channel">Candidate channel</string>
+    <string name="cannot_switch_to_right_now">Cannot switch to %1$s right now</string>
+    <string name="card_capabilities">Card capabilities</string>
+    <string name="card_capability_query">Card capability query</string>
+    <string name="card_update">Card update</string>
+    <string name="change_adapter">Change adapter</string>
+    <string name="channel_status">Channel status</string>
+    <string name="charging">Charging</string>
+    <string name="charging_case">Charging case</string>
+    <string name="charging_case_low_battery_reminder">Charging case low battery reminder</string>
+    <string name="check_failed_try_again_later">Check failed. Try again later.</string>
+    <string name="check_for_updates">Check for updates</string>
+    <string name="checking_for_updates">Checking for updates</string>
+    <string name="checking_root_permission">Checking Root permission</string>
+    <string name="clear_search">Clear search</string>
+    <string name="collapse">Collapse</string>
+    <string name="command_timed_out">Command timed out</string>
+    <string name="compatibility">Compatibility</string>
+    <string name="compatibility_summary">View supported brands, models and capabilities</string>
+    <string name="component_battery">Component battery</string>
+    <string name="confirmed">Confirmed</string>
+    <string name="confirming">Confirming</string>
+    <string name="confirming_headset_capabilities">Confirming headset capabilities</string>
+    <string name="connect_a_headset_to_select_a_device">Connect a headset to select a device.</string>
+    <string name="connected">Connected</string>
+    <string name="connecting">Connecting</string>
+    <string name="control_owner">Control owner</string>
+    <string name="control_status">Control status</string>
+    <string name="control_unavailable">Control unavailable</string>
+    <string name="control_yielded">Control yielded</string>
+    <string name="copyright_notice">© 2026 HyperEars contributors\nProduct names and trademarks belong to their respective owners.</string>
+    <string name="current_mode">Current mode</string>
+    <string name="current_selection">Current selection</string>
+    <string name="dailing">DAILING</string>
+    <string name="dark">Dark</string>
+    <string name="debug">Debug</string>
+    <string name="detailed_logging">Detailed logging</string>
+    <string name="device">Device</string>
+    <string name="device_battery">Device battery</string>
+    <string name="device_information">Device information</string>
+    <string name="device_information_query">Device information query</string>
+    <string name="device_name">Device name</string>
+    <string name="device_or_aggregate">Device or aggregate</string>
+    <string name="device_or_component">Device or component</string>
+    <string name="device_verified">Device verified</string>
+    <string name="devices">Devices</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="disable_third_party_headset_integration">Disable third-party headset integration.</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="display">Display</string>
+    <string name="dormant">Dormant</string>
+    <string name="download_latest">Get the latest version from GitHub Releases</string>
+    <string name="download_the_update_from_github_releases">Download the update from GitHub Releases.</string>
+    <string name="earfree_earfeel_budsfeel_product_lines">EARFREE / EARFEEL / BudsFeel product lines</string>
+    <string name="edifier">Edifier</string>
+    <string name="enabled">%1$s / %2$s enabled</string>
+    <string name="exact_match">Exact match</string>
+    <string name="execute">Execute</string>
+    <string name="expand">Expand</string>
+    <string name="export_logs">Export logs</string>
+    <string name="export_logs_summary">Export LSPosed module logs and app activity logs.</string>
+    <string name="failed_to_query_status_after_switching">Failed to query status after switching</string>
+    <string name="failed_to_send_command">Failed to send %1$s command</string>
+    <string name="fallback_to_bluetooth">Fall back to standard Bluetooth capabilities</string>
+    <string name="family_fallback">Family fallback</string>
+    <string name="family_match">Family match</string>
+    <string name="family_probe">Family probe</string>
+    <string name="fast_connect_disabled">System quick connection presentation is disabled</string>
+    <string name="feedback_summary">Submit a compatibility issue or feature suggestion</string>
+    <string name="floating_bar_summary">Use a floating bottom bar separated from the screen edges.</string>
+    <string name="floating_bottom_bar">Floating bottom bar</string>
+    <string name="follow_system">Follow system</string>
+    <string name="force_adapter">Force adapter</string>
+    <string name="force_adapter_explanation">Skip model matching while retaining endpoint and protocol validation. Selecting an option immediately starts a new probe.</string>
+    <string name="force_adapter_hint">Select a protocol probe entry for the device. Features are enabled after compatibility is confirmed.</string>
+    <string name="force_adapter_summary">Select a protocol probe entry for the device.</string>
+    <string name="form_factor">Form factor</string>
+    <string name="generic_bluetooth_headset">Generic Bluetooth headset</string>
+    <string name="github_repository">github.com/silverpoetry/HyperEars</string>
+    <string name="github_returned_http">GitHub returned HTTP %1$s</string>
+    <string name="gnu_gpl_license">GNU GPL-3.0-only</string>
+    <string name="headphones">Headphones</string>
+    <string name="headset_battery_is_not_ready">Headset battery is not ready</string>
+    <string name="headset_battery_notification">Headset battery notification</string>
+    <string name="headset_control_temporarily_unavailable">Headset control temporarily unavailable</string>
+    <string name="headset_disconnected">Headset disconnected</string>
+    <string name="headset_events">Headset events</string>
+    <string name="headset_low_battery_reminder">Headset low battery reminder</string>
+    <string name="headset_reported">Headset reported: %1$s</string>
+    <string name="headset_service_timeout">No response from the system headset service. Restart Bluetooth and try again.</string>
+    <string name="headset_status">Headset status</string>
+    <string name="history">History</string>
+    <string name="history_available">History available</string>
+    <string name="home">Home</string>
+    <string name="honor">HONOR</string>
+    <string name="honor_choice_earbuds_x5s_pro">HONOR Choice Earbuds X5s Pro</string>
+    <string name="huawei">Huawei</string>
+    <string name="huazai_evo_pro">Huazai Evo Pro</string>
+    <string name="hyperears_is_in_control">HyperEars is in control</string>
+    <string name="hyperears_resumed_control">HyperEars resumed control</string>
+    <string name="identification_evidence">Identification evidence</string>
+    <string name="in_control">In control</string>
+    <string name="integrated_device_center">Integrated device center</string>
+    <string name="interface_scale">Interface scale</string>
+    <string name="interface_scale_summary">Adjust the overall size of app content and controls.</string>
+    <string name="interface_settings">Interface settings</string>
+    <string name="interface_style">Interface style</string>
+    <string name="invalid_release_url">Invalid release URL</string>
+    <string name="later">Later</string>
+    <string name="left_and_right_battery">Left and right battery</string>
+    <string name="left_earbud">Left earbud</string>
+    <string name="light">Light</string>
+    <string name="log_export_failed">Log export failed</string>
+    <string name="logging_summary">Record module lifecycle, protocol and yielding state. Enable detailed logging and daemon output in LSPosed.</string>
+    <string name="logs_exported">Logs exported</string>
+    <string name="logs_module_empty">App log exported. No module entries found.</string>
+    <string name="logs_module_failed">App log exported. Could not read LSPosed logs.</string>
+    <string name="low_battery_case">Case</string>
     <string name="low_battery_channel">Headset low battery</string>
-    <string name="low_battery_title">%1$s low battery</string>
-    <string name="low_battery_level">%1$s %2$d%%</string>
     <string name="low_battery_headset">Headset</string>
     <string name="low_battery_left">Left</string>
+    <string name="low_battery_level">%1$s %2$d%%</string>
+    <string name="low_battery_permission_summary">Allow HyperEars to send low battery reminders.</string>
     <string name="low_battery_right">Right</string>
-    <string name="low_battery_case">Case</string>
-    <string-array name="xposed_scope">
-        <item>com.android.bluetooth</item>
-        <item>com.milink.service</item>
-        <item>com.xiaomi.bluetooth</item>
-        <item>com.vivo.vivotws</item>
-        <item>com.heytap.headset</item>
-        <item>com.oplus.melody</item>
-        <item>com.coloros.oppopods</item>
-        <item>com.bose.bosemusic</item>
-        <item>com.bose.bosemusic.china</item>
-        <item>com.bose.monet</item>
-        <item>com.edifier.edifierconnect</item>
-        <item>com.edifier.edifierconnex</item>
-        <item>cn.ikaile.ruoshui.client</item>
-        <item>cn.lightyeartech.android</item>
-        <item>com.yuandao.nicehck</item>
-        <item>com.sony.songpal.mdr</item>
-        <item>com.qcymall.googleearphonesetup</item>
-        <item>com.qcymall.earphonesetup</item>
-        <item>com.panasonic.technicsaudioconnect</item>
-        <item>com.sonova.chb.control</item>
-        <item>com.huawei.smartaudio</item>
-        <item>com.huawei.smarthome</item>
-        <item>com.moondroplab.moondrop.moondrop_app</item>
-        <item>com.dailing.audio</item>
-        <item>com.tytech.theastro.wear</item>
-        <item>com.example.tigerlistening</item>
-        <item>com.samsung.android.app.watchmanager</item>
-        <item>com.samsung.accessory.zenithmgr</item>
-        <item>com.samsung.accessory.berrymgr</item>
-        <item>com.samsung.accessory.pearlmgr</item>
-        <item>com.samsung.accessory.atticmgr</item>
-        <item>com.samsung.accessory.neobeanmgr</item>
-        <item>com.samsung.accessory.jellymgr</item>
-        <item>com.samsung.accessory.paranmgr</item>
-        <item>com.samsung.accessory.pianomgr</item>
-        <item>com.samsung.accessory.gemstonemgr</item>
-        <item>com.samsung.accessory.budsunitemgr</item>
-    </string-array>
+    <string name="low_battery_title">%1$s low battery</string>
+    <string name="milink_process_responded">MiLink process responded</string>
+    <string name="milink_queried_card_capabilities">MiLink queried card capabilities</string>
+    <string name="milink_queried_device_information">MiLink queried device information</string>
+    <string name="milink_received_headset_state">MiLink received headset state</string>
+    <string name="mirage_hatsune_miku">MIRAGE (Hatsune Miku)</string>
+    <string name="mode">Mode</string>
+    <string name="modes_adaptive_wind">Noise cancellation (adaptive) / Off / Ambient / Wind noise reduction</string>
+    <string name="modes_anc_ambient_wind">Noise cancellation / Ambient / Wind noise reduction</string>
+    <string name="modes_anc_off_wind">Noise cancellation / Off / Wind noise reduction</string>
+    <string name="modes_wind">Noise cancellation / Off / Ambient / Wind noise reduction</string>
+    <string name="modes_wind_by_model">Noise cancellation / Off / Ambient / Wind noise reduction (model dependent)</string>
+    <string name="modes_wind_game">Noise cancellation / Off / Ambient / Wind noise reduction, game mode supported</string>
+    <string name="module">Module</string>
+    <string name="module_loaded">Module loaded</string>
+    <string name="module_paused">Module paused</string>
+    <string name="module_requested_card_update">Module requested card update</string>
+    <string name="moondrop">MOONDROP</string>
+    <string name="navigation_bar">Navigation bar</string>
+    <string name="navigation_blur_summary">Blur the background behind the top and bottom bars.</string>
+    <string name="new_version_found">New version %1$s found</string>
+    <string name="no_adapter_snapshot_yet">No adapter snapshot yet</string>
+    <string name="no_confirmation_needed">No confirmation needed</string>
+    <string name="no_connected_headsets">No connected headsets</string>
+    <string name="no_connection_needed">No connection needed</string>
+    <string name="no_headset_events_received_yet">No headset events received yet</string>
+    <string name="no_headsets_connected">No headsets connected</string>
+    <string name="no_history_yet">No history yet</string>
+    <string name="no_matches_found">No matches found</string>
+    <string name="no_matching_adapter">No matching adapter</string>
+    <string name="no_record_of_this_interaction_yet">No record of this interaction yet</string>
+    <string name="no_response_from_bluetooth_or_milink_yet">No response from Bluetooth or MiLink yet</string>
+    <string name="noise_cancellation">Noise cancellation</string>
+    <string name="noise_cancellation_ambient">Noise cancellation / Ambient</string>
+    <string name="noise_cancellation_off">Noise cancellation / Off</string>
+    <string name="noise_cancellation_off_ambient">Noise cancellation / Off / Ambient</string>
+    <string name="noise_cancellation_off_ambient_game_mode">Noise cancellation / Off / Ambient, game mode</string>
+    <string name="noise_control_modes">Noise control modes</string>
+    <string name="none">None</string>
+    <string name="none_four_sound_effect_levels">None (four sound effect levels)</string>
+    <string name="none_game_mode_supported">None, game mode supported</string>
+    <string name="not_available_for_this_connection">Not available for this connection</string>
+    <string name="not_confirmed_yet">Not confirmed yet</string>
+    <string name="not_connected">Not connected</string>
+    <string name="not_read">Not read</string>
+    <string name="notices_summary">Protocol sources and third-party licenses</string>
+    <string name="notification_permission">Notification permission</string>
+    <string name="off_ambient">Off / Ambient</string>
+    <string name="oneplus">OnePlus</string>
+    <string name="oneplus_buds_family">Buds / Buds Pro numbered generations (classic OPO)</string>
+    <string name="open_hyperears">Open HyperEars</string>
+    <string name="open_source_licenses">Open-source licenses</string>
+    <string name="open_system_settings">Open system settings</string>
+    <string name="open_vendor_app">Open vendor app</string>
+    <string name="original_verified">Original build tested</string>
+    <string name="other_bose_bmap_headsets">Other Bose BMAP headsets</string>
+    <string name="other_edifier_headsets">Other Edifier headsets</string>
+    <string name="other_freebuds_freeclip_freelace">Other FreeBuds / FreeClip / FreeLace</string>
+    <string name="other_moondrop_headsets">Other MOONDROP headsets</string>
+    <string name="other_nicehck_yuandao_headsets">Other NiceHCK / YuanDao headsets</string>
+    <string name="other_oppo_enco_headsets">Other OPPO / Enco headsets</string>
+    <string name="other_qcy_headsets">Other headsets matching QCY / Crossky naming rules</string>
+    <string name="other_roseselsa_rose_headsets">Other ROSESELSA / ROSE headsets</string>
+    <string name="other_sennheiser_headsets">Other Sennheiser headsets</string>
+    <string name="other_sony_noise_canceling_products">Other Sony noise-canceling products</string>
+    <string name="other_sony_standard_headsets">Other Sony standard headsets</string>
+    <string name="other_starring_headsets">Other StarRing headsets</string>
+    <string name="other_swarmoo_headsets">Other SWARMOO headsets</string>
+    <string name="other_vivo_iqoo_tws">Other vivo / iQOO TWS</string>
+    <string name="ownership_unavailable">System headset registration check unavailable</string>
+    <string name="pause_control_recovery_attempts">Pause control recovery attempts</string>
+    <string name="pause_module">Pause module</string>
+    <string name="popup_only">Popup only</string>
+    <string name="preparing_headset_control">Preparing headset control</string>
+    <string name="presentation_busy">The system is handling another connection presentation</string>
+    <string name="presentation_resources_missing">System headset presentation resources unavailable</string>
+    <string name="preview_battery_popup">Preview battery popup</string>
+    <string name="preview_failed_check_the_detailed_logs">Preview failed. Check the detailed logs.</string>
+    <string name="preview_hint_summary">Show the connection presentation for the current headset.</string>
+    <string name="preview_popup_summary">View the native battery window for the current headset.</string>
+    <string name="preview_submitted">Preview submitted</string>
+    <string name="preview_super_island">Preview Super Island</string>
+    <string name="preview_syncing">Headset state is syncing. Preview again later.</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_summary">Local data handling and permission boundaries</string>
+    <string name="private_channel">Private channel</string>
+    <string name="private_protocol">Private protocol</string>
+    <string name="probing">Probing</string>
+    <string name="protocol_confirmation">Protocol confirmation</string>
+    <string name="protocol_confirmation_failed">Protocol confirmation failed</string>
+    <string name="protocol_confirmed">Protocol confirmed</string>
+    <string name="protocol_identity_confirmation">Protocol identity confirmation</string>
+    <string name="public_implementation">Public implementation</string>
+    <string name="quick_controls">Quick controls</string>
+    <string name="read">Read</string>
+    <string name="reference_protocol">Reference protocol</string>
+    <string name="refresh">Refresh</string>
+    <string name="rejected">Rejected</string>
+    <string name="release_url_missing">Release URL missing</string>
+    <string name="report_an_issue">Report an issue</string>
+    <string name="request_switch_to">Request switch to %1$s</string>
+    <string name="restart_bluetooth">Restart Bluetooth</string>
+    <string name="restart_bluetooth_summary">Restart Bluetooth and the system headset service. Connected devices will briefly disconnect.</string>
+    <string name="restart_milink">Restart MiLink</string>
+    <string name="restart_milink_summary">Stop MiLink. The system starts it when the integrated device center is reopened.</string>
+    <string name="restoring">Restoring</string>
+    <string name="restoring_headset_control">Restoring headset control</string>
+    <string name="retain_case_summary">Keep the last case battery reading from this connection.</string>
+    <string name="retain_charging_case_battery">Retain charging case battery</string>
+    <string name="right_earbud">Right earbud</string>
+    <string name="robin">Robin</string>
+    <string name="root_is_required_to_export_lsposed_logs">Root is required to export LSPosed logs</string>
+    <string name="root_permission_required">Root permission required</string>
+    <string name="rose_ceramics_ultra">ROSE Ceramics Ultra</string>
+    <string name="rose_ceramics_x">ROSE Ceramics X</string>
+    <string name="roseselsa">ROSESELSA</string>
+    <string name="running">%1$s\nRunning</string>
+    <string name="runtime_counts">%1$s · %2$s</string>
+    <string name="search_brands_models_or_capabilities">Search brands, models or capabilities</string>
+    <string name="search_brands_or_adapters">Search brands or adapters</string>
+    <string name="select_adapter">Select adapter</string>
+    <string name="current_choice">Selected</string>
+    <string name="send_command">Send %1$s command</string>
+    <string name="sennheiser">Sennheiser</string>
+    <string name="separate_earbuds">Separate earbuds</string>
+    <string name="session_token">Session token</string>
+    <string name="settings">Settings</string>
+    <string name="settings_pending">Saved on this device. Settings will sync when LSPosed reconnects.</string>
+    <string name="settings_save_error">Could not save all settings. Try again.</string>
+    <string name="show_on_connection">Show on connection</string>
+    <string name="smart">Smart</string>
+    <string name="smart_presentation_summary">Smart: popup on the home screen, Super Island in apps. Requires com.xiaomi.bluetooth scope.</string>
+    <string name="sony_protocol_family">Other Sony protocol models</string>
+    <string name="source_code">Source code</string>
+    <string name="specific_model">Specific model</string>
+    <string name="standard_a2dp_hfp">Standard A2DP / HFP</string>
+    <string name="standard_a2dp_hfp_headset">Standard A2DP / HFP headset</string>
+    <string name="standard_bluetooth_fallback">Standard Bluetooth fallback</string>
+    <string name="standard_fallback">Standard fallback</string>
+    <string name="starring">StarRing</string>
+    <string name="start_protocol_probe">Start protocol probe</string>
+    <string name="state_revision">State revision</string>
+    <string name="stop_vendor_apps">Stop vendor apps</string>
+    <string name="stop_vendor_apps_summary">Stop supported vendor apps and restore HyperEars control.</string>
+    <string name="super_island_only">Super Island only</string>
+    <string name="swarmoo">SWARMOO</string>
+    <string name="switch_interrupted">%1$s switch interrupted</string>
+    <string name="switch_mode">Switch mode</string>
+    <string name="system_battery">System battery</string>
+    <string name="system_connection">System connection</string>
+    <string name="system_presentation">System presentation</string>
+    <string name="system_presentation_entry_unavailable">System presentation entry unavailable</string>
+    <string name="tap_more_settings_on_the_card">Tap More settings on the card</string>
+    <string name="temporarily_dormant">Temporarily dormant</string>
+    <string name="temporarily_unavailable">Temporarily unavailable</string>
+    <string name="theme">Theme</string>
+    <string name="theme_and_interface_scale">Theme and interface scale.</string>
+    <string name="theme_navigation_bar_and_interface_scale">Theme, navigation bar and interface scale.</string>
+    <string name="third_party_notices">Third-party notices</string>
+    <string name="this_headset_is_managed_by_the_system">This headset is managed by the system</string>
+    <string name="this_probe_did_not_complete">This probe did not complete</string>
+    <string name="time_not_recorded">Time not recorded</string>
+    <string name="try_another_brand_model_or_capability">Try another brand, model or capability</string>
+    <string name="try_restoring_headset_control">Try restoring headset control</string>
+    <string name="unable_to_control_headset_right_now">Unable to control headset right now</string>
+    <string name="unable_to_open_the_export_location">Unable to open the export location</string>
+    <string name="unable_to_open_the_release_page">Unable to open the release page</string>
+    <string name="unable_to_send_preview_request">Unable to send preview request</string>
+    <string name="unavailable">Unavailable</string>
+    <string name="undeclared">Undeclared</string>
+    <string name="unknown">Unknown</string>
+    <string name="unknown_mode">Unknown mode</string>
+    <string name="unlock_and_turn_on_the_screen_to_preview">Unlock and turn on the screen to preview</string>
+    <string name="unnamed_headset">Unnamed headset</string>
+    <string name="unresolved">Unresolved</string>
+    <string name="update_check_summary">Check GitHub Releases when opening the app, at most once a day.</string>
+    <string name="use_default_matching_rules">Use default matching rules</string>
+    <string name="vendor_app">vendor app</string>
+    <string name="verify">Verify</string>
+    <string name="view_device_information">View device information</string>
+    <string name="view_headset_events">View headset events</string>
+    <string name="view_history">View %1$s history</string>
+    <string name="view_release">View release</string>
+    <string name="view_system_integration_history">View system integration history</string>
+    <string name="w820_w830_w860_series">W820 / W830 / W860 series</string>
+    <string name="waiting_for_bluetooth_process_response">Waiting for Bluetooth process response</string>
+    <string name="waiting_for_connection">Waiting for connection</string>
+    <string name="waiting_for_control_connection">Waiting for control connection</string>
+    <string name="waiting_for_milink_receipt">Waiting for MiLink</string>
+    <string name="waiting_for_milink_response">Waiting for MiLink response</string>
+    <string name="waiting_for_response">Waiting for response</string>
+    <string name="waiting_for_scoped_processes">Waiting for scoped processes</string>
+    <string name="waiting_for_to_exit">Waiting for %1$s to exit</string>
+    <string name="xposed_description">Third-party headset integration for Xiaomi HyperOS and MiLink.</string>
+    <string name="yield_control_at_runtime">Yield control at runtime</string>
+    <string name="yield_control_to">Yield control to %1$s</string>
+    <string name="yield_summary">Automatically yield the private control channel while a vendor app is running. The corresponding scope is required.</string>
+    <string name="yielding_control">Yielding control</string>
+    <string name="you_are_up_to_date">You are up to date</string>
+    <string name="zzz_angels_ows">ZZZ-ANGELS-OWS</string>
+
+    <plurals name="connected_devices">
+        <item quantity="one">%1$d connected device</item>
+        <item quantity="other">%1$d connected devices</item>
+    </plurals>
+
+    <plurals name="milink_processes">
+        <item quantity="one">%1$d MiLink process</item>
+        <item quantity="other">%1$d MiLink processes</item>
+    </plurals>
+
+    <plurals name="this_connection_records">
+        <item quantity="one">This connection · %1$d record</item>
+        <item quantity="other">This connection · %1$d records</item>
+    </plurals>
 </resources>

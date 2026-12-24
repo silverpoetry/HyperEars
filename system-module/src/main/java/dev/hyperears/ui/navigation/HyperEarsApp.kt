@@ -1,21 +1,26 @@
 package dev.hyperears.ui.navigation
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hyperears.R
 import dev.hyperears.integration.EarbudAdapterRegistry
-import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.root.RootAction
 import dev.hyperears.root.RootActionState
@@ -24,8 +29,10 @@ import dev.hyperears.ui.about.AboutScreen
 import dev.hyperears.ui.about.CompatibilityScreen
 import dev.hyperears.ui.about.MiuixAboutScreen
 import dev.hyperears.ui.about.MiuixCompatibilityScreen
+import dev.hyperears.ui.dashboard.DashboardRuntimeState
 import dev.hyperears.ui.dashboard.DashboardScreen
 import dev.hyperears.ui.dashboard.DashboardUiState
+import dev.hyperears.ui.dashboard.DeviceSessionCollection
 import dev.hyperears.ui.dashboard.MiuixDashboardScreen
 import dev.hyperears.ui.settings.AdapterSettingsScreen
 import dev.hyperears.ui.settings.AppearanceSettingsScreen
@@ -33,285 +40,176 @@ import dev.hyperears.ui.settings.DebugSettingsScreen
 import dev.hyperears.ui.settings.ForcedAdapterSettingsScreen
 import dev.hyperears.ui.settings.MiuixAdapterSettingsScreen
 import dev.hyperears.ui.settings.MiuixAppearanceSettingsScreen
-import dev.hyperears.ui.settings.MiuixDebugSettingsScreen
-import dev.hyperears.ui.settings.MiuixSettingsScreen
 import dev.hyperears.ui.settings.SettingsScreen
 import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiStyle
 import dev.hyperears.update.ReleaseInfo
 import dev.hyperears.update.UpdateCheckResult
 import dev.hyperears.update.UpdateCheckUiState
+import kotlinx.coroutines.flow.StateFlow
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
+import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
+import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
-import top.yukonga.miuix.kmp.window.WindowDialog
 
-private enum class SecondaryDestination {
-    APPEARANCE,
-    DEBUG,
-    ADAPTERS,
-    FORCED_ADAPTERS,
-    COMPATIBILITY,
-}
-
-/**
- * Routes shared application state into renderer-specific screens. Top-level pager and bottom-bar
- * state live in [HyperEarsTopLevelNavigation]; this function only owns secondary destinations and
- * application dialogs.
- */
 @Composable
 fun HyperEarsApp(
-    uiState: DashboardUiState,
+    sessions: StateFlow<DeviceSessionCollection>,
+    runtime: StateFlow<DashboardRuntimeState>,
     onRefresh: () -> Unit,
     onSetNoiseMode: (address: String, sessionToken: String, mode: NoiseMode) -> Unit,
     onRequestSessionHistory: (address: String, sessionToken: String) -> Unit,
     onDashboardVisibilityChanged: (Boolean) -> Unit,
-    settings: ModuleSettings,
-    autoCheckUpdates: Boolean,
-    rootAvailable: Boolean?,
-    rootActionState: RootActionState,
+    settings: StateFlow<ModuleSettings>,
+    autoCheckUpdates: StateFlow<Boolean>,
+    rootAvailable: StateFlow<Boolean?>,
+    rootActionState: StateFlow<RootActionState>,
     onSettingsChanged: (ModuleSettings) -> Unit,
     onAutoCheckUpdatesChanged: (Boolean) -> Unit,
     onRunRootAction: (RootAction) -> Unit,
     onExportLogs: () -> Unit,
-    updateCheckState: UpdateCheckUiState,
+    updateCheckState: StateFlow<UpdateCheckUiState>,
     onCheckUpdates: () -> Unit,
     onDismissUpdate: () -> Unit,
     onOpenRelease: (ReleaseInfo) -> Unit,
     uiPreferences: UiPreferences,
     onUiPreferencesChanged: (UiPreferences) -> Unit,
 ) {
-    val uiStyle = uiPreferences.style
-    var secondaryDestination by rememberSaveable { mutableStateOf<SecondaryDestination?>(null) }
-    val navigationStateHolder = rememberSaveableStateHolder()
-
-    BackHandler(enabled = secondaryDestination != null) {
-        secondaryDestination = previousSecondaryDestination(secondaryDestination)
-    }
-
-    val activeSecondaryDestination = secondaryDestination
-    if (activeSecondaryDestination != null) {
-        navigationStateHolder.SaveableStateProvider(
-            key = activeSecondaryDestination.stateKey,
-        ) {
-            RenderSecondaryDestination(
-                style = uiStyle,
-                destination = activeSecondaryDestination,
-                uiPreferences = uiPreferences,
-                onUiPreferencesChanged = onUiPreferencesChanged,
-                settings = settings,
-                states = uiState.sessions.map { it.state },
-                rootAvailable = rootAvailable,
-                onSettingsChanged = onSettingsChanged,
-                onExportLogs = onExportLogs,
-                onOpenAdapters = { secondaryDestination = SecondaryDestination.ADAPTERS },
-                onOpenForcedAdapters = { secondaryDestination = SecondaryDestination.FORCED_ADAPTERS },
-                onNavigateBack = {
-                    secondaryDestination = previousSecondaryDestination(secondaryDestination)
-                },
-            )
-        }
-        return
-    }
-
-    navigationStateHolder.SaveableStateProvider(key = TOP_LEVEL_STATE_KEY) {
-        HyperEarsTopLevelNavigation(
-            preferences = uiPreferences,
-            onDashboardVisibilityChanged = onDashboardVisibilityChanged,
-        ) { destination, bottomContentPadding ->
-            when (uiStyle) {
-                UiStyle.MATERIAL3 -> when (destination) {
-                    TopLevelDestination.DASHBOARD -> DashboardScreen(
-                        onRequestSessionHistory = onRequestSessionHistory,
-                        uiState = uiState,
-                        onRefresh = onRefresh,
-                        onSetNoiseMode = onSetNoiseMode,
-                        bottomContentPadding = bottomContentPadding,
-                    )
-                    TopLevelDestination.SETTINGS -> SettingsScreen(
-                        settings = settings,
-                        autoCheckUpdates = autoCheckUpdates,
-                        rootAvailable = rootAvailable,
-                        rootActionState = rootActionState,
-                        onSettingsChanged = onSettingsChanged,
-                        onAutoCheckUpdatesChanged = onAutoCheckUpdatesChanged,
-                        onRunRootAction = onRunRootAction,
-                        uiPreferences = uiPreferences,
-                        onUiPreferencesChanged = onUiPreferencesChanged,
-                        onOpenAppearance = {
-                            secondaryDestination = SecondaryDestination.APPEARANCE
-                        },
-                        onOpenDebug = { secondaryDestination = SecondaryDestination.DEBUG },
-                        bottomContentPadding = bottomContentPadding,
-                    )
-
-                    TopLevelDestination.ABOUT -> AboutScreen(
-                        updateCheckState = updateCheckState,
-                        onCheckUpdates = onCheckUpdates,
-                        onOpenRelease = onOpenRelease,
-                        onOpenCompatibility = {
-                            secondaryDestination = SecondaryDestination.COMPATIBILITY
-                        },
-                        bottomContentPadding = bottomContentPadding,
-                    )
+    val stack = rememberNavBackStack<AppRoute>(AppRoute.Home)
+    NavDisplay(backStack = stack, modifier = Modifier.fillMaxSize()) {
+        entry<AppRoute.Home>(contentKey = { "home" }) {
+            PageLayer {
+                val settingsScroll = rememberLazyListState()
+                val updates by updateCheckState.screenState()
+                HyperEarsTopLevelNavigation(uiPreferences, onDashboardVisibilityChanged) { tab, inset ->
+                    when (tab) {
+                        TopLevelDestination.DASHBOARD -> {
+                            val dashboard = dashboardState(sessions, runtime)
+                            when (uiPreferences.style) {
+                                UiStyle.MIUIX -> MiuixDashboardScreen(
+                                    dashboard, onRefresh, onSetNoiseMode, onRequestSessionHistory, inset,
+                                )
+                                UiStyle.MATERIAL3 -> DashboardScreen(
+                                    dashboard, onRefresh, onSetNoiseMode, onRequestSessionHistory, inset,
+                                )
+                            }
+                        }
+                        TopLevelDestination.SETTINGS -> SettingsScreen(
+                            listState = settingsScroll,
+                            settings = settings.screenState().value,
+                            autoCheckUpdates = autoCheckUpdates.screenState().value,
+                            rootAvailable = rootAvailable.screenState().value,
+                            rootActionState = rootActionState.screenState().value,
+                            onSettingsChanged = onSettingsChanged,
+                            onAutoCheckUpdatesChanged = onAutoCheckUpdatesChanged,
+                            onRunRootAction = onRunRootAction,
+                            uiPreferences = uiPreferences,
+                            onUiPreferencesChanged = onUiPreferencesChanged,
+                            onOpenAppearance = { stack.open(AppRoute.Home, AppRoute.Appearance) },
+                            onOpenDebug = { stack.open(AppRoute.Home, AppRoute.Debug) },
+                            bottomContentPadding = inset,
+                        )
+                        TopLevelDestination.ABOUT -> {
+                            val open = { stack.open(AppRoute.Home, AppRoute.Compatibility) }
+                            when (uiPreferences.style) {
+                                UiStyle.MIUIX -> MiuixAboutScreen(updates, onCheckUpdates, onOpenRelease, open, inset)
+                                UiStyle.MATERIAL3 -> AboutScreen(updates, onCheckUpdates, onOpenRelease, open, inset)
+                            }
+                        }
+                    }
                 }
-
-                UiStyle.MIUIX -> when (destination) {
-                    TopLevelDestination.DASHBOARD -> MiuixDashboardScreen(
-                        onRequestSessionHistory = onRequestSessionHistory,
-                        uiState = uiState,
-                        onRefresh = onRefresh,
-                        onSetNoiseMode = onSetNoiseMode,
-                        bottomContentPadding = bottomContentPadding,
-                    )
-                    TopLevelDestination.SETTINGS -> MiuixSettingsScreen(
-                        settings = settings,
-                        autoCheckUpdates = autoCheckUpdates,
-                        rootAvailable = rootAvailable,
-                        rootActionState = rootActionState,
-                        onSettingsChanged = onSettingsChanged,
-                        onAutoCheckUpdatesChanged = onAutoCheckUpdatesChanged,
-                        onRunRootAction = onRunRootAction,
-                        uiPreferences = uiPreferences,
-                        onUiPreferencesChanged = onUiPreferencesChanged,
-                        onOpenAppearance = {
-                            secondaryDestination = SecondaryDestination.APPEARANCE
-                        },
-                        onOpenDebug = { secondaryDestination = SecondaryDestination.DEBUG },
-                        bottomContentPadding = bottomContentPadding,
-                    )
-
-                    TopLevelDestination.ABOUT -> MiuixAboutScreen(
-                        updateCheckState = updateCheckState,
-                        onCheckUpdates = onCheckUpdates,
-                        onOpenRelease = onOpenRelease,
-                        onOpenCompatibility = {
-                            secondaryDestination = SecondaryDestination.COMPATIBILITY
-                        },
-                        bottomContentPadding = bottomContentPadding,
-                    )
+                val available = updates.result as? UpdateCheckResult.Available
+                if (available != null) {
+                    val show = updates.showAvailableDialog && stack.last() == AppRoute.Home
+                    when (uiPreferences.style) {
+                        UiStyle.MATERIAL3 -> if (show) MaterialUpdateDialog(available, onDismissUpdate, onOpenRelease)
+                        UiStyle.MIUIX -> MiuixUpdateDialog(show, available, onDismissUpdate, onOpenRelease)
+                    }
                 }
             }
         }
-
-        val available = updateCheckState.result as? UpdateCheckResult.Available
-        if (available != null && updateCheckState.showAvailableDialog) {
-            when (uiStyle) {
-                UiStyle.MATERIAL3 -> MaterialUpdateDialog(
-                    available = available,
-                    onDismiss = onDismissUpdate,
-                    onOpenRelease = onOpenRelease,
+        entry<AppRoute.Appearance>(contentKey = { "appearance" }) { page ->
+            PageLayer {
+                val back = { stack.backFrom(page) }
+                when (uiPreferences.style) {
+                    UiStyle.MIUIX -> MiuixAppearanceSettingsScreen(uiPreferences, onUiPreferencesChanged, back)
+                    UiStyle.MATERIAL3 -> AppearanceSettingsScreen(uiPreferences, onUiPreferencesChanged, back)
+                }
+            }
+        }
+        entry<AppRoute.Debug>(contentKey = { "debug" }) { page ->
+            PageLayer {
+                DebugSettingsScreen(
+                    uiPreferences.style, settings.screenState().value, rootAvailable.screenState().value,
+                    onSettingsChanged, onExportLogs,
+                    onOpenAdapters = { stack.open(page, AppRoute.Adapters) },
+                    onOpenForcedAdapters = { stack.open(page, AppRoute.Forced()) },
+                    onNavigateBack = { stack.backFrom(page) },
                 )
-
-                UiStyle.MIUIX -> MiuixUpdateDialog(
-                    available = available,
-                    onDismiss = onDismissUpdate,
-                    onOpenRelease = onOpenRelease,
+            }
+        }
+        entry<AppRoute.Adapters>(contentKey = { "adapters" }) { page ->
+            PageLayer {
+                val current by settings.screenState()
+                val groups = EarbudAdapterRegistry.groups
+                val back = { stack.backFrom(page) }
+                when (uiPreferences.style) {
+                    UiStyle.MIUIX -> MiuixAdapterSettingsScreen(groups, current, onSettingsChanged, back)
+                    UiStyle.MATERIAL3 -> AdapterSettingsScreen(groups, current, onSettingsChanged, back)
+                }
+            }
+        }
+        entry<AppRoute.Forced>(contentKey = { it.address ?: "forced" }) { page ->
+            PageLayer {
+                val devices by sessions.screenState()
+                ForcedAdapterSettingsScreen(
+                    style = uiPreferences.style,
+                    states = remember(devices) { devices.sessions.values.map { it.state } },
+                    groups = EarbudAdapterRegistry.probeGroups,
+                    settings = settings.screenState().value,
+                    onSettingsChanged = onSettingsChanged,
+                    selectedAddress = page.address,
+                    onSelectDevice = { stack.open(page, AppRoute.Forced(it)) },
+                    onNavigateBack = { stack.backFrom(page) },
                 )
+            }
+        }
+        entry<AppRoute.Compatibility>(contentKey = { "compatibility" }) { page ->
+            PageLayer {
+                when (uiPreferences.style) {
+                    UiStyle.MIUIX -> MiuixCompatibilityScreen { stack.backFrom(page) }
+                    UiStyle.MATERIAL3 -> CompatibilityScreen { stack.backFrom(page) }
+                }
             }
         }
     }
 }
 
-private const val TOP_LEVEL_STATE_KEY = "top-level"
-
-private val SecondaryDestination.stateKey: String
-    get() = "secondary-$name"
-
-private fun previousSecondaryDestination(
-    destination: SecondaryDestination?,
-): SecondaryDestination? = when (destination) {
-    SecondaryDestination.ADAPTERS,
-    SecondaryDestination.FORCED_ADAPTERS,
-    -> SecondaryDestination.DEBUG
-    SecondaryDestination.APPEARANCE,
-    SecondaryDestination.DEBUG,
-    SecondaryDestination.COMPATIBILITY,
-    null,
-    -> null
+/** NavDisplay retains the previous page for back gestures. An opaque cover needs no draw or accessibility work. */
+@Composable
+private fun PageLayer(content: @Composable () -> Unit) {
+    val transition = LocalNavTransitionScope.current
+    val covered by remember(transition) { derivedStateOf { transition.relativeDepth >= 1f } }
+    val mask = if (covered) Modifier.clearAndSetSemantics {} else Modifier
+    Box(Modifier.fillMaxSize().then(mask).drawWithContent { if (!covered) drawContent() }) {
+        content()
+    }
 }
 
 @Composable
-private fun RenderSecondaryDestination(
-    style: UiStyle,
-    destination: SecondaryDestination,
-    uiPreferences: UiPreferences,
-    onUiPreferencesChanged: (UiPreferences) -> Unit,
-    settings: ModuleSettings,
-    states: List<EarbudState>,
-    rootAvailable: Boolean?,
-    onSettingsChanged: (ModuleSettings) -> Unit,
-    onExportLogs: () -> Unit,
-    onOpenAdapters: () -> Unit,
-    onOpenForcedAdapters: () -> Unit,
-    onNavigateBack: () -> Unit,
-) {
-    when (style) {
-        UiStyle.MATERIAL3 -> when (destination) {
-            SecondaryDestination.APPEARANCE -> AppearanceSettingsScreen(
-                preferences = uiPreferences,
-                onPreferencesChanged = onUiPreferencesChanged,
-                onNavigateBack = onNavigateBack,
-            )
+private fun <T> StateFlow<T>.screenState() = collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
 
-            SecondaryDestination.ADAPTERS -> AdapterSettingsScreen(
-                groups = EarbudAdapterRegistry.groups,
-                settings = settings,
-                onSettingsChanged = onSettingsChanged,
-                onNavigateBack = onNavigateBack,
-            )
-
-            SecondaryDestination.DEBUG -> DebugSettingsScreen(
-                settings = settings,
-                rootAvailable = rootAvailable,
-                onSettingsChanged = onSettingsChanged,
-                onExportLogs = onExportLogs,
-                onOpenAdapters = onOpenAdapters,
-                onOpenForcedAdapters = onOpenForcedAdapters,
-                onNavigateBack = onNavigateBack,
-            )
-
-            SecondaryDestination.COMPATIBILITY -> CompatibilityScreen(
-                onNavigateBack = onNavigateBack,
-            )
-            SecondaryDestination.FORCED_ADAPTERS -> ForcedAdapterSettingsScreen(
-                style = style, states = states, groups = EarbudAdapterRegistry.probeGroups,
-                settings = settings, onSettingsChanged = onSettingsChanged, onNavigateBack = onNavigateBack,
-            )
-        }
-
-        UiStyle.MIUIX -> when (destination) {
-            SecondaryDestination.APPEARANCE -> MiuixAppearanceSettingsScreen(
-                preferences = uiPreferences,
-                onPreferencesChanged = onUiPreferencesChanged,
-                onNavigateBack = onNavigateBack,
-            )
-
-            SecondaryDestination.ADAPTERS -> MiuixAdapterSettingsScreen(
-                groups = EarbudAdapterRegistry.groups,
-                settings = settings,
-                onSettingsChanged = onSettingsChanged,
-                onNavigateBack = onNavigateBack,
-            )
-
-            SecondaryDestination.DEBUG -> MiuixDebugSettingsScreen(
-                settings = settings,
-                rootAvailable = rootAvailable,
-                onSettingsChanged = onSettingsChanged,
-                onExportLogs = onExportLogs,
-                onOpenAdapters = onOpenAdapters,
-                onOpenForcedAdapters = onOpenForcedAdapters,
-                onNavigateBack = onNavigateBack,
-            )
-
-            SecondaryDestination.COMPATIBILITY -> MiuixCompatibilityScreen(
-                onNavigateBack = onNavigateBack,
-            )
-            SecondaryDestination.FORCED_ADAPTERS -> ForcedAdapterSettingsScreen(
-                style = style, states = states, groups = EarbudAdapterRegistry.probeGroups,
-                settings = settings, onSettingsChanged = onSettingsChanged, onNavigateBack = onNavigateBack,
-            )
-        }
-    }
+@Composable
+private fun dashboardState(
+    sessions: StateFlow<DeviceSessionCollection>,
+    runtime: StateFlow<DashboardRuntimeState>,
+): DashboardUiState {
+    val devices by sessions.screenState()
+    val status by runtime.screenState()
+    val sorted = remember(devices) { devices.sessions.values.sortedBy { it.state.deviceName.orEmpty() } }
+    return remember(sorted, status) { DashboardUiState(sorted, status) }
 }
 
 @Composable
@@ -322,39 +220,40 @@ private fun MaterialUpdateDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("发现新版本 ${available.release.version}") },
-        text = { Text("可前往 GitHub Releases 下载更新。") },
+        title = { Text(stringResource(R.string.new_version_found, available.release.version)) },
+        text = { Text(stringResource(R.string.download_the_update_from_github_releases)) },
         confirmButton = {
             TextButton(onClick = { onOpenRelease(available.release) }) {
-                Text("查看 Release")
+                Text(stringResource(R.string.view_release))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("稍后") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.later)) }
         },
     )
 }
 
 @Composable
 private fun MiuixUpdateDialog(
+    show: Boolean,
     available: UpdateCheckResult.Available,
     onDismiss: () -> Unit,
     onOpenRelease: (ReleaseInfo) -> Unit,
 ) {
     WindowDialog(
-        show = true,
-        title = "发现新版本 ${available.release.version}",
-        summary = "可前往 GitHub Releases 下载更新。",
+        show = show,
+        title = stringResource(R.string.new_version_found, available.release.version),
+        summary = stringResource(R.string.download_the_update_from_github_releases),
         onDismissRequest = onDismiss,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MiuixTextButton(
-                text = "稍后",
+                text = stringResource(R.string.later),
                 onClick = onDismiss,
                 modifier = Modifier.weight(1f),
             )
             MiuixTextButton(
-                text = "查看 Release",
+                text = stringResource(R.string.view_release),
                 onClick = { onOpenRelease(available.release) },
                 modifier = Modifier.weight(1f),
                 colors = MiuixButtonDefaults.textButtonColorsPrimary(),

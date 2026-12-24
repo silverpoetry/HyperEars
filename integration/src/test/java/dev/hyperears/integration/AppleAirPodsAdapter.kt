@@ -27,12 +27,9 @@ open class AppleAirPodsAdapter : StandardEarbudAdapter() {
 
     companion object {
         const val ID = "apple-airpods-family"
-        const val AAP_SERVICE_UUID = "74ec2172-0bad-4d01-8f77-997b2be0722a"
+        const val AAP_SERVICE_UUID = PlatformReservedHeadsetPolicy.AAP_SERVICE_UUID
         const val AAP_PSM = 0x1001
-        val AAP_SERVICE_UUIDS = setOf(
-            AAP_SERVICE_UUID,
-            "2a72e02b-7b99-778f-014d-ad0b7221ec74",
-        )
+        val AAP_SERVICE_UUIDS = PlatformReservedHeadsetPolicy.AAP_SERVICE_UUIDS
     }
 }
 
@@ -44,7 +41,7 @@ class AppleAirPodsProAdapter : AppleAirPodsAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()).contains("airpodspro")
+            identity.normalizedName.contains("airpodspro")
 
     companion object { const val ID = "apple-airpods-pro" }
 }
@@ -58,7 +55,7 @@ class AppleAirPodsMaxAdapter : AppleAirPodsAdapter() {
 
     override fun matches(identity: EarbudIdentity): Boolean =
         super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()).contains("airpodsmax")
+            identity.normalizedName.contains("airpodsmax")
 
     companion object { const val ID = "apple-airpods-max" }
 }

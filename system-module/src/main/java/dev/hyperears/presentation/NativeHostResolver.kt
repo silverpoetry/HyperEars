@@ -19,54 +19,34 @@ internal object NativeHostResolver {
         val legacyFingerprint: String?,
     )
 
-    fun resolve(context: Context, onOwnershipChanged: (String?) -> Unit): Core {
+    fun resolve(context: Context, scan: NativeHostScan, onOwnershipChanged: (String?) -> Unit): Core {
         val loader = context.classLoader
-        val legacy = LegacyNativeHostContract.inspect(context)
+        val legacy = runCatching { LegacyNativeHostContract.inspect(context) }
+            .getOrElse { LegacyNativeHostContract.Verification(false) }
         val legacyVerified = legacy.verified
-        val stable = Core(
-            ownership = runCatching { stableOwnership(context, onOwnershipChanged) },
-            connectionHint = runCatching {
+        return Core(
+            ownership = scan.resolve("ownership", { stableOwnership(context, onOwnershipChanged) }) { dex ->
+                verifyOwnershipReaders(dex, legacyVerified)
+                NativeOwnershipStore.openVerified(context, onOwnershipChanged)
+            },
+            connectionHint = scan.resolve<NativeHintSource>("connection-hint", {
                 NativeMembers.method(Class.forName(OFFLINE_PROVIDER, false, loader),
                     "getAirPodsState", String::class.java, Context::class.java).also {
                     require(Modifier.isStatic(it.modifiers) && it.returnType == Array<String>::class.java)
                 }.let(NativeHintSource::AirPods)
+            }) { dex ->
+                if (legacyVerified) legacyHint(dex, loader)
+                else NativeHintSource.AirPods(airPodsState(dex, loader))
             },
-            flow = runCatching {
+            flow = scan.resolve("circulation", {
                 val record = Class.forName("$NOTIFICATION\$ConnectManager", false, loader)
                 val getter = NativeMembers.method(record, "getRequestFlag")
                 require(getter.returnType == Int::class.javaPrimitiveType && !Modifier.isStatic(getter.modifiers))
                 NativePresentationFlow(loader, getter)
-            },
+            }) { dex -> resolveFlow(dex, loader) },
             legacyVerified = legacyVerified,
             legacyFingerprint = legacy.digest,
         )
-        if (stable.ownership.isSuccess && stable.connectionHint.isSuccess && stable.flow.isSuccess) return stable
-        return runCatching {
-            System.loadLibrary("dexkit")
-            DexKitBridge.create(context.applicationInfo.sourceDir).use { dex ->
-                dex.setThreadNum(1)
-                Core(
-                    ownership = stable.ownership.recoverCatching {
-                        verifyOwnershipReaders(dex, legacyVerified)
-                        NativeOwnershipStore.openVerified(context, onOwnershipChanged)
-                    },
-                    connectionHint = stable.connectionHint.recoverCatching {
-                        if (legacyVerified) {
-                            legacyHint(dex, loader)
-                        } else {
-                            NativeHintSource.AirPods(airPodsState(dex, loader))
-                        }
-                    },
-                    flow = stable.flow.recoverCatching { resolveFlow(dex, loader) },
-                    legacyVerified = legacyVerified,
-                    legacyFingerprint = legacy.digest,
-                )
-            }
-        }.getOrElse { error ->
-            Core(stable.ownership.recoverCatching { throw error },
-                stable.connectionHint.recoverCatching { throw error }, stable.flow.recoverCatching { throw error },
-                legacyVerified, legacy.digest)
-        }
     }
 
     private fun legacyHint(dex: DexKitBridge, loader: ClassLoader): NativeHintSource.LegacyXiaomi {

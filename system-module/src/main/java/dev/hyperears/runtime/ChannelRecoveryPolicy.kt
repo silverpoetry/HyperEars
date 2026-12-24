@@ -12,3 +12,14 @@ internal object ChannelRecoveryPolicy {
     fun delayBeforeRetry(consecutiveFailures: Int): Long? =
         delaysMs.getOrNull(consecutiveFailures)
 }
+
+/** Failure history belongs to one connection job and resets after stable playback. */
+internal class ConnectionRecovery {
+    var failures = 0
+        private set
+
+    fun nextDelay(connectedForMs: Long): Long? {
+        if (connectedForMs >= 30_000L) failures = 0
+        return ChannelRecoveryPolicy.delayBeforeRetry(failures)?.also { failures++ }
+    }
+}

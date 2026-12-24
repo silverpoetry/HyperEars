@@ -2,7 +2,6 @@ package dev.hyperears.ui.about
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,10 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.hyperears.BuildConfig
+import dev.hyperears.R
 import dev.hyperears.ui.components.MiuixHyperEarsPage
+import dev.hyperears.ui.components.listInsets
 import dev.hyperears.update.ReleaseInfo
 import dev.hyperears.update.UpdateCheckUiState
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -32,20 +34,14 @@ fun MiuixAboutScreen(
     onOpenCompatibility: () -> Unit,
     bottomContentPadding: Dp = 0.dp,
 ) {
-    MiuixHyperEarsPage(title = "关于") { pagePadding, scrollBehavior ->
+    MiuixHyperEarsPage(title = stringResource(R.string.about)) { pagePadding, scrollBehavior ->
         val uriHandler = LocalUriHandler.current
         LazyColumn(
             state = rememberLazyListState(),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(pagePadding)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = 12.dp,
-                end = 12.dp,
-                top = 12.dp,
-                bottom = bottomContentPadding,
-            ),
+            contentPadding = pagePadding.listInsets(bottom = bottomContentPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "introduction") {
@@ -59,7 +55,7 @@ fun MiuixAboutScreen(
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     Text(
-                        text = "为第三方蓝牙耳机补充 HyperOS 与 MiLink 系统集成。",
+                        text = stringResource(R.string.app_summary),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -68,8 +64,8 @@ fun MiuixAboutScreen(
             item(key = "project-links") {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     BasicComponent(
-                        title = "兼容性",
-                        summary = "查看支持品牌、型号与能力",
+                        title = stringResource(R.string.compatibility),
+                        summary = stringResource(R.string.compatibility_summary),
                         onClick = onOpenCompatibility,
                     )
                     projectLinks.forEach { link ->
@@ -80,7 +76,7 @@ fun MiuixAboutScreen(
                         )
                     }
                     BasicComponent(
-                        title = "检查更新",
+                        title = stringResource(R.string.check_for_updates),
                         summary = updateCheckState.detailText(),
                         enabled = !updateCheckState.checking,
                         onClick = {
@@ -91,7 +87,7 @@ fun MiuixAboutScreen(
             }
             item(key = "copyright") {
                 Text(
-                    text = "© 2026 HyperEars contributors\n产品名称与商标归各自权利人所有。",
+                    text = stringResource(R.string.copyright_notice),
                     modifier = Modifier.padding(horizontal = 12.dp),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,

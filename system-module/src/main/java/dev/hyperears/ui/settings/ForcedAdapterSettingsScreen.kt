@@ -1,12 +1,13 @@
 package dev.hyperears.ui.settings
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,13 +30,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.hyperears.R
 import dev.hyperears.integration.EarbudAdapterGroup
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.withForcedAdapter
 import dev.hyperears.ui.components.HyperEarsPage
+import dev.hyperears.ui.components.InterfaceMotion
 import dev.hyperears.ui.components.MiuixHyperEarsPage
+import dev.hyperears.ui.components.listInsets
 import dev.hyperears.ui.theme.UiStyle
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.InputField
@@ -54,49 +59,47 @@ fun ForcedAdapterSettingsScreen(
     groups: List<EarbudAdapterGroup>,
     settings: ModuleSettings,
     onSettingsChanged: (ModuleSettings) -> Unit,
+    selectedAddress: String?,
+    onSelectDevice: (String) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    var selectedAddress by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val devices = remember(states, settings.forcedAdapterIds) { forcedAdapterDevices(states, settings.forcedAdapterIds) }
     val names = remember(groups) { groups.flatMap { it.adapters }.associate { it.id to it.displayName } }
-    val filtered = remember(groups, query) { filterProbeGroups(groups, query) }
-    val goBack = {
-        if (selectedAddress != null) { selectedAddress = null; query = "" } else onNavigateBack()
-    }
-    BackHandler(enabled = selectedAddress != null, onBack = goBack)
-    val title = if (selectedAddress == null) "强制适配器" else "选择适配器"
+    val filtered = if (selectedAddress != null) remember(groups, query) { filterProbeGroups(groups, query) } else emptyList()
+    val title = if (selectedAddress == null) stringResource(R.string.force_adapter) else stringResource(R.string.select_adapter)
     val content: @Composable (PaddingValues, NestedScrollConnection) -> Unit = { padding, scroll ->
         LazyColumn(
             state = rememberLazyListState(),
-            modifier = Modifier.fillMaxSize().padding(padding).navigationBarsPadding().nestedScroll(scroll),
-            contentPadding = PaddingValues(12.dp),
+            modifier = Modifier.fillMaxSize()
+                .nestedScroll(scroll),
+            contentPadding = padding.listInsets(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             val address = selectedAddress
             if (address == null) {
                 item(key = "description") {
-                    ProbeText(style, "为指定设备选择协议探测入口；确认兼容后开放功能。", false)
+                    ProbeText(style, stringResource(R.string.force_adapter_hint), false)
                 }
                 if (devices.isEmpty()) {
-                    item(key = "empty") { ProbeText(style, "连接耳机后选择设备。", false) }
+                    item(key = "empty") { ProbeText(style, stringResource(R.string.connect_a_headset_to_select_a_device), false) }
                 }
                 items(devices, key = ForcedAdapterDevice::address) { device ->
                     val selection = settings.forcedAdapterIds[device.address]
                     ProbeChoice(style, device.name,
-                        (if (device.connected) "已连接" else "未连接") + " · " +
-                            (selection?.let { names[it] ?: "适配器已不可用" } ?: "自动识别"),
+                        (if (device.connected) stringResource(R.string.connected) else stringResource(R.string.not_connected)) + " · " +
+                            (selection?.let { names[it] ?: stringResource(R.string.adapter_unavailable) } ?: stringResource(R.string.automatic_detection)),
                         selected = false, enabled = true, navigation = true,
-                    ) { selectedAddress = device.address; query = "" }
+                    ) { onSelectDevice(device.address) }
                 }
             } else {
                 item(key = "device") {
                     ProbeText(style, devices.firstOrNull { it.address == address }?.name ?: address, true)
-                    ProbeText(style, "跳过型号匹配，保留端点和协议校验。选择后立即重新探测。", false)
+                    ProbeText(style, stringResource(R.string.force_adapter_explanation), false)
                 }
                 item(key = "search") { ProbeSearch(style, query) { query = it } }
                 item(key = "automatic") {
-                    ProbeChoice(style, "自动识别", "使用默认匹配规则", settings.forcedAdapterIds[address] == null,
+                    ProbeChoice(style, stringResource(R.string.automatic_detection), stringResource(R.string.use_default_matching_rules), settings.forcedAdapterIds[address] == null,
                         enabled = true) { onSettingsChanged(settings.withForcedAdapter(address, null)) }
                 }
                 filtered.forEach { group ->
@@ -104,20 +107,20 @@ fun ForcedAdapterSettingsScreen(
                     items(group.adapters, key = { "adapter-${it.id}" }) { adapter ->
                         val enabled = adapter.id !in settings.disabledAdapterIds
                         ProbeChoice(style, adapter.displayName,
-                            if (enabled) adapter.id else "已停用，请先在适配器页启用",
+                            if (enabled) adapter.id else stringResource(R.string.adapter_disabled_hint),
                             selected = settings.forcedAdapterIds[address] == adapter.id, enabled = enabled,
                         ) { onSettingsChanged(settings.withForcedAdapter(address, adapter.id)) }
                     }
                 }
-                if (filtered.isEmpty()) item(key = "no-results") { ProbeText(style, "没有匹配的适配器", false) }
+                if (filtered.isEmpty()) item(key = "no-results") { ProbeText(style, stringResource(R.string.no_matching_adapter), false) }
             }
         }
     }
     when (style) {
-        UiStyle.MATERIAL3 -> HyperEarsPage(title = title, onNavigateBack = goBack) { padding, behavior ->
+        UiStyle.MATERIAL3 -> HyperEarsPage(title = title, onNavigateBack = onNavigateBack) { padding, behavior ->
             content(padding, behavior.nestedScrollConnection)
         }
-        UiStyle.MIUIX -> MiuixHyperEarsPage(title = title, onNavigateBack = goBack) { padding, behavior ->
+        UiStyle.MIUIX -> MiuixHyperEarsPage(title = title, onNavigateBack = onNavigateBack) { padding, behavior ->
             content(padding, behavior.nestedScrollConnection)
         }
     }
@@ -141,17 +144,32 @@ private fun ProbeChoice(
     style: UiStyle, title: String, detail: String, selected: Boolean, enabled: Boolean,
     navigation: Boolean = false, onClick: () -> Unit,
 ) {
-    val icon = if (navigation) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Default.Check
+    val trailing: @Composable () -> Unit = {
+        val effects = InterfaceMotion.effects(style)
+        AnimatedVisibility(
+            visible = selected || navigation,
+            enter = fadeIn(effects),
+            exit = fadeOut(effects),
+        ) {
+            val icon = if (navigation) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Default.Check
+            val description = if (selected) stringResource(R.string.current_choice) else null
+            when (style) {
+                UiStyle.MATERIAL3 -> Icon(icon, description)
+                UiStyle.MIUIX -> MiuixIcon(icon, description, tint = MiuixTheme.colorScheme.primary)
+            }
+        }
+    }
     when (style) {
         UiStyle.MATERIAL3 -> ListItem(
-            headlineContent = { Text(title) }, supportingContent = { Text(detail) },
-            trailingContent = { if (selected || navigation) Icon(icon, if (selected) "已选择" else null) },
+            content = { Text(title) }, supportingContent = { Text(detail) },
+            trailingContent = trailing,
             modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
         )
         UiStyle.MIUIX -> MiuixCard(modifier = Modifier.fillMaxWidth()) {
-            BasicComponent(title = title, summary = detail, enabled = enabled, onClick = onClick,
-                endActions = { if (selected || navigation) MiuixIcon(icon,
-                    if (selected) "已选择" else null, tint = MiuixTheme.colorScheme.primary) })
+            BasicComponent(
+                title = title, summary = detail, enabled = enabled, onClick = onClick,
+                endActions = { trailing() },
+            )
         }
     }
 }
@@ -160,12 +178,12 @@ private fun ProbeChoice(
 private fun ProbeSearch(style: UiStyle, query: String, onQuery: (String) -> Unit) {
     when (style) {
         UiStyle.MATERIAL3 -> TextField(value = query, onValueChange = onQuery, singleLine = true,
-            label = { Text("搜索品牌或适配器") }, modifier = Modifier.fillMaxWidth())
+            label = { Text(stringResource(R.string.search_brands_or_adapters)) }, modifier = Modifier.fillMaxWidth())
         UiStyle.MIUIX -> {
             var expanded by rememberSaveable { mutableStateOf(false) }
             SearchBar(inputField = {
                 InputField(query = query, onQueryChange = onQuery, onSearch = { expanded = false },
-                    expanded = expanded, onExpandedChange = { expanded = it }, label = "搜索品牌或适配器")
+                    expanded = expanded, onExpandedChange = { expanded = it }, label = stringResource(R.string.search_brands_or_adapters))
             }, expanded = expanded, onExpandedChange = { expanded = it }) {}
         }
     }

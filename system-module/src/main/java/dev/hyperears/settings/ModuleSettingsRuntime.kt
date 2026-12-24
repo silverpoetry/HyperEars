@@ -18,10 +18,13 @@ internal object ModuleSettingsRuntime {
     private var settings = ModuleSettings()
 
     @Volatile
-    private var preferences: SharedPreferences? = null
+    var diagnosticSession: Long = 0
+        private set
 
-    @Volatile
-    private var preferenceListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+    private var preferences: SharedPreferences? = null
+    private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { source, _ ->
+        refresh(source)
+    }
 
     val current: ModuleSettings
         get() = settings
@@ -29,15 +32,11 @@ internal object ModuleSettingsRuntime {
     fun bind(remotePreferences: SharedPreferences) {
         synchronized(lock) {
             if (preferences === remotePreferences) return
-            preferenceListener?.let { previous ->
-                preferences?.unregisterOnSharedPreferenceChangeListener(previous)
-            }
+            preferences?.unregisterOnSharedPreferenceChangeListener(preferenceListener)
+            remotePreferences.registerOnSharedPreferenceChangeListener(preferenceListener)
             preferences = remotePreferences
-            preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-                publish(ModuleSettingsStore.read(remotePreferences))
-            }.also(remotePreferences::registerOnSharedPreferenceChangeListener)
         }
-        publish(ModuleSettingsStore.read(remotePreferences))
+        refresh(remotePreferences)
     }
 
     fun observe(listener: (ModuleSettings) -> Unit): Closeable {
@@ -46,8 +45,15 @@ internal object ModuleSettingsRuntime {
         return Closeable { listeners -= listener }
     }
 
-    private fun publish(updated: ModuleSettings) {
-        settings = updated
+    private fun refresh(source: SharedPreferences) {
+        val updated = synchronized(lock) {
+            if (preferences !== source) return
+            val next = ModuleSettingsStore.read(source)
+            if (next == settings) return
+            if (next.diagnosticLogging && !settings.diagnosticLogging) diagnosticSession++
+            settings = next
+            next
+        }
         listeners.forEach { listener -> runCatching { listener(updated) } }
     }
 }

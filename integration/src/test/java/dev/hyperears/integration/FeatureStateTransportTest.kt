@@ -87,6 +87,18 @@ class FeatureStateTransportTest {
     }
 
     @Test
+    fun mixedVersionSnapshotKeepsValidBatteryWithoutTrustingFutureControls() {
+        val state = DeviceFeatureSnapshot().update(BatteryFeatureState(EarbudBattery.fromAggregate(60)))
+        val encoded = FeatureStateTransport.encode(state)
+        fun withExtra(entry: String) = encoded.replace("\"values\":[", "\"values\":[$entry,")
+        val newer = withExtra("""{"feature":"vendor.new_ui","mode":"test"}""")
+        assertEquals(state, FeatureStateTransport.decode(newer))
+        assertNull(FeatureStateTransport.decode(newer.replace("\"schemaVersion\":1", "\"schemaVersion\":2")))
+        assertNull(FeatureStateTransport.decode(withExtra("""{"feature":"standard.noise_mode","mode":"invalid"}""")))
+        assertNull(FeatureStateTransport.decode(withExtra("""{"untyped":true}""")))
+    }
+
+    @Test
     fun malformedUnknownAndOversizedSnapshotsAreRejected() {
         assertNull(FeatureStateTransport.decode("not-json"))
         assertNull(
