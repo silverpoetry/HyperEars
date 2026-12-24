@@ -318,7 +318,8 @@ Bluetrum SPP command/type identifiers and battery-field semantics. The applicati
 output, original source and vendor resources are not included or redistributed. HyperEars records
 only the minimum protocol facts needed for its independent WireCodec implementation; component
 battery percentages and left/right charging states were verified on a real device, while case
-charging-state support remains unconfirmed. SIMGOT names and marks belong to their respective owners.
+charging-state support was confirmed unavailable through a side-by-side comparison with the
+vendor application. SIMGOT names and marks belong to their respective owners.
 
 ## Honor X5s Pro community contribution
 
