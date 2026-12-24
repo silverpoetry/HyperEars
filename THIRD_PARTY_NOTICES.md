@@ -127,6 +127,13 @@ SPP 握手、电量查询与三态噪声控制协议事实。Robin 参考固定�
 相关文档在引用处保留来源链接；HyperEars 根据互操作协议事实独立实现 WireCodec 与
 ProtocolSession，不复制上游程序、厂商资源或应用代码。上游文档采用 CC BY-SA 4.0。
 
+## QCY MeloBuds N20 调查
+
+本地 `QCY Audio` 1.2.3 APK 仅用于官方 App 的互操作取证；未从该 APK 复制代码、资源或重打包。
+[FCC RDR-BH25HT20AL](https://fccid.io/RDR-BH25HT20AL) 用于核对型号 `HT20` 与蓝牙认证。N20 的
+A002 双向协议来自官方 App 与本机耳机的互操作抓包，独立实现边界及复核范围见
+[`qcy-melobuds-n20-protocol.md`](docs/qcy-melobuds-n20-protocol.md)。
+
 ## MOONDROP 产品目录快照与客户端协议蒸馏
 
 - MOONDROP 公开产品 API 快照：

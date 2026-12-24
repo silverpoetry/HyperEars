@@ -57,6 +57,7 @@ huawei-freebuds-4	@huawei	HUAWEI FreeBuds 4	-	huawei-freebuds-4	TWS	PUBLIC_IMPLE
 huawei-freeclip	@huawei	HUAWEI FreeClip	-	huawei-freeclip	TWS	VERIFIED	COMPONENT	none	huawei-freebuds-protocol.md
 huawei-freeclip-2	@huawei	HUAWEI FreeClip 2	-	huawei-freeclip-2	TWS	VERIFIED	COMPONENT	none	huawei-freebuds-protocol.md
 huawei-freebuds-family	@huawei	@other_freebuds_freeclip_freelace	-	huawei-freebuds-family	TWS	FAMILY_PROBE	COMPONENT	noise_cancellation_off_ambient	huawei-freebuds-protocol.md
+qcy-melobuds-n20	QCY	QCY MeloBuds N20	MeloBuds N20|QCY HT20	qcy-melobuds-n20	TWS	ORIGINAL	COMPONENT	noise_cancellation_off_ambient	qcy-melobuds-n20-protocol.md
 qcy-crossky-c50s	QCY	Crossky C50S / QYCC50S	QYCC50S	qcy-crossky-c50s	TWS	PUBLIC_IMPLEMENTATION	COMPONENT	noise_cancellation_off_ambient	qcy-standard-gatt-protocol.md
 qcy-standard-gatt-family	QCY	@other_qcy_headsets	-	qcy-standard-gatt-family	TWS	FAMILY_PROBE	COMPONENT	noise_cancellation_off_ambient	qcy-standard-gatt-protocol.md
 theastro-openpro-s2	Dreame / TheAstro	TheAstro OpenPro S2	-	theastro-openpro-s2	TWS	VERIFIED	DEVICE	none_four_sound_effect_levels	flos2-sport-protocol.md
