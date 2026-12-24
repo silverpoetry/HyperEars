@@ -287,13 +287,12 @@ Core / Buds3 FE 的参考布局仍有 TODO，不把家族外推记为实测，�
 ## Miuix
 
 - compose-miuix-ui/miuix: <https://github.com/compose-miuix-ui/miuix>
-- Reviewed release: `v0.9.5-rc05` (`a5e9370f2d553ff5c5c2c559df088a4312b0eced`)
-- Version used by HyperEars: `0.9.5-rc05`
+- Reviewed release: `v0.9.5-rc06` (`5c732e1181e5d7d1d19b36fcd1c93fdc6cc5014e`)
+- Version used by HyperEars: `0.9.5-rc06`
 - Upstream license: Apache License 2.0
 
-用于提供 Miuix 应用界面、菜单栏背景捕获、模糊及 HyperOS 4 风格的 `GlassNavigationBar`。
-悬浮底栏直接使用上游组件，未复制其手势或材质实现。应用状态、导航、设置、耳机会话及
-MiLink 集成仍由 HyperEars 自身的共享层维护。
+应用使用 miuix-nav 管理子页面与返回手势。Miuix 风格的顶栏和悬浮底栏分别使用上游
+`GlassTopAppBar` 与 `GlassNavigationBar`，配合其背景采样、模糊和动效组件。
 
 ## KernelSU UI reference
 

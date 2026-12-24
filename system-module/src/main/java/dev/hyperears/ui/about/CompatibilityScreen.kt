@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -21,7 +20,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +29,6 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,13 +43,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
 import dev.hyperears.ui.components.HyperEarsPage
+import dev.hyperears.ui.theme.UiStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CompatibilityScreen(onNavigateBack: () -> Unit) {
     HyperEarsPage(title = stringResource(R.string.compatibility), onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
         var query by rememberSaveable { mutableStateOf("") }
-        val filteredBrands = remember(query) { filterSupportBrands(query) }
+        val filteredBrands = rememberSupportResults(query)
         val focusManager = LocalFocusManager.current
 
         LazyColumn(
@@ -62,7 +60,6 @@ fun CompatibilityScreen(onNavigateBack: () -> Unit) {
                 .padding(pagePadding)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "search") {
                 CompatibilitySearchField(
@@ -71,13 +68,7 @@ fun CompatibilityScreen(onNavigateBack: () -> Unit) {
                     focusManager = focusManager,
                 )
             }
-            if (filteredBrands.isEmpty()) {
-                item(key = "empty") { CompatibilityEmptyResult() }
-            } else {
-                items(filteredBrands, key = SupportBrand::name) { brand ->
-                    CompatibilityBrandCard(brand)
-                }
-            }
+            supportRows(filteredBrands, UiStyle.MATERIAL3)
         }
     }
 }
@@ -116,37 +107,18 @@ private fun CompatibilitySearchField(
 }
 
 @Composable
-private fun CompatibilityBrandCard(brand: SupportBrand) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column {
-            Text(
-                text = brand.name,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            brand.entries.forEachIndexed { index, entry ->
-                CompatibilitySupportRow(entry)
-                if (index != brand.entries.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
-                }
-            }
-        }
-    }
+internal fun CompatibilityHeading(brand: SupportBrand) {
+    Text(
+        text = brand.name,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable
-private fun CompatibilitySupportRow(entry: SupportEntry) {
+internal fun CompatibilitySupportRow(entry: SupportEntry) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -189,7 +161,7 @@ private fun CompatibilityEvidenceBadge(evidence: EvidenceLevel) {
 }
 
 @Composable
-private fun CompatibilityEmptyResult() {
+internal fun CompatibilityEmptyResult() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(

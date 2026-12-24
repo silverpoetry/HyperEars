@@ -38,7 +38,6 @@ import dev.hyperears.root.RootCommandRunner
 import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.SettingsCommit
 import dev.hyperears.ui.dashboard.DashboardRuntimeState
-import dev.hyperears.ui.dashboard.DashboardUiState
 import dev.hyperears.ui.dashboard.DeviceSessionCollection
 import dev.hyperears.ui.dashboard.DeviceSessionReducer
 import dev.hyperears.ui.dashboard.DeviceSessionSnapshot
@@ -188,18 +187,6 @@ class MainActivity : ComponentActivity() {
                     ),
                 )
             }
-            val activeSessions = sessionCollection
-                .collectAsStateWithLifecycle()
-                .value
-                .sessions
-            val runtime = runtimeState.collectAsStateWithLifecycle().value
-            val currentSettings = settings.collectAsStateWithLifecycle().value
-            val hasRoot = rootAvailable.collectAsStateWithLifecycle().value
-            val rootAction = rootActionState.collectAsStateWithLifecycle().value
-            val updateCheck = updateCheckCoordinator.state
-                .collectAsStateWithLifecycle()
-                .value
-            val automaticUpdates = autoCheckUpdates.collectAsStateWithLifecycle().value
             val systemDensity = LocalDensity.current
             val scaledDensity = remember(systemDensity, uiPreferences.interfaceScale) {
                 Density(
@@ -216,26 +203,23 @@ class MainActivity : ComponentActivity() {
                                 BroadcastIdentity.send(this,
                                     SessionHistoryContract.request(address, token))
                             },
-                            uiState = DashboardUiState(
-                                sessions = activeSessions.values
-                                    .sortedBy { it.state.deviceName.orEmpty() },
-                                runtime = runtime,
-                            ),
+                            sessions = sessionCollection,
+                            runtime = runtimeState,
                             onRefresh = {
                                 requestRuntimeState()
-                                activeSessions.values.forEach(::sendRefreshControl)
+                                sessionCollection.value.sessions.values.forEach(::sendRefreshControl)
                             },
                             onSetNoiseMode = ::sendNoiseModeControl,
                             onDashboardVisibilityChanged = ::onDashboardVisibilityChanged,
-                            settings = currentSettings,
-                            autoCheckUpdates = automaticUpdates,
-                            rootAvailable = hasRoot,
-                            rootActionState = rootAction,
+                            settings = settings,
+                            autoCheckUpdates = autoCheckUpdates,
+                            rootAvailable = rootAvailable,
+                            rootActionState = rootActionState,
                             onSettingsChanged = ::updateSettings,
                             onAutoCheckUpdatesChanged = ::updateAutoCheckUpdates,
                             onRunRootAction = ::runRootAction,
                             onExportLogs = ::exportLogs,
-                            updateCheckState = updateCheck,
+                            updateCheckState = updateCheckCoordinator.state,
                             onCheckUpdates = updateCheckCoordinator::checkManually,
                             onDismissUpdate = updateCheckCoordinator::dismissAvailableDialog,
                             onOpenRelease = ::openRelease,

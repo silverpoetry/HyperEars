@@ -35,6 +35,7 @@ import dev.hyperears.diagnostics.SessionEvent
 import dev.hyperears.diagnostics.SessionEventKind
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.localization.localizedText
+import dev.hyperears.ui.components.motionItem
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -101,7 +102,7 @@ internal fun DashboardDetailContent(
                 }
             }
             items(records, key = EventRecord::key) { record ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.motionItem(this, style.uiStyle), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val dot = when (record.tone) {
                         DashboardStatusTone.NORMAL -> style.positive
                         DashboardStatusTone.WAITING -> style.waiting
@@ -115,9 +116,11 @@ internal fun DashboardDetailContent(
                             SelectionContainer { BasicText(it, style = style.annotation.copy(color = style.secondary)) }
                         }
                         BasicText(
-                            record.time?.let {
-                                val date = Date(it)
-                                "${dateFormat.format(date)} ${timeFormat.format(date)}"
+                            remember(record.time, dateFormat, timeFormat) {
+                                record.time?.let {
+                                    val date = Date(it)
+                                    "${dateFormat.format(date)} ${timeFormat.format(date)}"
+                                }
                             } ?: stringResource(R.string.time_not_recorded),
                             style = style.annotation.copy(color = style.secondary),
                         )

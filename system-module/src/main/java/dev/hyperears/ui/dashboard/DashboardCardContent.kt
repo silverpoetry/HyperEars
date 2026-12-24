@@ -1,6 +1,8 @@
 package dev.hyperears.ui.dashboard
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -51,9 +53,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
 import dev.hyperears.localization.localizedText
+import dev.hyperears.ui.components.InterfaceMotion
+import dev.hyperears.ui.theme.UiStyle
 
 /** Both renderers share the hierarchy and interactions, with colors supplied by their theme. */
 internal data class DashboardCardStyle(
+    val uiStyle: UiStyle,
     val title: TextStyle,
     val body: TextStyle,
     val annotation: TextStyle,
@@ -223,14 +228,20 @@ private fun IntegrationNodes(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                val progress = animateFloatAsState(
+                    if (node.observed) 1f else 0f,
+                    animationSpec = InterfaceMotion.effects(style.uiStyle),
+                    label = "integration observation",
+                )
                 Canvas(Modifier.fillMaxWidth().height(24.dp)) {
                     val radius = 4.dp.toPx()
                     val center = Offset(size.width / 2, size.height / 2)
                     // The line groups independent observations; it does not imply a required order.
                     if (index > 0) drawLine(style.divider, Offset(0f, center.y), center.copy(x = center.x - radius - 5.dp.toPx()), 1.dp.toPx())
                     if (index < nodes.lastIndex) drawLine(style.divider, center.copy(x = center.x + radius + 5.dp.toPx()), Offset(size.width, center.y), 1.dp.toPx())
-                    if (node.observed) drawCircle(style.positive, radius, center)
-                    else drawCircle(style.secondary.copy(alpha = 0.4f), radius, center, style = Stroke(1.5.dp.toPx()))
+                    val fill = progress.value.coerceIn(0f, 1f)
+                    if (fill < 1f) drawCircle(style.secondary, radius, center, alpha = 0.4f * (1f - fill), style = Stroke(1.5.dp.toPx()))
+                    if (fill > 0f) drawCircle(style.positive, radius * fill, center)
                 }
                 BasicText(node.kind.label, style = style.annotation.copy(color = style.secondary, textAlign = TextAlign.Center))
             }
@@ -347,11 +358,17 @@ internal fun DashboardModeValue(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            BasicText(
-                control.value,
-                style = (if (inline) style.reading else style.body).copy(color = color, fontWeight = FontWeight.Medium),
+            Crossfade(
+                targetState = control.value,
                 modifier = Modifier.weight(1f, fill = false),
-            )
+                animationSpec = InterfaceMotion.effects(style.uiStyle),
+                label = "noise mode",
+            ) { value ->
+                BasicText(
+                    value,
+                    style = (if (inline) style.reading else style.body).copy(color = color, fontWeight = FontWeight.Medium),
+                )
+            }
             if (control.selectable) {
                 Image(
                     imageVector = Icons.Default.ArrowDropDown,

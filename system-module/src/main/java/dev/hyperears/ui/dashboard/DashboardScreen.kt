@@ -1,5 +1,6 @@
 package dev.hyperears.ui.dashboard
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import dev.hyperears.R
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.ui.components.HyperEarsPage
+import dev.hyperears.ui.components.motionItem
+import dev.hyperears.ui.theme.UiStyle
 import dev.hyperears.ui.theme.isHyperEarsDarkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,7 +73,7 @@ fun DashboardScreen(
             }
             if (uiState.deviceCards.isEmpty()) {
                 item(key = "empty") {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(modifier = Modifier.motionItem(this, UiStyle.MATERIAL3).fillMaxWidth()) {
                         Text(
                             text = if (uiState.runtimeResponsive) stringResource(R.string.no_headsets_connected) else stringResource(R.string.waiting_for_bluetooth_process_response),
                             modifier = Modifier.padding(24.dp),
@@ -80,10 +83,13 @@ fun DashboardScreen(
                     }
                 }
             }
-            items(uiState.deviceCards, key = { "${it.address}:${it.sessionToken}" }) { session ->
-                DeviceCard(session, onRequestHistory = { onRequestSessionHistory(session.address, session.sessionToken) }) {
-                    mode -> onSetNoiseMode(session.address, session.sessionToken, mode)
-                }
+            items(uiState.deviceCards, contentType = { "device" }, key = { "${it.address}:${it.sessionToken}" }) { session ->
+                DeviceCard(
+                    session = session,
+                    modifier = Modifier.motionItem(this, UiStyle.MATERIAL3),
+                    onRequestHistory = { onRequestSessionHistory(session.address, session.sessionToken) },
+                    onSetNoiseMode = { mode -> onSetNoiseMode(session.address, session.sessionToken, mode) },
+                )
             }
         }
     }
@@ -91,14 +97,16 @@ fun DashboardScreen(
 
 @Composable
 private fun RuntimeCard(uiState: DashboardUiState, onRefresh: () -> Unit) {
+    val background by animateColorAsState(
+        targetValue = if (uiState.runtimeReady) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceContainerLow,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "module status",
+    )
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = if (uiState.runtimeReady) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        }),
+        colors = CardDefaults.cardColors(containerColor = background),
         onClick = onRefresh,
     ) {
         Column(Modifier.padding(20.dp)) {
@@ -113,6 +121,7 @@ private fun RuntimeCard(uiState: DashboardUiState, onRefresh: () -> Unit) {
 
 @Composable
 private fun materialDashboardStyle() = DashboardCardStyle(
+    uiStyle = UiStyle.MATERIAL3,
     title = MaterialTheme.typography.titleLarge,
     body = MaterialTheme.typography.bodyMedium,
     annotation = MaterialTheme.typography.bodySmall,
@@ -127,14 +136,19 @@ private fun materialDashboardStyle() = DashboardCardStyle(
 )
 
 @Composable
-private fun DeviceCard(session: DeviceSessionUiModel, onRequestHistory: () -> Unit, onSetNoiseMode: (NoiseMode) -> Unit) {
+private fun DeviceCard(
+    session: DeviceSessionUiModel,
+    modifier: Modifier,
+    onRequestHistory: () -> Unit,
+    onSetNoiseMode: (NoiseMode) -> Unit,
+) {
     val style = materialDashboardStyle()
     var detail by rememberSaveable(session.sessionToken) { mutableStateOf<DashboardDetail?>(null) }
     LaunchedEffect(detail, session.sessionToken) {
         if (detail == DashboardDetail.SESSION_HISTORY) onRequestHistory()
     }
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {

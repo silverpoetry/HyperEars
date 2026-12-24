@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,7 +43,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -53,9 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
-import dev.hyperears.integration.EarbudAdapterDescriptor
 import dev.hyperears.integration.EarbudAdapterGroup
-import dev.hyperears.integration.EarbudAdapterKind
 import dev.hyperears.root.RootAction
 import dev.hyperears.root.RootActionState
 import dev.hyperears.settings.BatteryReminderThreshold
@@ -64,6 +60,10 @@ import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.MoreSettingsTarget
 import dev.hyperears.ui.components.HyperEarsPage
 import dev.hyperears.ui.components.MiuixHyperEarsPage
+import dev.hyperears.ui.components.PreferenceReveal
+import dev.hyperears.ui.components.disclosureArrow
+import dev.hyperears.ui.components.listInsets
+import dev.hyperears.ui.components.motionItem
 import dev.hyperears.ui.components.rememberSwitchHaptics
 import dev.hyperears.ui.theme.UiPreferences
 import dev.hyperears.ui.theme.UiStyle
@@ -162,7 +162,7 @@ fun SettingsScreen(
                         if (!battery.remindersEnabled && next.remindersEnabled) notificationPermission.request()
                     }
                 }
-                if (battery.remindersEnabled && !notificationPermission.granted) {
+                PreferenceReveal(battery.remindersEnabled && !notificationPermission.granted, style) {
                     style.Divider()
                     style.Link(
                         title = stringResource(R.string.notification_permission),
@@ -383,7 +383,6 @@ fun AdapterSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(pagePadding)
-                .navigationBarsPadding()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -403,6 +402,7 @@ fun AdapterSettingsScreen(
                         val group = presentation.group
                         val enabledCount = presentation.enabledCount(settings.disabledAdapterIds)
                         AdapterListSurface(
+                            modifier = Modifier.motionItem(this, UiStyle.MATERIAL3),
                             position = if (row.expanded) {
                                 AdapterListPosition.TOP
                             } else {
@@ -428,7 +428,7 @@ fun AdapterSettingsScreen(
                     }
 
                     is AdapterListRow.SectionHeader -> {
-                        AdapterListSurface(position = AdapterListPosition.MIDDLE) {
+                        AdapterListSurface(Modifier.motionItem(this, UiStyle.MATERIAL3), AdapterListPosition.MIDDLE) {
                             PreferenceDivider()
                             Text(
                                 text = row.kind.sectionTitle,
@@ -446,6 +446,7 @@ fun AdapterSettingsScreen(
 
                     is AdapterListRow.AdapterToggle -> {
                         AdapterListSurface(
+                            modifier = Modifier.motionItem(this, UiStyle.MATERIAL3),
                             position = if (row.endsGroup) {
                                 AdapterListPosition.BOTTOM
                             } else {
@@ -471,67 +472,6 @@ fun AdapterSettingsScreen(
     }
 }
 
-private sealed interface AdapterListRow {
-    val key: String
-    val contentType: String
-
-    data class GroupHeader(
-        val presentation: AdapterGroupPresentation,
-        val expanded: Boolean,
-    ) : AdapterListRow {
-        override val key: String = "group:${presentation.group.id}"
-        override val contentType: String = "group"
-    }
-
-    data class SectionHeader(
-        val groupId: String,
-        val kind: EarbudAdapterKind,
-    ) : AdapterListRow {
-        override val key: String = "section:$groupId:${kind.name}"
-        override val contentType: String = "section"
-    }
-
-    data class AdapterToggle(
-        val adapter: EarbudAdapterDescriptor,
-        val showTopDivider: Boolean,
-        val endsGroup: Boolean,
-    ) : AdapterListRow {
-        override val key: String = "adapter:${adapter.id}"
-        override val contentType: String = "adapter"
-    }
-}
-
-private fun buildAdapterRows(
-    groups: List<AdapterGroupPresentation>,
-    expandedGroupId: String?,
-): List<AdapterListRow> = buildList {
-    groups.forEach { presentation ->
-        val group = presentation.group
-        val expanded = group.id == expandedGroupId
-        add(
-            AdapterListRow.GroupHeader(
-                presentation = presentation,
-                expanded = expanded,
-            ),
-        )
-        if (!expanded) return@forEach
-
-        presentation.sections.forEachIndexed { sectionIndex, section ->
-            add(AdapterListRow.SectionHeader(group.id, section.kind))
-            section.adapters.forEachIndexed { adapterIndex, adapter ->
-                add(
-                    AdapterListRow.AdapterToggle(
-                        adapter = adapter,
-                        showTopDivider = adapterIndex > 0,
-                        endsGroup = sectionIndex == presentation.sections.lastIndex &&
-                            adapterIndex == section.adapters.lastIndex,
-                    ),
-                )
-            }
-        }
-    }
-}
-
 private enum class AdapterListPosition {
     SINGLE,
     TOP,
@@ -541,6 +481,7 @@ private enum class AdapterListPosition {
 
 @Composable
 private fun AdapterListSurface(
+    modifier: Modifier,
     position: AdapterListPosition,
     content: @Composable () -> Unit,
 ) {
@@ -558,7 +499,7 @@ private fun AdapterListSurface(
         )
     }
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(bottom = if (position.endsGroup) 12.dp else 0.dp),
         shape = shape,
@@ -610,7 +551,7 @@ private fun AdapterGroupHeader(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = if (expanded) stringResource(R.string.collapse) else stringResource(R.string.expand),
-                    modifier = Modifier.rotate(if (expanded) 90f else 0f),
+                    modifier = Modifier.disclosureArrow(expanded, UiStyle.MATERIAL3),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -771,10 +712,9 @@ private fun SettingsList(
     val list: @Composable (PaddingValues, NestedScrollConnection) -> Unit = { padding, scroll ->
         LazyColumn(
             state = state,
-            modifier = Modifier.fillMaxSize().padding(padding)
-                .then(if (onNavigateBack != null) Modifier.navigationBarsPadding() else Modifier)
+            modifier = Modifier.fillMaxSize()
                 .nestedScroll(scroll),
-            contentPadding = PaddingValues(start = spacing, end = spacing, top = 12.dp, bottom = bottom),
+            contentPadding = padding.listInsets(horizontal = spacing, bottom = bottom),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )
@@ -831,9 +771,15 @@ private fun <T> UiStyle.Choice(
 
 @Composable
 private fun UiStyle.Requirement(available: Boolean?, @StringRes reason: Int) {
-    if (available == true) return
-    val message = stringResource(if (available == false) reason else R.string.checking_root_permission)
-    if (this == UiStyle.MIUIX) MiuixRequirement(message)
-    else Text(message, Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodySmall)
+    val style = this
+    PreferenceReveal(available != true, style) {
+        val message = stringResource(if (available == false) reason else R.string.checking_root_permission)
+        if (style == UiStyle.MIUIX) MiuixRequirement(message)
+        else Text(
+            message,
+            modifier = Modifier.padding(horizontal = 4.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
 }

@@ -66,8 +66,8 @@ internal class SupportEntry(
 
     fun exactModel(normalizedQuery: String) = normalizedQuery in names
 
-    fun matches(term: String): Boolean = term in terms ||
-        term.replace(separators, "").let { it.isNotEmpty() && it in normalized }
+    fun matches(term: String, compact: String): Boolean = term in terms ||
+        (compact.isNotEmpty() && compact in normalized)
 }
 
 private val separators = Regex("""[\s‑–_-]+""")
@@ -88,11 +88,12 @@ internal val supportBrands: List<SupportBrand> by lazy {
 internal fun filterSupportBrands(query: String, brands: List<SupportBrand> = supportBrands): List<SupportBrand> {
     val terms = query.trim().lowercase().split(spaces).filter(String::isNotBlank)
     if (terms.isEmpty()) return brands
+    val tokens = terms.map { it to it.replace(separators, "") }
     val model = query.lowercase().replace(separators, "")
     val exact = brands.any { brand -> brand.entries.any { it.exactModel(model) } }
     return brands.mapNotNull { brand ->
         val entries = brand.entries.filter { item ->
-            if (exact) item.exactModel(model) else terms.all(item::matches)
+            if (exact) item.exactModel(model) else tokens.all { (term, compact) -> item.matches(term, compact) }
         }
         if (entries.isEmpty()) null else brand.copy(entries = entries)
     }

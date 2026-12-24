@@ -174,7 +174,7 @@
     <string name="module_requested_card_update">模块发起卡片更新</string>
     <string name="moondrop">MOONDROP / 水月雨</string>
     <string name="navigation_bar">菜单栏</string>
-    <string name="navigation_blur_summary">为底部菜单栏启用背景模糊。</string>
+    <string name="navigation_blur_summary">为顶栏和底栏开启背景模糊。</string>
     <string name="new_version_found">发现新版本 %1$s</string>
     <string name="no_adapter_snapshot_yet">尚无 Adapter 快照</string>
     <string name="no_confirmation_needed">无需确认</string>

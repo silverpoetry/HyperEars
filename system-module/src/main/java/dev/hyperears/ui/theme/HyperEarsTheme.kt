@@ -11,6 +11,7 @@ import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import dev.hyperears.ui.components.LocalNavigationBlur
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -55,7 +56,10 @@ fun HyperEarsTheme(
                 )
             }
             MiuixTheme(controller = controller) {
-                CompositionLocalProvider(LocalResolvedDarkTheme provides darkTheme) {
+                CompositionLocalProvider(
+                    LocalResolvedDarkTheme provides darkTheme,
+                    LocalNavigationBlur provides preferences.navigationBlur,
+                ) {
                     preservedContent(content)
                 }
             }

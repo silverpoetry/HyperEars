@@ -174,7 +174,7 @@
     <string name="module_requested_card_update">モジュールがカードの更新を要求</string>
     <string name="moondrop">MOONDROP / 水月雨</string>
     <string name="navigation_bar">ナビゲーションバー</string>
-    <string name="navigation_blur_summary">下部のナビゲーションバーの背景をぼかします。</string>
+    <string name="navigation_blur_summary">上部と下部のバーの背景をぼかします。</string>
     <string name="new_version_found">新しいバージョン %1$s があります</string>
     <string name="no_adapter_snapshot_yet">アダプターの情報がまだありません</string>
     <string name="no_confirmation_needed">確認不要</string>

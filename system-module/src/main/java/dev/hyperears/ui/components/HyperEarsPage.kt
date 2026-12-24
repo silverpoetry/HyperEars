@@ -2,6 +2,7 @@ package dev.hyperears.ui.components
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,9 +36,8 @@ fun HyperEarsPage(
 
     Scaffold(
         modifier = modifier,
-        // The app shell already reserves the bottom navigation area. Re-consuming navigation-bar
-        // insets here adds a visible empty band between page content and the bottom navigation.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        // Only top-level pages have a parent navigation bar consuming these insets.
+        contentWindowInsets = if (onNavigateBack == null) WindowInsets(0, 0, 0, 0) else WindowInsets.navigationBars,
         topBar = {
             LargeTopAppBar(
                 title = { Text(title) },
