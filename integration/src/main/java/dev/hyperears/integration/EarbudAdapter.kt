@@ -630,6 +630,7 @@ object EarbudAdapterRegistry {
     private val technicsGroup = GroupMetadata("technics", "Technics")
     private val sennheiserGroup = GroupMetadata("sennheiser", "Sennheiser")
     private val samsungGroup = GroupMetadata("samsung", "Samsung Galaxy Buds")
+    private val simgotGroup = GroupMetadata("simgot", "SIMGOT / 兴戈")
     private val standardGroup = GroupMetadata("standard", "标准蓝牙耳机")
 
     private val initialRegistrations: List<Registration> = buildList {
@@ -689,6 +690,10 @@ object EarbudAdapterRegistry {
         // but do not add Apple adapters to HyperEars' default matching chain.
         addAll(SennheiserAdapterRegistry.factories.map { Registration(sennheiserGroup, it) })
         addAll(SonyAdapterRegistry.factories.map { Registration(sonyGroup, it) })
+        // EH500 family first (name-based), refined to current/OLD by protocol PID at runtime.
+        add(Registration(simgotGroup, ::SimgotEh500Adapter))
+        add(Registration(simgotGroup, ::SimgotFld200Adapter))
+        add(Registration(simgotGroup, ::SimgotEarbudAdapter))
         add(Registration(standardGroup, ::StandardEarbudAdapter))
     }
 

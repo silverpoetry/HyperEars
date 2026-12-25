@@ -11,7 +11,7 @@
 HyperEars integrates selected third-party Bluetooth headsets with Xiaomi HyperOS and the MiLink
 device center. It complements Android's existing audio stack with device identity, battery,
 noise-control state and handoff metadata for supported vivo/iQOO, OPPO Enco, OnePlus, Technics, Sennheiser, Bose, Edifier,
-StarRing, ROSESELSA, NiceHCK, MOONDROP, Honor, Huawei, QCY, Dreame/TheAstro, SWARMOO, Sony and Samsung devices.
+StarRing, ROSESELSA, NiceHCK, MOONDROP, Honor, Huawei, QCY, Dreame/TheAstro, SWARMOO, SIMGOT, Sony and Samsung devices.
 
 The project focuses on core system integration. Detailed EQ, gesture assignments and firmware
 settings remain in vendor control apps, reached through shared settings navigation and runtime
@@ -105,6 +105,7 @@ ROMs and Android releases below 15 remain outside the supported scope.
 | QCY | Crossky C50S public protocol; same-protocol family probe; others standard fallback | private components after protocol confirmation; Android aggregate on fallback | noise cancellation, off and transparency after protocol confirmation |
 | Dreame / TheAstro (FloS2) | OpenPro S2 maintenance hardware-verified; Dreame Flo S2 family extrapolation | private whole-device battery after protocol confirmation (10% steps); Android aggregate before confirmation | none; sound-effect switching as a model-specific control |
 | SWARMOO | MO3 PRO maintenance verified with both earbuds; others standard fallback | left/right and known case battery after valid reports | noise cancellation, off, transparency and wind-noise reduction; single-bud controls remain under investigation |
+| SIMGOT | EH500 current revision (pid 5) direct connection hardware-verified on the final maintenance commit; FLD200 and EH500_OLD static analysis only, no hardware verification; others standard fallback | FLD200 left/right and case battery; EH500 private aggregate (single-battery) | EH500 cancellation, off and transparency (legacy also wind-noise); FLD200 has no noise control |
 | Technics EAH-AZ TWS | AZ80 hardware-verified; public implementation for other models, with the reference implementation contributor-verified on AZ60, AZ80, AZ100 and others | private components after protocol confirmation | noise cancellation, off and transparency after a valid mode report; all three writes and device readback verified on AZ80 |
 | Sennheiser MOMENTUM 4 / ACCENTUM | Original MOMENTUM 4 implementation tested on hardware. Maintenance revalidation is pending. ACCENTUM and ACCENTUM True Wireless use the reference protocol | private aggregate after a valid GAIA battery report; Android aggregate before confirmation | MOMENTUM 4 offers cancellation, off, transparency and anti-wind; ACCENTUM and ACCENTUM True Wireless offer cancellation, off and transparency |
 | Sony | public implementation, family extrapolation and standard fallback | private aggregate, private components or Android aggregate by form factor | explicit model-specific modes listed in the detailed matrix |
@@ -213,6 +214,8 @@ Android Lint and the Release build.
 - [Huawei FreeBuds protocol record, including FreeBuds 5i capture evidence](docs/huawei-freebuds-protocol.md)
 - [Technics EAH-AZ / Airoha RACE protocol](docs/technics-race-protocol.md)
 - [Sennheiser MOMENTUM 4 / ACCENTUM GAIA protocol](docs/sennheiser-gaia-protocol.md)
+- [SIMGOT FLD200 protocol (static analysis)](docs/simgot-fld200-protocol.md)
+- [SIMGOT EH500 protocol (static analysis)](docs/simgot-eh500-protocol.md)
 - [Release signing and artifact verification](docs/release-signing.md)
 
 ## Contributing and licensing

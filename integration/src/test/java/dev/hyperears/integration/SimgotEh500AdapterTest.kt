@@ -1,0 +1,188 @@
+package dev.hyperears.integration
+
+import dev.hyperears.protocol.simgot.SimgotEh500E1
+import dev.hyperears.protocol.simgot.SimgotEh500RcspCodec
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SimgotEh500AdapterTest {
+
+    private fun identity(name: String) = EarbudIdentity(name, standardHeadset = true)
+    private fun hex(s: String) = s.filterNot(Char::isWhitespace).chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    private fun ba(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+
+    // Device auth frames (app-level, 17 bytes): 01 <challenge16> / 00 <confirm16>.
+    private fun authChallenge(data: String) = hex("01 $data")
+    private fun authConfirm(data: String) = hex("00 $data")
+    private val authOk = hex("02 70 61 73 73")
+
+    // Device inner response: FE DC BA 00 C1 len status SN <tlv> EF
+    private fun infoFrame(tlv: String, sn: Int = 0x01): ByteArray {
+        val payload = hex(tlv)
+        val len = 2 + payload.size // status + SN + payload
+        return byteArrayOf(0xFE.toByte(), 0xDC.toByte(), 0xBA.toByte(), 0x00, 0xC1.toByte()) +
+            byteArrayOf((len shr 8).toByte(), len.toByte(), 0x00, sn.toByte()) +
+            payload + byteArrayOf(0xEF.toByte())
+    }
+
+    // Device ANC notification: FE DC BA C0 FF 00 03 SN 0D <mode> EF
+    private fun ancFrame(mode: Int, sn: Int = 0x2A): ByteArray =
+        hex("fe dc ba c0 ff 00 03 %02x 0d %02x ef".format(sn, mode))
+
+    @Test
+    fun registryResolvesEh500AsExactBeforeFamily() {
+        assertTrue(EarbudAdapterRegistry.resolve(identity("SIMGOT EH500")) is SimgotEh500Adapter)
+        assertTrue(EarbudAdapterRegistry.resolve(identity("SIMGOT FLD200")) is SimgotFld200Adapter)
+        assertTrue(EarbudAdapterRegistry.resolve(identity("SIMGOT EH200")) is SimgotEarbudAdapter)
+    }
+
+    @Test
+    fun declaresSppTransportAndLockedInitialCapabilities() {
+        val adapter = SimgotEh500Adapter()
+        val transport = adapter.transports.first() as RfcommEndpointSpec.Channel
+        assertEquals(1, transport.number)
+        assertTrue(adapter.transports.any {
+            it is RfcommEndpointSpec.ServiceUuid && it.uuid == SimgotEh500Adapter.SPP_UUID
+        })
+        assertEquals(HeadsetFormFactor.HEADPHONES, adapter.formFactor)
+        assertEquals(BatterySource.SYSTEM_AGGREGATE, adapter.effectiveBatterySource())
+        assertFalse(adapter.effectiveCapabilities().noiseControl)
+        assertTrue(adapter.effectiveSupportedNoiseModes().isEmpty())
+    }
+
+    @Test
+    fun initialHandshakeSendsSeventeenByteRandom() {
+        val adapter = SimgotEh500Adapter()
+        val result = adapter.beginHandshake()
+        val frame = result.commands.first()
+        assertEquals(17, frame.size)
+        assertEquals(0x00, frame[0].toInt())
+        assertEquals(HandshakeResult.AwaitingEvidence, result.handshake)
+    }
+
+    @Test
+    fun authAcceptsMatchingChallenge() {
+        val adapter = SimgotEh500Adapter()
+        val result = adapter.beginHandshake()
+        val authFrame = result.commands.first()
+        // `00 <random16>`; the random follows the stage byte.
+        val random = authFrame.copyOfRange(1, 17)
+        val challenge = SimgotEh500E1.e1(random)
+        val response = adapter.receive(authChallenge(ba(challenge)))
+        // After matching challenge, adapter emits the 5-byte `02 pass` command.
+        assertTrue(response.commands.any { it.contentEquals(SimgotEh500RcspCodec.authPass) })
+    }
+
+    @Test
+    fun authRejectsMismatchedChallenge() {
+        val adapter = SimgotEh500Adapter()
+        adapter.beginHandshake()
+        val response = adapter.receive(authChallenge("00".repeat(16)))
+        assertTrue(response.commands.isEmpty())
+    }
+
+    @Test
+    fun fullAuthHandshakeEmitsQueriesOnlyAfterDeviceAck() {
+        val adapter = SimgotEh500Adapter()
+        val random = adapter.beginHandshake().commands.first().copyOfRange(1, 17)
+        val r1 = adapter.receive(authChallenge(ba(SimgotEh500E1.e1(random))))
+        assertTrue(r1.commands.any { it.contentEquals(SimgotEh500RcspCodec.authPass) })
+        val confirm16 = "3d58d9399bf4d117439e9d773fe9163e"
+        val r2 = adapter.receive(authConfirm(confirm16))
+        // Host final frame = `01 <E1(confirm16)>`.
+        val expectedFinal = byteArrayOf(0x01) + SimgotEh500E1.e1(hex(confirm16))
+        assertTrue(r2.commands.any { it.contentEquals(expectedFinal) })
+        // No state queries yet: the device has not acknowledged authentication.
+        assertFalse(r2.commands.any { it.size > 20 })
+        val r3 = adapter.receive(authOk)
+        assertEquals(HandshakeResult.Ready, r3.handshake)
+        assertEquals(2, r3.commands.size)
+        assertTrue(r3.commands[0].contentEquals(SimgotEh500RcspCodec.queryInfo(SimgotEh500RcspCodec.MASK_ALL, 1)))
+        assertTrue(r3.commands[1].contentEquals(SimgotEh500RcspCodec.queryAncMode(2)))
+    }
+
+    @Test
+    fun batteryResponsePromotesToPrivateAggregate() {
+        val adapter = SimgotEh500Adapter()
+        adapter.beginHandshake()
+        // Feed a device info response directly (post-auth state parsing).
+        adapter.receive(infoFrame("04 00 d1 64 64"))
+        assertEquals(BatterySource.PRIVATE_PROTOCOL, adapter.effectiveBatterySource())
+        val battery = adapter.runtimeState().features.get<BatteryFeatureState>()?.battery
+        assertNotNull(battery)
+        assertEquals(81, battery!!.overall.percent)
+        assertTrue(battery.overall.charging)
+    }
+
+    @Test
+    fun ancResponseOpensNoiseModesWithoutWindForCurrentVariant() {
+        val adapter = SimgotEh500Adapter()
+        adapter.beginHandshake()
+        adapter.receive(ancFrame(1))
+        assertTrue(adapter.effectiveCapabilities().noiseControl)
+        assertEquals(NoiseMode.ANC, adapter.runtimeState().features.get<NoiseModeFeatureState>()?.mode)
+        assertFalse(adapter.effectiveSupportedNoiseModes().contains(NoiseMode.WIND))
+    }
+
+    @Test
+    fun workModeResponseOpensLowLatencyState() {
+        val adapter = SimgotEh500Adapter()
+        adapter.beginHandshake()
+        adapter.receive(infoFrame("02 05 02"))
+        assertEquals(true, adapter.runtimeState().features.get<SimgotLowLatencyFeatureState>()?.enabled)
+    }
+
+    @Test
+    fun setGameModeWritesPostAuthInnerFrame() {
+        val adapter = SimgotEh500Adapter()
+        adapter.beginHandshake()
+        adapter.receive(infoFrame("02 05 02"))
+        val result = adapter.executeControl(SimgotControlRequest.SetGameMode(false))
+        assertTrue(result.accepted)
+        // FE DC BA | C0 | C0 (settings) | len 0004 | SN 01 | 02 05 01 (OFF raw = 0 + 1) | EF
+        assertEquals("fedcbac0c0000401020501ef", ba(result.commands.first()))
+    }
+
+    @Test
+    fun noiseControlWritesPostAuthInnerFrame() {
+        val adapter = SimgotEh500Adapter()
+        adapter.beginHandshake()
+        adapter.receive(ancFrame(1))
+        val result = adapter.executeControl(StandardControlRequest.SetNoiseMode(NoiseMode.ANC))
+        assertTrue(result.accepted)
+        // FE DC BA | C0 | FF (custom) | len 0003 | SN 01 | 0D 01 (ANC) | EF
+        assertEquals("fedcbac0ff0003010d01ef", ba(result.commands.first()))
+    }
+
+    @Test
+    fun pidRefinementSelectsOldVariant() {
+        val adapter = SimgotEh500Adapter()
+        adapter.beginHandshake()
+        val result = adapter.receive(infoFrame("07 06 00 01 00 02 3e 72"))
+        // PID refinement is reported to the framework via ProductIdentified -> HandshakeResult.Replace.
+        assertTrue(result.handshake is HandshakeResult.Replace)
+    }
+
+    @Test
+    fun initialProtocolUnavailableFallsBackToStandardAdapter() {
+        val adapter = SimgotEh500Adapter()
+        val resolution = adapter.onInitialProtocolUnavailable()
+        assertTrue(resolution is InitialProtocolFailureResolution.FallbackTo)
+        val fallback = (resolution as InitialProtocolFailureResolution.FallbackTo).adapter
+        assertTrue(fallback is StandardEarbudAdapter)
+        assertFalse(fallback.privateProtocolRequired)
+    }
+
+    @Test
+    fun resetRevokesModelFeature() {
+        val adapter = SimgotEh500Adapter()
+        adapter.beginHandshake()
+        adapter.receive(infoFrame("02 05 02"))
+        assertNotNull(adapter.runtimeState().features.get<SimgotLowLatencyFeatureState>())
+        adapter.resetProtocolSession()
+        assertEquals(null, adapter.runtimeState().features.get<SimgotLowLatencyFeatureState>())
+    }
+}

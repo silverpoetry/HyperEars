@@ -10,7 +10,7 @@
 
 HyperEars 是面向 Xiaomi HyperOS 的第三方蓝牙耳机系统集成模块。它让受支持的
 vivo / iQOO、OPPO Enco、OnePlus、Technics、Sennheiser、Bose、Edifier、StarRing、ROSESELSA、NiceHCK、
-水月雨、荣耀、华为、QCY、Dreame / TheAstro、SWARMOO、Sony 和 Samsung 耳机
+水月雨、荣耀、华为、QCY、Dreame / TheAstro、SWARMOO、SIMGOT / 兴戈、Sony 和 Samsung 耳机
 进入 MiLink 融合设备中心，并在不接管 Android 音频路由的前提下补充电量、降噪状态和
 设备流转所需的兼容信息。
 
@@ -20,7 +20,7 @@ vivo / iQOO、OPPO Enco、OnePlus、Technics、Sennheiser、Bose、Edifier、Sta
 > [!WARNING]
 > HyperEars 依赖 root、LSPosed 和 HyperOS 私有接口。安装前请确认能够恢复系统；ROM
 > 更新可能暂时破坏兼容性。本项目与 Xiaomi、vivo、iQOO、OPPO、Bose、Edifier、
-> Panasonic、Technics、Sennheiser、ROSESELSA、NiceHCK、水月雨、荣耀、华为、QCY、Dreame、TheAstro、Sony、Samsung 及相关品牌无关。
+> Panasonic、Technics、Sennheiser、ROSESELSA、NiceHCK、水月雨、荣耀、华为、QCY、Dreame、TheAstro、SIMGOT、Sony、Samsung 及相关品牌无关。
 
 ## 能做什么
 
@@ -90,6 +90,7 @@ GATT、RFCOMM 或 BR/EDR L2CAP 控制通道只为需要协议遥测的适配器�
 | QCY | Crossky C50S 公开协议；同协议家族探测；其余标准回退 | 协议确认后提供私有组件电量；回退设备使用系统整机电量 | 协议确认后支持降噪、关闭、通透 |
 | Dreame / TheAstro（FloS2 运动耳机） | OpenPro S2 维护版实机复核通过；Dreame Flo S2 家族外推 | 协议确认后提供私有整机电量（10% 一档量化）；未确认时使用系统整机电量 | 无；音效切换为型号专属控制 |
 | SWARMOO / 贝壳王子 | MO3 PRO 双耳使用实机复核通过；其他标准回退 | 协议确认后提供左右耳与已知盒电量 | 降噪、关闭、通透、抗风噪；单耳控制继续跟踪 |
+| SIMGOT / 兴戈 | EH500 当前版（pid 5）在最终维护提交直连实机复核通过；FLD200、EH500_OLD 静态分析，未实机验证；其他标准回退 | FLD200 左右耳与盒电量；EH500 私有整机（单电量） | EH500 降噪、关闭、通透（旧版另有抗风噪）；FLD200 无降噪 |
 | Technics EAH-AZ TWS | AZ80 实机验证；其他型号采用公开实现，参考实现由贡献者在 AZ60、AZ80、AZ100 等型号验证 | 协议确认后提供私有组件电量 | 合法模式状态响应后支持降噪、关闭、通透；AZ80 已完成三态写入和设备回读实测 |
 | Sennheiser MOMENTUM 4 / ACCENTUM | MOMENTUM 4 原版实测，维护版待复核。ACCENTUM 与 ACCENTUM True Wireless 按参考协议适配 | 合法 GAIA 电量响应后提供私有整机电量；未确认时使用系统整机电量 | MOMENTUM 4 支持降噪、关闭、通透、抗风噪；ACCENTUM 与 ACCENTUM True Wireless 支持降噪、关闭、通透 |
 | Sony | 公开实现、家族外推、标准回退 | 按设备形态提供私有整机、私有组件或系统整机电量 | 按具体型号开放表中明确列出的模式 |
@@ -253,6 +254,8 @@ SHA-256 文件。
 - [华为 FreeBuds 协议](docs/huawei-freebuds-protocol.md)
 - [Technics EAH-AZ / Airoha RACE 协议](docs/technics-race-protocol.md)
 - [Sennheiser MOMENTUM 4 / ACCENTUM GAIA 协议](docs/sennheiser-gaia-protocol.md)
+- [SIMGOT FLD200 协议（静态分析）](docs/simgot-fld200-protocol.md)
+- [SIMGOT EH500 协议（静态分析）](docs/simgot-eh500-protocol.md)
 
 ## 贡献
 
