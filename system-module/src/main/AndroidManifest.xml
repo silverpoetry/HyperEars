@@ -28,6 +28,7 @@
         <package android:name="com.huawei.smartaudio" />
         <package android:name="com.huawei.smarthome" />
         <package android:name="com.moondroplab.moondrop.moondrop_app" />
+        <package android:name="com.dailing.audio" />
         <package android:name="com.tytech.theastro.wear" />
         <package android:name="com.example.tigerlistening" />
         <package android:name="com.simgotcontrol.audio" />
@@ -52,11 +53,13 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.HyperEars">
 
         <activity
             android:name=".MainActivity"
+            android:enableOnBackInvokedCallback="false"
             android:exported="true"
             android:launchMode="singleTask">
             <intent-filter>

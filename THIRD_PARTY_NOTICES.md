@@ -44,6 +44,20 @@ HyperEars 的原创代码整体按 GNU GPL-3.0-only 发布。以下项目为协�
 README 声明 GPL-3.0。HyperEars 不随 APK 分发该项目的代码、应用或资源；本项目许可证
 及其与外部资料的关系以各自仓库中的许可证原文为准。
 
+## JieLi RCSP authentication SDK
+
+- Jieli-Tech/WeChat-Mini-Program-OTA:
+  <https://github.com/Jieli-Tech/WeChat-Mini-Program-OTA>
+- Reviewed revision: `fbaeecdf9b1eb15bb5cffbe6ea98303948805969` (v2.0.0)
+- File: [libs/jl_auth_2.0.0.js](https://github.com/Jieli-Tech/WeChat-Mini-Program-OTA/blob/fbaeecdf9b1eb15bb5cffbe6ea98303948805969/libs/jl_auth_2.0.0.js)
+- Upstream license: Apache License 2.0
+
+`JlAuthCrypto` 的算法、默认 link key 与查找表由 Jgckm 在
+[PR #129](https://github.com/silverpoetry/HyperEars/pull/129) 移植为 Kotlin，维护版保留原提交，
+认证向量由上述 SDK 函数生成并交叉核对。该派生实现遵循 Apache-2.0，许可全文随源码及 APK
+保存在 [JieLi-Apache-2.0.txt](protocol/src/main/resources/META-INF/licenses/JieLi-Apache-2.0.txt)。
+其余型号协议与集成按项目 GPL-3.0-only 维护；不分发厂商 App、抓包原件、示例或品牌资源。
+
 ## HyperRose / ROSESELSA protocol profiles
 
 - DOHEX/HyperRose: <https://github.com/DOHEX/HyperRose>
@@ -290,13 +304,12 @@ Core / Buds3 FE 的参考布局仍有 TODO，不把家族外推记为实测，�
 ## Miuix
 
 - compose-miuix-ui/miuix: <https://github.com/compose-miuix-ui/miuix>
-- Reviewed release: `v0.9.5-rc05` (`a5e9370f2d553ff5c5c2c559df088a4312b0eced`)
-- Version used by HyperEars: `0.9.5-rc05`
+- Reviewed release: `v0.9.5-rc06` (`5c732e1181e5d7d1d19b36fcd1c93fdc6cc5014e`)
+- Version used by HyperEars: `0.9.5-rc06`
 - Upstream license: Apache License 2.0
 
-用于提供 Miuix 应用界面、菜单栏背景捕获、模糊及 HyperOS 4 风格的 `GlassNavigationBar`。
-悬浮底栏直接使用上游组件，未复制其手势或材质实现。应用状态、导航、设置、耳机会话及
-MiLink 集成仍由 HyperEars 自身的共享层维护。
+应用使用 miuix-nav 管理子页面和返回动画。Miuix 风格的顶栏和悬浮底栏分别使用上游
+`GlassTopAppBar` 与 `GlassNavigationBar`，配合其背景采样、模糊和动效组件。
 
 ## KernelSU UI reference
 
@@ -304,6 +317,7 @@ MiLink 集成仍由 HyperEars 自身的共享层维护。
 - Upstream license: GNU GPL-3.0
 
 界面设置的独立页面、界面缩放与普通菜单栏模糊参考 KernelSU Manager。
+分页手势、列表回弹与弹层组织参考 [KernelSU Manager a142d896](https://github.com/tiann/KernelSU/tree/a142d89611cdc1accbb633da050fee30673f4a2b/manager/app/src/main/java/me/weishu/kernelsu/ui)，使用 Miuix 提供的组件和手势处理。
 早期从上述提交适配的悬浮底栏、动画和手势代码已移除，由 Miuix 原生组件替代。
 HyperEars 仅接入自身三个顶层页面，未引入 KernelSU 的 Root 管理业务、品牌资源或应用状态代码。
 
@@ -364,13 +378,13 @@ App 2.16.1c-251216ai 的互操作抓包与模块实测，复用既有 ZZZ-ANGELS
 原生连接展示兼容依据 Xiaomi HyperOS 系统包中的 `BluetoothExtension.apk` 及其内置插件，
 仅记录原生登记存储、方法签名、行为标识和调用关系等互操作事实。HyperOS 3.0.304 / Android 16
 样本及 HyperOS 4 / Android 17 对照样本的版本、散列和验证边界见
-[原生展示设计](docs/native-headset-integration-design.md#25-hyperos-3-静态兼容核对)。
+[原生展示设计](docs/native-headset-research.md#25-hyperos-3-静态兼容核对)。
 HyperEars 独立实现解析与接入代码，不分发厂商 APK、反编译代码、图片或其他资源；
 系统组件及相关商标的权利归其各自权利人所有。
 
 Android 15 的追加研究样本为 Redmi K60 官方 OS3.0.5.0.VMNCNXM ROM 中的 BluetoothExtension
 15/35 及内置插件，仅记录缺失接口、存储键与通知调用签名等互操作事实；散列和结论边界见
-[Android 15 定位记录](docs/native-headset-integration-design.md#95-android-15-登记检查定位)。
+[Android 15 定位记录](docs/native-headset-research.md#95-android-15-登记检查定位)。
 旧小米后端根据该样本的控制器、原生连接提示工厂、服务接口和资源表独立接入。弹窗布局、
 电量图标及超级岛格式均在运行时复用已安装系统组件；模块不打包这些厂商资源或反编译实现。
 

@@ -101,12 +101,11 @@ FE DC BA | flags | opcode | len(2 BE) | body[len] | EF
 - 控制 App `com.simgotcontrol.audio` 已加入目录与作用域，按现有导航与运行时退避协作，不作为
   判型依据。EQ、音效、OTA、双设备管理等详细配置交给官方 App，不在本适配范围。
 
-## 5. 实机复核状态（2026-12-26，最终维护提交）
+## 5. 实机复核状态（2026-12-26，提交 `2047680`）
 
-按 `CONTRIBUTING.md` 的维护版复核要求，针对最终维护提交在真机完成 EH500
-**当前版（pid 5）** 的直连复核；复核包由作者本地测试证书签名（`CN=Simgot HyperEars Dev`，
-非官方 Release 证书），其协议、生命周期与卡片行为与最终维护提交一致（仅相差两处非功能诊断
-日志还原）。
+按 `CONTRIBUTING.md` 的维护版复核要求，针对合并上游 `main`（5.0.0）之前的直连实现
+`2047680` 在真机完成 EH500 **当前版（pid 5）** 的直连复核；复核包由作者本地测试证书签名
+（`CN=Simgot HyperEars Dev`，非官方 Release 证书）。
 
 - 环境与设备：小米 25102RKBEC / Android 17 / HyperOS（OS4.0.5.0.XPMCNXM），
   EH500 `89:FA:4E:77:42:89`，官方 `SIMGOT Control` 未运行，模块独立自建 SPP 连接；
@@ -120,7 +119,8 @@ FE DC BA | flags | opcode | len(2 BE) | body[len] | EF
 - 构建与文档：完整 CI（单测 + `protocol-test` + `lintRelease` + `assembleRelease`）、
   `validate-docs.mjs` 与 markdownlint 均通过。
 
-**未覆盖、不得外推**：仅 EH500 当前版（pid 5）完成上述复核。`EH500_OLD`（pid 15986）、
-workMode `+1` 偏移、抗风噪、低延迟开关、多点/回盒重连后的重认证行为，以及 FLD200 均未做
-实机复核，仍属静态分析候选协议；单元测试、CI 和签名构建不构成这些范围的实机复核。按
-`CONTRIBUTING.md`，改变协议、生命周期或卡片行为的后续维护版仍须在最终签名包上重新复核。
+**未覆盖、不得外推**：仅 EH500 当前版（pid 5）在 `2047680` 上完成上述复核。`EH500_OLD`
+（pid 15986）、workMode `+1` 偏移、抗风噪、低延迟开关、多点/回盒重连后的重认证行为，以及
+FLD200 均未做实机复核，仍属静态分析候选协议。同步上游 `main`（5.0.0）后的合并提交改变了
+识别与目录加载流程，**尚未在合并包上完成 EH500 真机复核**；按 `CONTRIBUTING.md`，单元测试、
+CI 和签名构建不构成实机复核，须在最终合并签名包上重新复核后才可合入主线。

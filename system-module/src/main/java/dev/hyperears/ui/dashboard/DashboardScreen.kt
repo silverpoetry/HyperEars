@@ -1,5 +1,6 @@
 package dev.hyperears.ui.dashboard
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,14 +33,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.hyperears.R
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.ui.components.HyperEarsPage
+import dev.hyperears.ui.components.motionItem
+import dev.hyperears.ui.theme.UiStyle
 import dev.hyperears.ui.theme.isHyperEarsDarkTheme
-import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,7 +65,7 @@ fun DashboardScreen(
             item(key = "runtime") { RuntimeCard(uiState, onRefresh) }
             item(key = "devices") {
                 Text(
-                    text = "设备",
+                    text = stringResource(R.string.devices),
                     modifier = Modifier.padding(horizontal = 4.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -68,9 +73,9 @@ fun DashboardScreen(
             }
             if (uiState.deviceCards.isEmpty()) {
                 item(key = "empty") {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(modifier = Modifier.motionItem(this, UiStyle.MATERIAL3).fillMaxWidth()) {
                         Text(
-                            text = if (uiState.runtimeResponsive) "暂无连接的耳机" else "等待蓝牙进程响应",
+                            text = if (uiState.runtimeResponsive) stringResource(R.string.no_headsets_connected) else stringResource(R.string.waiting_for_bluetooth_process_response),
                             modifier = Modifier.padding(24.dp),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -78,10 +83,13 @@ fun DashboardScreen(
                     }
                 }
             }
-            items(uiState.deviceCards, key = { "${it.address}:${it.sessionToken}" }) { session ->
-                DeviceCard(session, onRequestHistory = { onRequestSessionHistory(session.address, session.sessionToken) }) {
-                    mode -> onSetNoiseMode(session.address, session.sessionToken, mode)
-                }
+            items(uiState.deviceCards, contentType = { "device" }, key = { "${it.address}:${it.sessionToken}" }) { session ->
+                DeviceCard(
+                    session = session,
+                    modifier = Modifier.motionItem(this, UiStyle.MATERIAL3),
+                    onRequestHistory = { onRequestSessionHistory(session.address, session.sessionToken) },
+                    onSetNoiseMode = { mode -> onSetNoiseMode(session.address, session.sessionToken, mode) },
+                )
             }
         }
     }
@@ -89,14 +97,16 @@ fun DashboardScreen(
 
 @Composable
 private fun RuntimeCard(uiState: DashboardUiState, onRefresh: () -> Unit) {
+    val background by animateColorAsState(
+        targetValue = if (uiState.runtimeReady) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceContainerLow,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "module status",
+    )
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = if (uiState.runtimeReady) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        }),
+        colors = CardDefaults.cardColors(containerColor = background),
         onClick = onRefresh,
     ) {
         Column(Modifier.padding(20.dp)) {
@@ -111,6 +121,7 @@ private fun RuntimeCard(uiState: DashboardUiState, onRefresh: () -> Unit) {
 
 @Composable
 private fun materialDashboardStyle() = DashboardCardStyle(
+    uiStyle = UiStyle.MATERIAL3,
     title = MaterialTheme.typography.titleLarge,
     body = MaterialTheme.typography.bodyMedium,
     annotation = MaterialTheme.typography.bodySmall,
@@ -125,14 +136,19 @@ private fun materialDashboardStyle() = DashboardCardStyle(
 )
 
 @Composable
-private fun DeviceCard(session: DeviceSessionUiModel, onRequestHistory: () -> Unit, onSetNoiseMode: (NoiseMode) -> Unit) {
+private fun DeviceCard(
+    session: DeviceSessionUiModel,
+    modifier: Modifier,
+    onRequestHistory: () -> Unit,
+    onSetNoiseMode: (NoiseMode) -> Unit,
+) {
     val style = materialDashboardStyle()
     var detail by rememberSaveable(session.sessionToken) { mutableStateOf<DashboardDetail?>(null) }
     LaunchedEffect(detail, session.sessionToken) {
         if (detail == DashboardDetail.SESSION_HISTORY) onRequestHistory()
     }
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
@@ -152,7 +168,7 @@ private fun DeviceCard(session: DeviceSessionUiModel, onRequestHistory: () -> Un
             text = {
                 DashboardDetailContent(selected, session, style, onRequestHistory)
             },
-            confirmButton = { TextButton(onClick = { detail = null }) { Text("关闭") } },
+            confirmButton = { TextButton(onClick = { detail = null }) { Text(stringResource(R.string.close_dialog)) } },
         )
     }
 }
@@ -177,7 +193,7 @@ private fun MaterialModeControl(
                         if (mode != control.selectedMode) onSelect(mode)
                     },
                     trailingIcon = if (mode == control.selectedMode) {
-                        { Icon(Icons.Default.Check, contentDescription = "当前模式") }
+                        { Icon(Icons.Default.Check, contentDescription = stringResource(R.string.current_mode)) }
                     } else {
                         null
                     },

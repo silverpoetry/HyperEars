@@ -10,16 +10,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +29,6 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,45 +37,20 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import dev.hyperears.R
 import dev.hyperears.ui.components.HyperEarsPage
-
-internal fun filterSupportBrands(
-    query: String,
-    brands: List<SupportBrand> = supportBrands,
-): List<SupportBrand> {
-    val terms = query.trim().split(Regex("\\s+")).filter(String::isNotBlank)
-    if (terms.isEmpty()) return brands
-
-    return brands.mapNotNull { brand ->
-        val entries = brand.entries.filter { entry ->
-            val searchable = buildString {
-                append(brand.name)
-                append(' ')
-                append(entry.name)
-                append(' ')
-                append(entry.evidence.label)
-                append(' ')
-                append(entry.battery.label)
-                append(' ')
-                append(entry.noiseControl)
-            }
-            terms.all { term -> searchable.contains(term, ignoreCase = true) }
-        }
-        brand.copy(entries = entries).takeIf { entries.isNotEmpty() }
-    }
-}
+import dev.hyperears.ui.theme.UiStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CompatibilityScreen(onNavigateBack: () -> Unit) {
-    HyperEarsPage(title = "兼容性", onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
+    HyperEarsPage(title = stringResource(R.string.compatibility), onNavigateBack = onNavigateBack) { pagePadding, scrollBehavior ->
         var query by rememberSaveable { mutableStateOf("") }
-        val filteredBrands = remember(query) { filterSupportBrands(query) }
+        val filteredBrands = rememberSupportResults(query)
         val focusManager = LocalFocusManager.current
 
         LazyColumn(
@@ -86,7 +60,6 @@ fun CompatibilityScreen(onNavigateBack: () -> Unit) {
                 .padding(pagePadding)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "search") {
                 CompatibilitySearchField(
@@ -95,13 +68,7 @@ fun CompatibilityScreen(onNavigateBack: () -> Unit) {
                     focusManager = focusManager,
                 )
             }
-            if (filteredBrands.isEmpty()) {
-                item(key = "empty") { CompatibilityEmptyResult() }
-            } else {
-                items(filteredBrands, key = SupportBrand::name) { brand ->
-                    CompatibilityBrandCard(brand)
-                }
-            }
+            supportRows(filteredBrands, UiStyle.MATERIAL3)
         }
     }
 }
@@ -116,14 +83,14 @@ private fun CompatibilitySearchField(
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text("搜索品牌、型号或能力") },
+        placeholder = { Text(stringResource(R.string.search_brands_models_or_capabilities)) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = if (query.isEmpty()) {
             null
         } else {
             {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = "清除搜索")
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_search))
                 }
             }
         },
@@ -140,37 +107,18 @@ private fun CompatibilitySearchField(
 }
 
 @Composable
-private fun CompatibilityBrandCard(brand: SupportBrand) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column {
-            Text(
-                text = brand.name,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            brand.entries.forEachIndexed { index, entry ->
-                CompatibilitySupportRow(entry)
-                if (index != brand.entries.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
-                }
-            }
-        }
-    }
+internal fun CompatibilityHeading(brand: SupportBrand) {
+    Text(
+        text = brand.name,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable
-private fun CompatibilitySupportRow(entry: SupportEntry) {
+internal fun CompatibilitySupportRow(entry: SupportEntry) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -191,7 +139,7 @@ private fun CompatibilitySupportRow(entry: SupportEntry) {
             CompatibilityEvidenceBadge(entry.evidence)
         }
         Text(
-            text = "电量：${entry.battery.label} · 噪声：${entry.noiseControl}",
+            text = stringResource(R.string.battery_noise_control, entry.battery.label, entry.noiseControl),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -213,7 +161,7 @@ private fun CompatibilityEvidenceBadge(evidence: EvidenceLevel) {
 }
 
 @Composable
-private fun CompatibilityEmptyResult() {
+internal fun CompatibilityEmptyResult() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -224,9 +172,9 @@ private fun CompatibilityEmptyResult() {
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text("未找到匹配项", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.no_matches_found), style = MaterialTheme.typography.titleMedium)
             Text(
-                "尝试其他品牌、型号或能力关键词",
+                stringResource(R.string.try_another_brand_model_or_capability),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -11,21 +11,25 @@ open class RoseEarbudAdapter(
     initialRuntimeState: AdapterRuntimeState = AdapterRuntimeState(),
 ) : StandardEarbudAdapter(transferredSession, initialRuntimeState) {
     override val id: String = ID
-    override val displayName: String = "ROSESELSA headset"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.FAMILY_MATCH
     override val controlApps: List<ControlAppSpec> = listOf(ControlAppCatalog.roseLink)
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        return name.startsWith("roseselsa") ||
-            name.startsWith("roseear") ||
-            name.startsWith("rosebudsfeel") ||
-            name.startsWith("budsfeel")
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     companion object {
         const val ID = "roseselsa-family"
+
+        internal val definition = AdapterDefinition(
+            ID, "ROSESELSA headset", AdapterResolution.FAMILY_MATCH, ::RoseEarbudAdapter,
+        ) { identity ->
+            if (identity.nativeSystemEarbud) return@AdapterDefinition false
+            val name = identity.normalizedName
+            name.startsWith("roseselsa") ||
+                name.startsWith("roseear") ||
+                name.startsWith("rosebudsfeel") ||
+                name.startsWith("budsfeel")
+        }
     }
 }
 
@@ -41,7 +45,7 @@ open class RoseEarfreeProtocolFamilyAdapter(
     initialRuntimeState: AdapterRuntimeState = AdapterRuntimeState(),
 ) : RoseEarbudAdapter(transferredSession, initialRuntimeState) {
     override val id: String = ID
-    override val displayName: String = "ROSE EARFREE protocol family"
+    override val displayName: String get() = definition.displayName
     override val miLinkCardPresentationId: MiLinkCardPresentationId?
         get() = PRESENTATION_ID.takeIf { effectiveCapabilities().noiseControl }
     override val privateProtocolRequired: Boolean = true
@@ -61,19 +65,7 @@ open class RoseEarfreeProtocolFamilyAdapter(
         ),
     )
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        val namedProductLine = name.startsWith("roseselsaearfree") ||
-            name.startsWith("roseearfree") ||
-            name.startsWith("roseearfeel")
-        val advertisedService = identity.serviceUuids.any {
-            it.equals(SERVICE_UUID, ignoreCase = true)
-        }
-        // The private service selects this protocol-family probe on its own. Product-line names
-        // remain a second, independent entry path for devices whose UUID cache is not populated.
-        return namedProductLine || advertisedService
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = RoseEarfreeProtocolSession()
 
@@ -90,6 +82,22 @@ open class RoseEarfreeProtocolFamilyAdapter(
             "00007777-0000-1000-8000-00805f9b34fb"
         const val NOTIFY_CHARACTERISTIC_UUID =
             "00008888-0000-1000-8000-00805f9b34fb"
+
+        internal val definition = AdapterDefinition(
+            ID, "ROSE EARFREE protocol family", AdapterResolution.FAMILY_MATCH, ::RoseEarfreeProtocolFamilyAdapter,
+        ) { identity ->
+            if (identity.nativeSystemEarbud) return@AdapterDefinition false
+            val name = identity.normalizedName
+            val namedProductLine = name.startsWith("roseselsaearfree") ||
+                name.startsWith("roseearfree") ||
+                name.startsWith("roseearfeel")
+            val advertisedService = identity.serviceUuids.any {
+                it.equals(SERVICE_UUID, ignoreCase = true)
+            }
+            // The private service selects this protocol-family probe on its own. Product-line names
+            // remain a second, independent entry path for devices whose UUID cache is not populated.
+            namedProductLine || advertisedService
+        }
     }
 }
 
@@ -101,13 +109,10 @@ open class RoseEarfreeProtocolFamilyAdapter(
  */
 class FurinaEndlessAdapter : RoseBudsFeelProtocolFamilyAdapter() {
     override val id: String = ID
-    override val displayName: String = "Furina Endless Solo of Solitude"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun onInitialProtocolUnavailable(): InitialProtocolFailureResolution =
         InitialProtocolFailureResolution.KeepDormant
@@ -115,12 +120,19 @@ class FurinaEndlessAdapter : RoseBudsFeelProtocolFamilyAdapter() {
     companion object {
         const val ID = "furina-endless-budsfeel"
         private val MODEL_NAMES = setOf("furinaendlesssoloofsolitude")
+
+        internal val definition = AdapterDefinition(
+            ID, "Furina Endless Solo of Solitude", AdapterResolution.EXACT_MATCH, ::FurinaEndlessAdapter,
+        ) { identity ->
+            if (identity.nativeSystemEarbud) return@AdapterDefinition false
+            identity.normalizedName in MODEL_NAMES
+        }
     }
 }
 
 class RoseLuliXAdapter : RoseEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "ROSE Ceramics X (Luli X)"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
     override val miLinkCardPresentationId: MiLinkCardPresentationId?
         get() = PRESENTATION_ID.takeIf { effectiveCapabilities().noiseControl }
@@ -154,10 +166,7 @@ class RoseLuliXAdapter : RoseEarbudAdapter() {
         ),
     )
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = RoseLuliXProtocolSession()
 
@@ -181,6 +190,13 @@ class RoseLuliXAdapter : RoseEarbudAdapter() {
             "roseceramicsx",
             "roselulix",
         )
+
+        internal val definition = AdapterDefinition(
+            ID, "ROSE Ceramics X (Luli X)", AdapterResolution.EXACT_MATCH, ::RoseLuliXAdapter,
+        ) { identity ->
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
+            identity.normalizedName in MODEL_NAMES
+        }
     }
 }
 
@@ -227,13 +243,10 @@ internal object RoseLuliXGattPeerMatcher : GattPeerMatcher {
  */
 class RoseLuliUltraAdapter : RoseBudsFeelProtocolFamilyAdapter() {
     override val id: String = ID
-    override val displayName: String = "ROSE Ceramics Ultra (Luli Ultra)"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun onInitialProtocolUnavailable(): InitialProtocolFailureResolution =
         InitialProtocolFailureResolution.KeepDormant
@@ -245,19 +258,23 @@ class RoseLuliUltraAdapter : RoseBudsFeelProtocolFamilyAdapter() {
             "roseceramicsultra",
             "roseluliultra",
         )
+
+        internal val definition = AdapterDefinition(
+            ID, "ROSE Ceramics Ultra (Luli Ultra)", AdapterResolution.EXACT_MATCH, ::RoseLuliUltraAdapter,
+        ) { identity ->
+            if (identity.nativeSystemEarbud) return@AdapterDefinition false
+            identity.normalizedName in MODEL_NAMES
+        }
     }
 }
 
 class RoseEarfreeI5Adapter : RoseEarfreeProtocolFamilyAdapter() {
 
     override val id: String = ID
-    override val displayName: String = "ROSESELSA EARFREE i5"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun onInitialProtocolUnavailable(): InitialProtocolFailureResolution =
         InitialProtocolFailureResolution.KeepDormant
@@ -270,6 +287,13 @@ class RoseEarfreeI5Adapter : RoseEarfreeProtocolFamilyAdapter() {
             "roseearfreei5",
             "roseearfeeli5",
         )
+
+        internal val definition = AdapterDefinition(
+            ID, "ROSESELSA EARFREE i5", AdapterResolution.EXACT_MATCH, ::RoseEarfreeI5Adapter,
+        ) { identity ->
+            if (identity.nativeSystemEarbud) return@AdapterDefinition false
+            identity.normalizedName in MODEL_NAMES
+        }
     }
 }
 
@@ -279,7 +303,7 @@ open class RoseBudsFeelProtocolFamilyAdapter(
     initialRuntimeState: AdapterRuntimeState = AdapterRuntimeState(),
 ) : RoseEarbudAdapter(transferredSession, initialRuntimeState) {
     override val id: String = ID
-    override val displayName: String = "ROSE BudsFeel protocol family"
+    override val displayName: String get() = definition.displayName
     override val miLinkCardPresentationId: MiLinkCardPresentationId?
         get() = PRESENTATION_ID.takeIf { effectiveCapabilities().noiseControl }
     override val privateProtocolRequired: Boolean = true
@@ -297,17 +321,7 @@ open class RoseBudsFeelProtocolFamilyAdapter(
         ),
     )
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        val namedProductLine = name.startsWith("rosebudsfeel") || name.startsWith("budsfeel")
-        val advertisedService = identity.serviceUuids.any {
-            it.equals(DATA_CHANNEL_UUID, ignoreCase = true)
-        }
-        // A cached private RFCOMM UUID is sufficient to try the family codec even when a
-        // collaboration edition uses a completely different Bluetooth display name.
-        return namedProductLine || advertisedService
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = RoseBudsFeelProtocolSession()
 
@@ -320,19 +334,30 @@ open class RoseBudsFeelProtocolFamilyAdapter(
         const val ID = "rose-budsfeel-protocol-family"
         val PRESENTATION_ID = MiLinkCardPresentationId("rose-budsfeel-protocol")
         const val DATA_CHANNEL_UUID = "0cf12d31-fac3-4553-bd80-d6832e7b3931"
+
+        internal val definition = AdapterDefinition(
+            ID, "ROSE BudsFeel protocol family", AdapterResolution.FAMILY_MATCH, ::RoseBudsFeelProtocolFamilyAdapter,
+        ) { identity ->
+            if (identity.nativeSystemEarbud) return@AdapterDefinition false
+            val name = identity.normalizedName
+            val namedProductLine = name.startsWith("rosebudsfeel") || name.startsWith("budsfeel")
+            val advertisedService = identity.serviceUuids.any {
+                it.equals(DATA_CHANNEL_UUID, ignoreCase = true)
+            }
+            // A cached private RFCOMM UUID is sufficient to try the family codec even when a
+            // collaboration edition uses a completely different Bluetooth display name.
+            namedProductLine || advertisedService
+        }
     }
 }
 
 class RoseBudsFeelMk2Adapter : RoseBudsFeelProtocolFamilyAdapter() {
 
     override val id: String = ID
-    override val displayName: String = "ROSE BudsFeel MK2"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (identity.nativeSystemEarbud) return false
-        return normalizeDeviceName(identity.deviceName.orEmpty()) in MODEL_NAMES
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun onInitialProtocolUnavailable(): InitialProtocolFailureResolution =
         InitialProtocolFailureResolution.KeepDormant
@@ -341,6 +366,13 @@ class RoseBudsFeelMk2Adapter : RoseBudsFeelProtocolFamilyAdapter() {
         const val ID = "rose-budsfeel-mk2"
         val PRESENTATION_ID = RoseBudsFeelProtocolFamilyAdapter.PRESENTATION_ID
         private val MODEL_NAMES = setOf("rosebudsfeelmk2", "budsfeelmk2")
+
+        internal val definition = AdapterDefinition(
+            ID, "ROSE BudsFeel MK2", AdapterResolution.EXACT_MATCH, ::RoseBudsFeelMk2Adapter,
+        ) { identity ->
+            if (identity.nativeSystemEarbud) return@AdapterDefinition false
+            identity.normalizedName in MODEL_NAMES
+        }
     }
 }
 

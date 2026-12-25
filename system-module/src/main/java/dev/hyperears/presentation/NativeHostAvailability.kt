@@ -3,11 +3,22 @@ package dev.hyperears.presentation
 /** Main-thread-confined initialization outcome, not an event history or device-ownership cache. */
 internal class NativeHostAvailability {
     private var environment = "initialization not completed"
-    private var capabilities: Map<String, Result<Unit>> = emptyMap()
+    private val capabilities = mutableMapOf<String, Result<Unit>>()
+    private val durations = mutableMapOf<String, Long>()
 
-    fun complete(environment: String, capabilities: Map<String, Result<Unit>>) {
+    fun record(name: String, result: Result<*>, durationMs: Long) {
+        capabilities[name] = result.map { Unit }
+        durations[name] = durationMs
+    }
+
+    fun complete(
+        environment: String,
+        capabilities: Map<String, Result<Unit>>,
+        durationsMs: Map<String, Long> = emptyMap(),
+    ) {
+        durations.putAll(durationsMs)
         this.environment = environment
-        this.capabilities = capabilities.toMap()
+        this.capabilities.putAll(capabilities)
     }
 
     /** No resolver retry or logging work occurs while diagnostics are disabled. */
@@ -15,7 +26,8 @@ internal class NativeHostAvailability {
         if (!enabled) return
         emit("host status reason=$reason $environment", null)
         capabilities.forEach { (name, result) ->
-            emit("host capability=$name ready=${result.isSuccess}", result.exceptionOrNull())
+            val duration = durations[name]?.let { " durationMs=$it" }.orEmpty()
+            emit("host capability=$name ready=${result.isSuccess}$duration", result.exceptionOrNull())
         }
     }
 }

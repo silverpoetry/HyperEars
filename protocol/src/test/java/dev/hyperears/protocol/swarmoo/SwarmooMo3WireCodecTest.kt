@@ -23,6 +23,14 @@ class SwarmooMo3WireCodecTest {
     }
 
     @Test
+    fun acceptsCapturedSingleEarOffWithoutAnAncSubmode() {
+        val report = hex("55 AA 0B 00 02 00 FF 00 00 00 00 00 01 FF 09 01 00 FF FF FF 01 00 00")
+        assertEquals(SwarmooMo3WireCodec.ModeState(0, 255), SwarmooMo3WireCodec.parseMode(report))
+        report[5] = 1
+        assertNull(SwarmooMo3WireCodec.parseMode(report))
+    }
+
+    @Test
     fun boxZeroAndSentinelAreUnknownButRealEarZeroIsPreserved() {
         assertEquals(SwarmooMo3WireCodec.BatteryState(0, null, null),
             SwarmooMo3WireCodec.parseBattery(hex("55 AA 0B 00 00 FF 00")))

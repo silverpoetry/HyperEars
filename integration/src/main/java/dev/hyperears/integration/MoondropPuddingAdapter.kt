@@ -17,15 +17,11 @@ import dev.hyperears.protocol.moondrop.MoondropPuddingWireCodec
  */
 class MoondropPuddingAdapter : MoondropJieliAdapter("moondrop-pudding-spp") {
     override val id: String = ID
-    override val displayName: String = "MOONDROP Pudding"
+    override val displayName: String get() = definition.displayName
     override val miLinkCardPresentationId: MiLinkCardPresentationId?
         get() = PRESENTATION_ID.takeIf { effectiveCapabilities().noiseControl }
 
-    override fun matches(identity: EarbudIdentity): Boolean {
-        if (!identity.standardHeadset || identity.nativeSystemEarbud) return false
-        val name = normalizeDeviceName(identity.deviceName.orEmpty())
-        return ("moondrop" in name || "水月雨" in name) && "pudding" in name
-    }
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession =
         MoondropPuddingProtocolSession(
@@ -44,6 +40,14 @@ class MoondropPuddingAdapter : MoondropJieliAdapter("moondrop-pudding-spp") {
         /** Recognize all captured tiers; ANC writes adaptive (`04`), while basic (`01`) is read-only. */
         internal val PUDDING_NOISE_TIERS: Set<MoondropPuddingWireCodec.NoiseMode> =
             MoondropPuddingWireCodec.NoiseMode.entries.toSet()
+
+        internal val definition = AdapterDefinition(
+            ID, "MOONDROP Pudding", AdapterResolution.EXACT_MATCH, ::MoondropPuddingAdapter,
+        ) { identity ->
+            if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
+            val name = identity.normalizedName
+            ("moondrop" in name || "水月雨" in name) && "pudding" in name
+        }
     }
 }
 

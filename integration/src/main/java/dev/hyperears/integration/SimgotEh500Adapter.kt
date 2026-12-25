@@ -55,8 +55,7 @@ open class SimgotEh500Adapter(
         }
 
     override fun matches(identity: EarbudIdentity): Boolean =
-        identity.standardHeadset && !identity.nativeSystemEarbud &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) in NAMES
+        definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession =
         SimgotEh500ProtocolSession(revisionPid)
@@ -101,6 +100,12 @@ open class SimgotEh500Adapter(
         )
         private val NAMES = setOf("simgoteh500", "eh500")
         internal fun ID_FOR(pid: Int): String = if (pid == SimgotEh500RcspCodec.PID_EH500_OLD) ID_OLD else ID
+        internal val definition = AdapterDefinition(
+            ID, "SIMGOT EH500", AdapterResolution.FAMILY_MATCH, ::SimgotEh500Adapter,
+        ) { identity ->
+            identity.standardHeadset && !identity.nativeSystemEarbud &&
+                identity.normalizedName in NAMES
+        }
     }
 }
 
@@ -122,6 +127,13 @@ class SimgotEh500OldAdapter(
     override val id: String = ID_OLD
     override val revisionPid: Int = SimgotEh500RcspCodec.PID_EH500_OLD
     override val displayName: String = "SIMGOT EH500 (旧版)"
+
+    companion object {
+        internal val definition = AdapterDefinition(
+            ID_OLD, "SIMGOT EH500 (旧版)", AdapterResolution.PROTOCOL_CONFIRMED,
+            ::SimgotEh500OldAdapter, matches = { false },
+        )
+    }
 }
 
 /** Protocol-confirmed low-latency (game) mode state owned by the EH500 adapter. */

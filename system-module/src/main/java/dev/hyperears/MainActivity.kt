@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -15,26 +14,29 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.net.toUri
-import dev.hyperears.bridge.ModuleContract
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hyperears.R
 import dev.hyperears.bridge.BroadcastIdentity
+import dev.hyperears.bridge.ModuleContract
 import dev.hyperears.bridge.SessionHistoryContract
 import dev.hyperears.diagnostics.AppDiagnosticLog
 import dev.hyperears.diagnostics.DiagnosticLogExporter
-import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.ControlOwnership
+import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.integration.StandardControlRequest
+import dev.hyperears.localization.localizedText
 import dev.hyperears.root.RootAction
 import dev.hyperears.root.RootActionState
 import dev.hyperears.root.RootCommandRunner
 import dev.hyperears.settings.ModuleSettings
-import dev.hyperears.settings.ModuleSettingsStore
-import dev.hyperears.ui.dashboard.DashboardUiState
+import dev.hyperears.settings.SettingsCommit
 import dev.hyperears.ui.dashboard.DashboardRuntimeState
 import dev.hyperears.ui.dashboard.DeviceSessionCollection
 import dev.hyperears.ui.dashboard.DeviceSessionReducer
@@ -45,17 +47,17 @@ import dev.hyperears.ui.theme.UiPreferencesStore
 import dev.hyperears.update.ReleaseInfo
 import dev.hyperears.update.UpdateCheckCoordinator
 import dev.hyperears.update.UpdateCheckPreferences
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val sessionCollection = MutableStateFlow(DeviceSessionCollection())
     private val runtimeState = MutableStateFlow(DashboardRuntimeState())
-    private val settings = MutableStateFlow(ModuleSettings())
+    private val settings get() = (application as HyperEarsApplication).settings
     private val autoCheckUpdates = MutableStateFlow(true)
     private val rootAvailable = MutableStateFlow<Boolean?>(null)
     private val rootActionState = MutableStateFlow<RootActionState>(RootActionState.Idle)
@@ -70,7 +72,6 @@ class MainActivity : ComponentActivity() {
     }
     private val uiPreferencesStore by lazy { UiPreferencesStore(this) }
     private val dashboardRefreshedSessionTokens = mutableSetOf<String>()
-    private var remotePreferences: SharedPreferences? = null
     private var activityStarted = false
     private var dashboardVisible = false
 
@@ -93,22 +94,9 @@ class MainActivity : ComponentActivity() {
             )
             Toast.makeText(
                 this@MainActivity,
-                if (result.success) "日志已导出" else "日志导出失败",
+                if (result.success) result.detail else localizedText(R.string.log_export_failed),
                 Toast.LENGTH_SHORT,
             ).show()
-        }
-    }
-
-    private val preferenceChangeListener =
-        SharedPreferences.OnSharedPreferenceChangeListener { preferences, _ ->
-            runOnUiThread {
-                settings.value = ModuleSettingsStore.read(preferences)
-            }
-        }
-
-    private val modulePreferencesListener = object : HyperEarsApplication.PreferencesListener {
-        override fun onPreferencesChanged(preferences: SharedPreferences?) {
-            runOnUiThread { bindRemotePreferences(preferences) }
         }
     }
 
@@ -168,7 +156,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        settings.value = ModuleSettingsStore.readLocal(this)
         autoCheckUpdates.value = updateCheckPreferences.automaticChecksEnabled
         registerReceiver(
             receiver,
@@ -200,18 +187,6 @@ class MainActivity : ComponentActivity() {
                     ),
                 )
             }
-            val activeSessions = sessionCollection
-                .collectAsStateWithLifecycle()
-                .value
-                .sessions
-            val runtime = runtimeState.collectAsStateWithLifecycle().value
-            val currentSettings = settings.collectAsStateWithLifecycle().value
-            val hasRoot = rootAvailable.collectAsStateWithLifecycle().value
-            val rootAction = rootActionState.collectAsStateWithLifecycle().value
-            val updateCheck = updateCheckCoordinator.state
-                .collectAsStateWithLifecycle()
-                .value
-            val automaticUpdates = autoCheckUpdates.collectAsStateWithLifecycle().value
             val systemDensity = LocalDensity.current
             val scaledDensity = remember(systemDensity, uiPreferences.interfaceScale) {
                 Density(
@@ -219,39 +194,39 @@ class MainActivity : ComponentActivity() {
                     fontScale = systemDensity.fontScale,
                 )
             }
-            HyperEarsTheme(preferences = uiPreferences) {
-                CompositionLocalProvider(LocalDensity provides scaledDensity) {
-                    HyperEarsApp(
-                        onRequestSessionHistory = { address, token ->
-                            BroadcastIdentity.send(this,
-                                SessionHistoryContract.request(address, token))
-                        },
-                        uiState = DashboardUiState(
-                            sessions = activeSessions.values
-                                .sortedBy { it.state.deviceName.orEmpty() },
-                            runtime = runtime,
-                        ),
-                        onRefresh = {
-                            requestRuntimeState()
-                            activeSessions.values.forEach(::sendRefreshControl)
-                        },
-                        onSetNoiseMode = ::sendNoiseModeControl,
-                        onDashboardVisibilityChanged = ::onDashboardVisibilityChanged,
-                        settings = currentSettings,
-                        autoCheckUpdates = automaticUpdates,
-                        rootAvailable = hasRoot,
-                        rootActionState = rootAction,
-                        onSettingsChanged = ::updateSettings,
-                        onAutoCheckUpdatesChanged = ::updateAutoCheckUpdates,
-                        onRunRootAction = ::runRootAction,
-                        onExportLogs = ::exportLogs,
-                        updateCheckState = updateCheck,
-                        onCheckUpdates = updateCheckCoordinator::checkManually,
-                        onDismissUpdate = updateCheckCoordinator::dismissAvailableDialog,
-                        onOpenRelease = ::openRelease,
-                        uiPreferences = uiPreferences,
-                        onUiPreferencesChanged = uiPreferencesStore::update,
-                    )
+            // Recreate the UI subtree when the system locale changes.
+            key(LocalConfiguration.current.locales.toLanguageTags()) {
+                HyperEarsTheme(preferences = uiPreferences) {
+                    CompositionLocalProvider(LocalDensity provides scaledDensity) {
+                        HyperEarsApp(
+                            onRequestSessionHistory = { address, token ->
+                                BroadcastIdentity.send(this,
+                                    SessionHistoryContract.request(address, token))
+                            },
+                            sessions = sessionCollection,
+                            runtime = runtimeState,
+                            onRefresh = {
+                                requestRuntimeState()
+                                sessionCollection.value.sessions.values.forEach(::sendRefreshControl)
+                            },
+                            onSetNoiseMode = ::sendNoiseModeControl,
+                            onDashboardVisibilityChanged = ::onDashboardVisibilityChanged,
+                            settings = settings,
+                            autoCheckUpdates = autoCheckUpdates,
+                            rootAvailable = rootAvailable,
+                            rootActionState = rootActionState,
+                            onSettingsChanged = ::updateSettings,
+                            onAutoCheckUpdatesChanged = ::updateAutoCheckUpdates,
+                            onRunRootAction = ::runRootAction,
+                            onExportLogs = ::exportLogs,
+                            updateCheckState = updateCheckCoordinator.state,
+                            onCheckUpdates = updateCheckCoordinator::checkManually,
+                            onDismissUpdate = updateCheckCoordinator::dismissAvailableDialog,
+                            onOpenRelease = ::openRelease,
+                            uiPreferences = uiPreferences,
+                            onUiPreferencesChanged = uiPreferencesStore::update,
+                        )
+                    }
                 }
             }
         }
@@ -263,7 +238,6 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         activityStarted = true
-        (application as HyperEarsApplication).addPreferencesListener(modulePreferencesListener)
         runtimeState.value = DashboardRuntimeState()
         requestRuntimeState()
         if (dashboardVisible) beginDashboardRefresh()
@@ -271,7 +245,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        detachRemotePreferences()
         runCatching { unregisterReceiver(receiver) }
         activityScope.cancel()
         super.onDestroy()
@@ -364,41 +337,21 @@ class MainActivity : ComponentActivity() {
     private fun updateSettings(updated: ModuleSettings) {
         val previous = settings.value
         if (previous == updated) return
-        val preferences = remotePreferences
-        if (preferences == null) {
-            if (!ModuleSettingsStore.writeLocal(this, updated, pendingRemoteWrite = true)) return
-            settings.value = updated
-            recordSettingsChange(previous, updated)
-            return
+        when ((application as HyperEarsApplication).saveSettings(updated)) {
+            SettingsCommit.LOCAL_ERROR -> {
+                Toast.makeText(this, localizedText(R.string.settings_save_error), Toast.LENGTH_SHORT).show()
+                return
+            }
+            SettingsCommit.PENDING -> Toast.makeText(this, localizedText(R.string.settings_pending), Toast.LENGTH_SHORT).show()
+            SettingsCommit.SYNCED -> Unit
         }
-        if (!ModuleSettingsStore.write(preferences, updated)) return
-        ModuleSettingsStore.writeLocal(this, updated, pendingRemoteWrite = false)
-        settings.value = updated
         recordSettingsChange(previous, updated)
     }
 
     override fun onStop() {
         activityStarted = false
         dashboardRefreshedSessionTokens.clear()
-        (application as HyperEarsApplication).removePreferencesListener(modulePreferencesListener)
         super.onStop()
-    }
-
-    private fun bindRemotePreferences(preferences: SharedPreferences?) {
-        if (remotePreferences === preferences) return
-        detachRemotePreferences()
-        remotePreferences = preferences
-        if (preferences == null) {
-            settings.value = ModuleSettingsStore.readLocal(this)
-            return
-        }
-        settings.value = ModuleSettingsStore.synchronizeRemote(this, preferences)
-        preferences.registerOnSharedPreferenceChangeListener(preferenceChangeListener)
-    }
-
-    private fun detachRemotePreferences() {
-        remotePreferences?.unregisterOnSharedPreferenceChangeListener(preferenceChangeListener)
-        remotePreferences = null
     }
 
     private fun runRootAction(action: RootAction) {
@@ -448,7 +401,7 @@ class MainActivity : ComponentActivity() {
                 Intent(Intent.ACTION_VIEW, release.pageUrl.toUri()),
             )
         }.onFailure {
-            Toast.makeText(this, "无法打开 Release 页面", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, localizedText(R.string.unable_to_open_the_release_page), Toast.LENGTH_SHORT).show()
         }
         updateCheckCoordinator.dismissAvailableDialog()
     }

@@ -12,11 +12,16 @@ open class SimgotEarbudAdapter : StandardEarbudAdapter() {
     override val controlApps: List<ControlAppSpec> = listOf(ControlAppCatalog.simgotControl)
 
     override fun matches(identity: EarbudIdentity): Boolean =
-        identity.standardHeadset && !identity.nativeSystemEarbud &&
-            normalizeDeviceName(identity.deviceName.orEmpty()).startsWith("simgot")
+        definition.matches(identity)
 
     companion object {
         const val ID = "simgot-family"
+        internal val definition = AdapterDefinition(
+            ID, "SIMGOT headset", AdapterResolution.FAMILY_MATCH, ::SimgotEarbudAdapter,
+        ) { identity ->
+            identity.standardHeadset && !identity.nativeSystemEarbud &&
+                identity.normalizedName.startsWith("simgot")
+        }
     }
 }
 
@@ -57,8 +62,7 @@ class SimgotFld200Adapter : SimgotEarbudAdapter() {
         }
 
     override fun matches(identity: EarbudIdentity): Boolean =
-        identity.standardHeadset && !identity.nativeSystemEarbud &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) in NAMES
+        definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = SimgotFld200ProtocolSession()
 
@@ -80,6 +84,12 @@ class SimgotFld200Adapter : SimgotEarbudAdapter() {
         const val ID = "simgot-fld200"
         val PRESENTATION_ID = MiLinkCardPresentationId(ID)
         private val NAMES = setOf("simgotfld200", "fld200")
+        internal val definition = AdapterDefinition(
+            ID, "SIMGOT FLD200", AdapterResolution.EXACT_MATCH, ::SimgotFld200Adapter,
+        ) { identity ->
+            identity.standardHeadset && !identity.nativeSystemEarbud &&
+                identity.normalizedName in NAMES
+        }
     }
 }
 

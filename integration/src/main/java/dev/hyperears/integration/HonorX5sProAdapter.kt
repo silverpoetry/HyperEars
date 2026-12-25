@@ -14,7 +14,7 @@ import dev.hyperears.protocol.honor.HonorX5sSppCodec
  */
 class HonorX5sProAdapter : StandardEarbudAdapter() {
     override val id: String = ID
-    override val displayName: String = "荣耀亲选耳机 X5s Pro"
+    override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
     override val privateProtocolRequired: Boolean = true
     override val transportReadiness: TransportReadiness = TransportReadiness.PROTOCOL_HANDSHAKE
@@ -42,9 +42,7 @@ class HonorX5sProAdapter : StandardEarbudAdapter() {
                 )
         }
 
-    override fun matches(identity: EarbudIdentity): Boolean =
-        super.matches(identity) &&
-            normalizeDeviceName(identity.deviceName.orEmpty()) == "荣耀亲选耳机x5spro"
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = HonorX5sProProtocolSession()
 
@@ -57,6 +55,13 @@ class HonorX5sProAdapter : StandardEarbudAdapter() {
     companion object {
         const val ID = "honor-x5spro"
         const val SPP_UUID = "00001101-0000-1000-8000-00805F9B34FB"
+
+        internal val definition = AdapterDefinition(
+            ID, "荣耀亲选耳机 X5s Pro", AdapterResolution.EXACT_MATCH, ::HonorX5sProAdapter,
+        ) { identity ->
+            StandardEarbudAdapter.definition.matches(identity) &&
+                identity.normalizedName == "荣耀亲选耳机x5spro"
+        }
     }
 }
 

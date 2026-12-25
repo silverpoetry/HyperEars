@@ -18,10 +18,11 @@ import androidx.core.graphics.drawable.toDrawable
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.SamsungBudsSettingsFeatureState
 import dev.hyperears.integration.SamsungControlRequest
+import dev.hyperears.integration.SamsungNoiseCycle
 import dev.hyperears.integration.SamsungTouchAction
 import dev.hyperears.integration.SamsungTouchGesture
 import dev.hyperears.integration.SamsungTouchSide
-import dev.hyperears.integration.SamsungNoiseCycle
+import dev.hyperears.localization.cardText
 import java.lang.ref.WeakReference
 
 /** Protocol-backed second-level touch-control panel for Galaxy Buds2 Pro. */
@@ -147,16 +148,16 @@ internal class SamsungTouchControlDetails private constructor(
         }
         backButton = text("‹", 30f, primary).apply {
             gravity = Gravity.CENTER
-            contentDescription = "返回上一级"
+            contentDescription = cardText("go_back")
             visibility = View.GONE
             setOnClickListener { navigateBack() }
         }
         header.addView(backButton, LinearLayout.LayoutParams(context.dp(40), context.dp(48)))
-        pageTitle = text("触摸控制", 24f, primary)
+        pageTitle = text(cardText("touch_controls"), 24f, primary)
         header.addView(pageTitle, LinearLayout.LayoutParams(0, context.dp(56), 1f))
         header.addView(text("×", 30f, primary).apply {
             gravity = Gravity.CENTER
-            contentDescription = "关闭"
+            contentDescription = cardText("close_dialog")
             setOnClickListener { dismiss() }
         }, LinearLayout.LayoutParams(context.dp(48), context.dp(48)))
         val panel = LinearLayout(context).apply {
@@ -177,30 +178,30 @@ internal class SamsungTouchControlDetails private constructor(
         header.setPadding(context.dp(22), context.dp(8), context.dp(16), context.dp(8))
         panel.addView(header)
 
-        masterRow = addToggle(body, "触摸控制", "总开关") { enabled ->
+        masterRow = addToggle(body, cardText("touch_controls"), cardText("master_switch")) { enabled ->
             sendMaster(enabled)
         }
 
-        gestureSections += addSection(body, "媒体控制", secondary)
-        gestureRows += addGesture(body, "播放或暂停歌曲", "点击", SamsungTouchGesture.SINGLE_TAP) { singleTapEnabled }
-        gestureRows += addGesture(body, "播放下一首歌曲", "双击", SamsungTouchGesture.DOUBLE_TAP) { doubleTapEnabled }
-        gestureRows += addGesture(body, "播放上一首歌曲", "点击三次", SamsungTouchGesture.TRIPLE_TAP) { tripleTapEnabled }
+        gestureSections += addSection(body, cardText("media_controls"), secondary)
+        gestureRows += addGesture(body, cardText("play_or_pause"), cardText("single_tap"), SamsungTouchGesture.SINGLE_TAP) { singleTapEnabled }
+        gestureRows += addGesture(body, cardText("play_next_track"), cardText("double_tap"), SamsungTouchGesture.DOUBLE_TAP) { doubleTapEnabled }
+        gestureRows += addGesture(body, cardText("play_previous_track"), cardText("triple_tap"), SamsungTouchGesture.TRIPLE_TAP) { tripleTapEnabled }
 
-        addSection(body, "长按", secondary)
-        gestureRows += addGesture(body, "启用长按", "左右耳", SamsungTouchGesture.TOUCH_AND_HOLD) { touchHoldEnabled }
-        leftActionRow = addAction(body, "左耳长按")
-        rightActionRow = addAction(body, "右耳长按")
+        addSection(body, cardText("touch_and_hold"), secondary)
+        gestureRows += addGesture(body, cardText("enable_touch_and_hold"), cardText("both_ears"), SamsungTouchGesture.TOUCH_AND_HOLD) { touchHoldEnabled }
+        leftActionRow = addAction(body, cardText("hold_left_earbud"))
+        rightActionRow = addAction(body, cardText("hold_right_earbud"))
 
-        volumeSection = addSection(body, "音量触摸控制", secondary)
-        volumeTouchRow = addToggle(body, "双击耳机边缘调节音量", "左侧减小 · 右侧增大") { enabled ->
+        volumeSection = addSection(body, cardText("touch_volume_controls"), secondary)
+        volumeTouchRow = addToggle(body, cardText("edge_double_tap_volume"), cardText("left_decreases_right_increases")) { enabled ->
             if (!rendering) sendVolumeTouch(enabled)
         }
 
-        gestureSections += addSection(body, "通话控制", secondary)
-        gestureRows += addGesture(body, "接听来电或结束通话", "双击", SamsungTouchGesture.DOUBLE_TAP_CALL) {
+        gestureSections += addSection(body, cardText("call_controls"), secondary)
+        gestureRows += addGesture(body, cardText("answer_or_end_a_call"), cardText("double_tap"), SamsungTouchGesture.DOUBLE_TAP_CALL) {
             doubleTapCallEnabled
         }
-        gestureRows += addGesture(body, "拒绝来电", "长按", SamsungTouchGesture.TOUCH_AND_HOLD_CALL) {
+        gestureRows += addGesture(body, cardText("reject_a_call"), cardText("touch_and_hold"), SamsungTouchGesture.TOUCH_AND_HOLD_CALL) {
             touchHoldCallEnabled
         }
 
@@ -260,7 +261,7 @@ internal class SamsungTouchControlDetails private constructor(
     ): ActionRow {
         val container = cardRow()
         val titleView = text(title, 16f, context.themeColor(android.R.attr.textColorPrimary, Color.BLACK))
-        val valueView = text("切换噪声控制  ›", 14f, context.themeColor(android.R.attr.colorAccent, Color.rgb(48, 126, 246))).apply {
+        val valueView = text(cardText("switch_noise_control_link"), 14f, context.themeColor(android.R.attr.colorAccent, Color.rgb(48, 126, 246))).apply {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
         }
         container.addView(titleView, LinearLayout.LayoutParams(0, context.dp(48), 1f))
@@ -291,7 +292,7 @@ internal class SamsungTouchControlDetails private constructor(
             4 -> showHoldPage()
             3 -> {
                 renderHoldFeedback()
-                displayPage(2, "触摸控制", mainBody)
+                displayPage(2, cardText("touch_controls"), mainBody)
             }
             else -> dismiss()
         }
@@ -302,7 +303,7 @@ internal class SamsungTouchControlDetails private constructor(
         val body = pageBody()
         val secondary = context.themeColor(android.R.attr.textColorSecondary, Color.GRAY)
         listOf(true, false).forEach { left ->
-            addSection(body, if (left) "左侧" else "右侧", secondary)
+            addSection(body, if (left) cardText("left") else cardText("right"), secondary)
             val current = if (left) feature.displayedLeftAction else feature.displayedRightAction
             val cycle = if (left) feature.displayedLeftCycle else feature.displayedRightCycle
             // Keep the three official Buds2 Pro choices. Preserve Spotify readback
@@ -313,7 +314,7 @@ internal class SamsungTouchControlDetails private constructor(
                 val subtitle = if (action == SamsungTouchAction.NOISE_CONTROL && cyclesSupported)
                     cycleLabel(cycle) + "  ›" else ""
                 addChoice(body, if (action == SamsungTouchAction.VOLUME) {
-                    if (left) "音量减小" else "音量增加"
+                    if (left) cardText("volume_down") else cardText("volume_up")
                 } else actionLabel(action), subtitle, current == action, controlsAvailable) {
                     if (!controlsAvailable) return@addChoice
                     sendAction(if (left) action else null, if (left) null else action)
@@ -324,24 +325,24 @@ internal class SamsungTouchControlDetails private constructor(
                 }
             }
             if (current == SamsungTouchAction.SPOTIFY) {
-                addSection(body, "当前：Spotify（外部设置）", secondary)
+                addSection(body, cardText("current_spotify_external_setting"), secondary)
             }
         }
-        displayPage(3, "长按", body)
+        displayPage(3, cardText("touch_and_hold"), body)
     }
 
     private fun showCyclePage() {
         val feature = lastState ?: return
         val body = pageBody()
         val selected = if (cycleLeft) feature.displayedLeftCycle else feature.displayedRightCycle
-        addSection(body, if (cycleLeft) "左侧 · 切换噪声控制" else "右侧 · 切换噪声控制",
+        addSection(body, if (cycleLeft) cardText("left_switch_noise_control") else cardText("right_switch_noise_control"),
             context.themeColor(android.R.attr.textColorSecondary, Color.GRAY))
         SamsungNoiseCycle.entries.forEach { cycle ->
             addChoice(body, cycleLabel(cycle), "", selected == cycle, controlsAvailable) {
                 if (controlsAvailable) sendCycle(cycle)
             }
         }
-        displayPage(4, "噪声切换组合", body)
+        displayPage(4, cardText("noise_control_switching_options"), body)
     }
 
     private fun sendCycle(selected: SamsungNoiseCycle) {
@@ -371,16 +372,16 @@ internal class SamsungTouchControlDetails private constructor(
             LinearLayout.LayoutParams(context.dp(32), context.dp(48)))
         row.isEnabled = enabled
         row.alpha = if (enabled) 1f else 0.45f
-        row.contentDescription = title + if (selected) "，已选择" else ""
+        row.contentDescription = title + if (selected) cardText("selected_suffix") else ""
         row.setOnClickListener { if (row.isEnabled) onClick() }
         parent.addView(row)
     }
 
     private fun cycleLabel(cycle: SamsungNoiseCycle?): String = when (cycle) {
-        SamsungNoiseCycle.ANC_AMBIENT -> "主动式降噪 ↔ 环境音"
-        SamsungNoiseCycle.ANC_OFF -> "主动式降噪 ↔ 关闭"
-        SamsungNoiseCycle.AMBIENT_OFF -> "环境音 ↔ 关闭"
-        null -> "等待耳机上报"
+        SamsungNoiseCycle.ANC_AMBIENT -> cardText("active_noise_cancellation_ambient")
+        SamsungNoiseCycle.ANC_OFF -> cardText("active_noise_cancellation_off")
+        SamsungNoiseCycle.AMBIENT_OFF -> cardText("ambient_off")
+        null -> cardText("waiting_for_headset_response")
     }
 
     private fun sendMaster(enabled: Boolean) {
@@ -454,9 +455,9 @@ internal class SamsungTouchControlDetails private constructor(
     }
 
     private fun actionLabel(action: SamsungTouchAction): String = when (action) {
-        SamsungTouchAction.VOICE_ASSISTANT -> "语音助手"
-        SamsungTouchAction.NOISE_CONTROL -> "切换噪声控制"
-        SamsungTouchAction.VOLUME -> "音量"
+        SamsungTouchAction.VOICE_ASSISTANT -> cardText("voice_assistant")
+        SamsungTouchAction.NOISE_CONTROL -> cardText("switch_noise_control")
+        SamsungTouchAction.VOLUME -> cardText("volume")
         SamsungTouchAction.SPOTIFY -> "Spotify"
     }
 

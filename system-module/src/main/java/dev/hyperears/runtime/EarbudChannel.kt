@@ -30,6 +30,7 @@ import dev.hyperears.integration.ProtocolPacket
 import dev.hyperears.integration.L2capEndpointSpec
 import dev.hyperears.integration.RfcommEndpointSpec
 import dev.hyperears.hook.ModuleLog
+import dev.hyperears.settings.ModuleSettingsRuntime
 import dev.hyperears.hook.maskBluetoothAddress
 import java.io.Closeable
 import java.io.IOException
@@ -540,7 +541,10 @@ private class AndroidGattChannel(
         val completion = CompletableDeferred<BluetoothDevice>()
         peerResolution = completion
         val callbackCount = AtomicInteger(0)
-        val uniqueCandidates = ConcurrentHashMap.newKeySet<String>()
+        val started = SystemClock.elapsedRealtime()
+        val uniqueCandidates = if (ModuleSettingsRuntime.current.diagnosticLogging) {
+            ConcurrentHashMap.newKeySet<String>()
+        } else null
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 callbackCount.incrementAndGet()
@@ -556,7 +560,7 @@ private class AndroidGattChannel(
                 ModuleLog.debug(
                     GATT_SCAN_COMPONENT,
                     "scan failed endpoint=${spec.id} error=$errorCode " +
-                        "callbacks=${callbackCount.get()} unique=${uniqueCandidates.size}",
+                        "callbacks=${callbackCount.get()} unique=${uniqueCandidates?.size ?: "n/a"}",
                 )
                 completion.completeExceptionally(
                     IOException("BLE companion scan failed with error=$errorCode"),
@@ -567,9 +571,8 @@ private class AndroidGattChannel(
                 if (completion.isCompleted) return
                 if (!selection.allowSessionAddress && result.device.sameAddressAs(sessionDevice)) return
                 val candidate = result.toGattPeerIdentity()
-                val candidateKey = candidate.deviceAddress
-                    ?: "anonymous-${System.identityHashCode(result.device)}"
-                val firstObservation = uniqueCandidates.add(candidateKey)
+                val firstObservation = uniqueCandidates?.add(candidate.deviceAddress
+                    ?: "anonymous-${System.identityHashCode(result.device)}") == true
                 val matched = selection.matcher.matches(sessionIdentity, candidate)
                 if (firstObservation || matched) {
                     ModuleLog.debug(GATT_SCAN_COMPONENT) {
@@ -586,7 +589,7 @@ private class AndroidGattChannel(
                         GATT_SCAN_COMPONENT,
                         "companion matched endpoint=${spec.id} " +
                             "address=${maskBluetoothAddress(candidate.deviceAddress)} " +
-                            "callbacks=${callbackCount.get()} unique=${uniqueCandidates.size}",
+                            "callbacks=${callbackCount.get()} unique=${uniqueCandidates?.size ?: "n/a"}",
                     )
                     completion.complete(result.device)
                 }
@@ -610,27 +613,33 @@ private class AndroidGattChannel(
             "scan starting endpoint=${spec.id} timeoutMs=${selection.scanTimeoutMs} " +
                 "platformFilters=${scanFilters.size} callbackType=${scanSettings.callbackType}",
         )
+        var outcome = "start-failed"
         try {
             scanner.startScan(scanFilters, scanSettings, callback)
+            outcome = "cancelled"
             return try {
-                withTimeout(selection.scanTimeoutMs) { completion.await() }
+                withTimeout(selection.scanTimeoutMs) { completion.await() }.also { outcome = "matched" }
             } catch (error: TimeoutCancellationException) {
+                outcome = if (callbackCount.get() == 0) "no-advertisements" else "no-match"
                 ModuleLog.debug(
                     GATT_SCAN_COMPONENT,
                     "scan timed out endpoint=${spec.id} callbacks=${callbackCount.get()} " +
-                        "unique=${uniqueCandidates.size}",
+                        "unique=${uniqueCandidates?.size ?: "n/a"}",
                 )
                 throw IOException(
                     "BLE companion endpoint was not found within ${selection.scanTimeoutMs}ms",
                     error,
                 )
             }
+        } catch (error: IOException) {
+            if (outcome == "cancelled") outcome = "failed"
+            throw error
         } finally {
             runCatching { scanner.stopScan(callback) }
             ModuleLog.debug(
                 GATT_SCAN_COMPONENT,
-                "scan stopped endpoint=${spec.id} completed=${completion.isCompleted} " +
-                    "callbacks=${callbackCount.get()} unique=${uniqueCandidates.size}",
+                "scan stopped endpoint=${spec.id} result=$outcome durationMs=${SystemClock.elapsedRealtime() - started} " +
+                    "callbacks=${callbackCount.get()} unique=${uniqueCandidates?.size ?: "n/a"}",
             )
             if (peerResolution === completion) peerResolution = null
         }

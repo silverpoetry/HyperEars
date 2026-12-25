@@ -41,10 +41,8 @@ internal class BluetoothProcessHook : HookContext() {
 
         runCatching {
             hookAfter(
-                findMethodByParamCount(
-                    "com.android.bluetooth.a2dp.A2dpService",
-                    "handleConnectionStateChanged",
-                    3,
+                findClass("com.android.bluetooth.a2dp.A2dpService").instanceMethod(
+                    "handleConnectionStateChanged", Void.TYPE, BluetoothDevice::class.java, Integer.TYPE, Integer.TYPE,
                 ),
             ) {
                 val device = args.getOrNull(0) as? BluetoothDevice ?: return@hookAfter

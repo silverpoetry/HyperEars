@@ -32,6 +32,7 @@ Sony | Headphones Connect。
 | StarRing / 籁特易耳 | LightYear | `cn.lightyeartech.android` | 1 |
 | NiceHCK / YuanDao | 原道 | `com.yuandao.nicehck` | 1 |
 | MOONDROP 家族（Pudding / MIRAGE / ZZZ-ANGELS-OWS / PILL） | MOONDROP | `com.moondroplab.moondrop.moondrop_app` | 1 |
+| 戴灵 T3 | 戴灵耳机 | `com.dailing.audio` | 1 |
 | TheAstro OpenPro S2 | 流宇 | `com.tytech.theastro.wear` | 1 |
 | SWARMOO MO3 PRO | 轻链智能 | `com.example.tigerlistening` | 1 |
 | SIMGOT 家族（FLD200） | SIMGOT Control | `com.simgotcontrol.audio` | 1 |
@@ -64,6 +65,9 @@ Sony | Headphones Connect。
 | Samsung Galaxy Buds4 / Buds4 Pro | Galaxy Buds | `com.samsung.accessory.budsunitemgr` | 2 |
 | 其余已配置的 Samsung Galaxy Buds 具体型号 | Galaxy Buds | `com.samsung.accessory.budsunitemgr` | 3 |
 | Samsung Galaxy Buds（共享服务回退） | Galaxy Wearable | `com.samsung.android.app.watchmanager` | 1 |
+
+戴灵耳机（`com.dailing.audio`）已在实机上确认安装、包名解析，以及启用运行时退避后由该
+App 取得耳机私有通道；“更多设置”跳转待在最终维护包上复核。
 
 流宇包名由 [PR #90 实机记录](https://github.com/silverpoetry/HyperEars/pull/90#issuecomment-6481315378)
 确认，版本 1.4.3（10）；当前仅为 TheAstro 具体型号登记。贡献者于 2026-11-05 确认最终维护包
@@ -212,6 +216,11 @@ adb shell pm path com.vivo.vivotws
 电量；已启用的本次连接盒电量缓存也可继续显示。切到后台或被系统冻结不等于进程退出；需停止该 App 的所有进程才会恢复
 模块控制。若状态不出现或停止 App 后不恢复，按
 [问题排查](troubleshooting.md)采集 Bluetooth 进程和对应厂商 App 的模块日志。
+
+如果停止厂商 App 后很快再次退避，先对照“耳机事件”里的恢复和退避时间，确认同一应用是否重新启动。
+[智慧音频的反馈 #169](https://github.com/silverpoetry/HyperEars/issues/169) 中，系统通过配套设备服务再次启动了应用。
+这时可以检查系统设置里的配套设备关联，并在反馈中附上重新启动前后的模块日志和系统启动原因。
+解除关联可能影响厂商应用的自动连接和后台功能。
 
 ## 7. 维护规则
 
