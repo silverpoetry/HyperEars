@@ -8,9 +8,9 @@
 | HyperEars 首页、调试预览 | HyperEars | 本地图片与设备配色 | 九种款式，五款预设和自定义色 |
 | 桌面连接大弹窗 | 小米蓝牙扩展的快连控制器 | 耳机和盒子的 Drawable，宿主内部字段 | 模块创建的窗口使用本地图片，跟随配色 |
 | 当前连接短提示、超级岛 | 小米蓝牙扩展生成参数，SystemUI 展示 | 带读取授权的媒体 URI、格式、类型、类别 | 按布局和形态选内置动画，保持系统颜色 |
-| 带“连接”按钮的焦点通知 | 蓝牙扩展的另一条通知路径 | Android Icon，可引用静态 PNG | 当前提示没有走这条路径 |
+| 带“连接”按钮的焦点通知 | 蓝牙扩展的另一条通知路径 | Android Icon，可引用静态 PNG | 设备发现和配对交给系统处理 |
 | 融合设备中心列表、设备贴片、耳机展开卡片 | MiLink | 耳机类型和部分设备 ID 选宿主资源 | 沿用宿主选图，模块主要走普通耳塞和头戴两种 |
-| 控制中心的媒体输出列表 | MiPlay 提供设备，系统界面插件绘制 | 可选的 Bitmap，空值时按类别选图 | 蓝牙设备创建路径传空，尚未验证自定义位图能否全程保留 |
+| 控制中心的媒体输出列表 | MiPlay 提供设备，系统界面插件绘制 | 可选的 Bitmap，空值时按类别选图 | 沿用系统的扁平设备图标 |
 | 蓝牙开关与快捷设备列表 | SystemUI、SettingsLib | 开关状态图标、设备类别或符合条件的元数据图 | 沿用系统图标 |
 | 蓝牙设置列表、设备详情 | 系统设置、SettingsLib | 列表按类别选图，高级详情可读主图、左右耳及盒子 URI | 保留系统行为 |
 | 常驻耳机电量通知 | 小米蓝牙扩展、系统通知模板 | 蓝牙小图标和小米通知图标 | 保留原生通知图标 |
@@ -49,9 +49,12 @@ SystemUI `17.03.260226.r`、系统界面插件 `18.3.2.57.0` 和系统设置 `17
 
 1. `BluetoothServiceClient.getHeadsetType` 读取设备 ID，`pg.a.b` 和 `pg.b` 分类。
    服务属性携带 `headset_type` 和 `headset_id`。另一条设备列表路径读取 `HeadsetDeviceInfo.type` 和 `vidPid`。
-2. 设备球 `world.view.ball.b0` 和贴片 `BluetoothCardView` 的耳机分支使用
-   `world.utils.b0` 等选图函数。展开页 `HeadSetsDetail` 经 `world.headset.x0` 选择。
-   这些分支最终调用 `setImageResource`。只有类型的 `HeadsetInfoView` 分支无法区分所有配色。
+2. 三处视图分别把 MiLink 自己的资源 ID 交给 `setImageResource`。部分资源共用，绑定入口各异。
+   - 列表 `world.view.ball.b0` 在 `ivItem` 显示主图。按服务类型调用 `world.utils.b0.c`，
+     或读取 `HeadsetDeviceInfo.type`、`vidPid` 选图。
+   - 蓝牙贴片 `BluetoothCardView` 经 `world.utils.b0.c` 给 `device_item` 设图。
+   - 展开卡片 `HeadSetsDetail` 经 `C` 和 `world.headset.x0.b` 给自己的 `device_item` 设图。
+     服务回调可通过 `a0` 再次绑定主图。只有类型的 `HeadsetInfoView` 分支无法区分同款的多台设备。
 3. 类型 8、9 的细分查询参照 `qg.c`、`qg.d`，最后从 MiLink 自己的 `R.drawable` 取 ID。
    默认、2、4、7、8 分别对应上述五种通用图。类型 5、6 涉及 Apple。类型值还参与其他功能判断。
 4. 通用的 `com.miui.circulate.device.api.DeviceInfo.Builder.setIcon` 确实存在。
@@ -59,8 +62,12 @@ SystemUI `17.03.260226.r`、系统界面插件 `18.3.2.57.0` 和系统设置 `17
    上述耳机分支自行按类型选图，未见它们读取这个字段。功能按钮也有自己的图标入口，和耳机主图分开。
 
 HyperEars 的 `MiLinkCarrierIdentity` 目前用 `01010607` 和 `01013A04` 承载两类设备。
-精细适配应在能确定设备归属的视图绑定点选择图片。保留现有协议与设备 ID，避免为换图触发其他设备专属功能。
-先验证列表、贴片和详情的绑定及复用，确认原生设备、并连设备和回收重绑互不串图。
+计划让已接管的设备和首页共用 `HeadsetAppearance`，由型号决定款式、设备偏好决定配色。
+在每个界面的耳机主图绑定完成后，按地址核对当前会话，再为这张图设置缩略图。
+沿用宿主的尺寸、裁切和交互，保留原始设备 ID、类型和协议。系统原生设备、归属不明确的视图和读图失败都保留宿主图。
+
+验证时让两副同型号、不同颜色的耳机同时连接，检查列表滚出再滚入、展开卡片、切换设备、断开和接管状态变化。
+异步读图完成时需再次核对当前视图绑定的耳机和配色。
 
 ## 媒体输出和蓝牙快捷入口
 
@@ -69,9 +76,7 @@ HyperEars 的 `MiLinkCarrierIdentity` 目前用 `01010607` 和 `01013A04` 承载
 随 Parcelable 传递。系统界面插件的 `QSControlMiPlayDetailContent` 绑定列表项时先读
 `getIcon()`，有图就调用 `setImageBitmap`，为空才按类型使用 `ic_miplay_headset` 等资源。
 
-这是现成的私有数据通道。两端还有把其他设备模型转换成新对象并传空图的路径（如 `wg.c`、`E1.k.f`）。
-需核对运行时实际走哪条路径、位图是否保留，以及 UI 是否另加着色。
-优先在已有 MiLink 作用域内用一张小图验证。避免把整张弹窗图放进跨进程列表。
+这里显示音频输出类型，保留系统图标。耳机配色只应用于能展示实物外观的位置。
 
 `BluetoothTile` 按开启、搜索、断开和关闭选择开关图标。
 SystemUI 中的蓝牙设备列表 `DeviceItemFactory` 读取 `CachedBluetoothDevice.getDrawableWithDescription`，
@@ -89,9 +94,13 @@ HyperEars 的 `NativeWindowBridge` 只给模块绑定的控制器设置相应 Dr
 
 蓝牙扩展 `MiuiBluetoothNotification.getResourceUri` 可读取本地媒体和部分型号的
 `ldi_<设备 ID>_tws_<名称>.mp4`。它通过 `com.xiaomi.bluetooth.fileprovider` 授予读取权限。
+该版本的 Provider 限定了共享目录，允许按 URI 授权。`res/xml/file_paths.xml` 中包含
+`files/my_internal_files/` 和 `cache/my_internal_cache/`。当前方法在没有型号 ID 时只查前者下的 `<名称>.mp4`。
+实验目录与宿主目录分离。实际接入还需验证独立文件名、授权时机和过期文件的清理，保留原始媒体文件。
 `MiuiHeadsetIslandParam` 和 `StatusBarGuideParams` 描述左右内容和图标。
 SystemUI 的 `DeviceNotificationListenerImpl` 检查资源名、类型、格式和类别。
-文字颜色和视频素材分开设置。
+`DeviceNotificationHandlerImpl.toIconInfo` 在 MP4 分支把 URI 字符串交给 `PicInfo.pic`。
+PNG 和 SVG 分支才会按包名、类别和资源名查询资源 ID。
 
 | 蓝牙扩展 17 内置耳机媒体 | 实测视频帧数 |
 | --- | ---: |
@@ -100,9 +109,9 @@ SystemUI 的 `DeviceNotificationListenerImpl` 检查资源名、类型、格式�
 | `earphone_left_no_inear`、`earphone_right_no_inear` | 1、3 |
 | `single_battery_head`、`single_battery_earphone` | 61、1 |
 
-八个文件覆盖带柄耳塞及佩戴状态、头戴、后挂运动款三类轮廓。部分视频只有一帧。
+八个文件覆盖带柄耳塞、头戴、后挂运动款三类轮廓。部分视频只有一帧。
 较旧的蓝牙扩展 15 样本缺少单独的头戴素材。厂商为具体型号准备的文件另计。
-模块单电量提示在本次调用内选用宿主资源，分耳提示保留原生佩戴状态。
+模块单电量提示在本次调用内选用宿主资源，分耳提示保留宿主选图。
 
 ### 连接提示与焦点通知各有自己的图片参数
 
@@ -111,12 +120,49 @@ SystemUI 的 `DeviceNotificationListenerImpl` 检查资源名、类型、格式�
 - 扩展另有 `showNotificationForOS3`，通过 `miui.focus.pics` 中的 `miui.focus.pic_earphone`
   传递 Android Icon。`getHeadsetPic` 优先取 `ldi_<设备 ID>_tws_earphone_static_pic.png` 的 URI，
   否则选 `single_battery_headset` 或 `earphone`。这条路径有单独的连接按钮。
-  静态代码能确认字段和数据类型，尚未确认该手机的连接场景会触发这个入口。
+  设备发现、配对和这条焦点通知由系统处理。
 
 自定义资源需要检验接收方允许的 URI、读取权限、媒体编码和播放生命周期。
 小米公开的[超级岛接入流程](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2132)
 和[焦点通知说明](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2146)
 面向应用自身业务。现有资料未展示替换系统蓝牙设备提示素材的公开入口。
+
+### 连接成功时的图片位置
+
+蓝牙扩展 17 的 `showConnectToastForAirPods(2, device, …)` 使用以下分支。
+
+| 电量布局 | 参数构造时读取的文件 | 显示方式 |
+| --- | --- | --- |
+| 单个电量 | `single_battery_head` | 左图右数值。模块按款式选择内置动画 |
+| 左右耳分开 | `earphone_left_inear` 和 `earphone_right_inear` | 左右各一张图，各带一项电量 |
+| 某侧电量为 `-` | 该侧改用 `*_no_inear` | 该侧保留系统图，省略电量 |
+
+这里的文件名反映电量字段是否有值，不能据此推断佩戴状态。
+构造分耳参数时也会先查一次 `single_battery_head`，最终使用的是分耳图。
+替换时应先确认本次提示的布局，再匹配资源名。带设备 ID 的型号资源保留系统处理。
+
+### 耳夹动画实验
+
+[调试样例](../system-module/src/debug/java/dev/hyperears/motion/PreviewProbe.kt)使用同一份程序化三维模型生成左耳、右耳或双耳画面。
+颜色来自 `HeadsetFinish`，在后台使用 OpenGL ES、MediaCodec 和 MediaMuxer 输出无声 H.264 视频。
+每段 132 × 132 像素，30 帧每秒，共 45 帧。缓存按模型版本、配色和位置区分，最多保留三种颜色。
+分耳文件都校验通过后一起提供给查询方。命中前查询立即返回空，便于沿用系统选图。
+
+样例只在调试构建中提供命令行入口。可在单独的 Android 模拟器上运行以下命令，重复执行可测磁盘复用。
+在 PowerShell 中将 `$serial` 设为测试模拟器的序列号。
+
+```powershell
+./gradlew.bat :system-module:assembleDebug
+adb -s $serial push system-module/build/outputs/apk/debug/system-module-debug.apk /data/local/tmp/ears-debug.apk
+$probe = "CLASSPATH=/data/local/tmp/ears-debug.apk app_process /system/bin dev.hyperears.motion.PreviewProbe"
+adb -s $serial shell "$probe /data/local/tmp/ears-demo PEARL '#67D2B3' pair:GRAPHITE PEARL"
+adb -s $serial pull /data/local/tmp/ears-demo/ears-motion
+```
+
+Android 15 模拟器上，珠白分耳两段合计 74,209 字节，自定义色 `#67D2B3` 分耳共 74,297 字节，
+石墨双耳同框 32,859 字节。此次首次生成分别用时 476、404、201 毫秒，受 GPU 和编码器影响。
+正式接入应在设备款式或配色确定时后台准备，连接提示只读取就绪结果。
+小米蓝牙扩展的文件授权、SystemUI 实际播放和退避切换仍需在实机验证。
 
 ## 蓝牙设置和通知
 
@@ -126,5 +172,4 @@ SystemUI 的 `DeviceNotificationListenerImpl` 检查资源名、类型、格式�
   Android 的[蓝牙元数据写入](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/3b15d68f4f6fbcdec59cd5abf0ffe30c0dec1cfc/framework/java/android/bluetooth/BluetoothDevice.java)
   需要特权权限，写入会改变系统共享数据。HyperEars 保留这些字段，不增加设置进程作用域。
 - 常驻电量通知 `BTHeadset` 使用系统蓝牙小图标和 `miui.appIcon` 中的 `ic_headset_notification`。
-  模块只处理自身发布的通知副本。Android 允许为应用通知提供[大小图标](https://developer.android.com/reference/android/app/Notification.Builder)，
-  小米模板如何显示附加大图需要另测。低电量提醒使用模块自己的 `ic_battery_low`。
+  模块只处理自身发布的通知副本，沿用原有模板。低电量提醒使用模块自己的 `ic_battery_low`。

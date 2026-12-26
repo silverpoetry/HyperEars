@@ -47,7 +47,7 @@ data class NativeHeadsetProjection(
     // becomes an invalid icon-only model before a reading exists; a case reading cannot fill it.
     val canShowConnectionHint: Boolean get() = left.available || right.available
 
-    /** Only the single-value template has swappable artwork. Multi-value icons track wear state. */
+    /** Built-in animation for the single-value template. The host chooses each split icon from its battery field. */
     val singleBatteryHintArtwork: String
         get() = when (HeadsetShape.fromArtwork(artwork.headset) ?: HeadsetShape.forModel(form, null)) {
             HeadsetShape.NECKBAND -> "single_battery_earphone"
