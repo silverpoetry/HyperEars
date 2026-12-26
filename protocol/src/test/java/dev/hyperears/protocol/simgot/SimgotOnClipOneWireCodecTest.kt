@@ -1,5 +1,6 @@
 package dev.hyperears.protocol.simgot
 
+import dev.hyperears.protocol.bluetrum.BluetrumPower
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,14 +27,9 @@ class SimgotOnClipOneWireCodecTest {
 
     @Test
     fun componentByteSplitsChargingFlagAndPercent() {
-        assertEquals(
-            SimgotOnClipOneWireCodec.ComponentPower(percent = 85, charging = true),
-            SimgotOnClipOneWireCodec.componentPower(0xD5.toByte()),
-        )
-        assertEquals(
-            SimgotOnClipOneWireCodec.ComponentPower(percent = 0, charging = false),
-            SimgotOnClipOneWireCodec.componentPower(0x00),
-        )
+        val battery = BluetrumPower.fromValue(byteArrayOf(0xD5.toByte(), 0, 0))!!
+        assertEquals(BluetrumPower.Component(85, true), battery.left)
+        assertEquals(BluetrumPower.Component(0, false), battery.right)
     }
 
     @Test

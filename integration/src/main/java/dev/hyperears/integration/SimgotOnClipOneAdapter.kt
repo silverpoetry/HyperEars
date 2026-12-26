@@ -1,5 +1,6 @@
 package dev.hyperears.integration
 
+import dev.hyperears.protocol.bluetrum.BluetrumPower
 import dev.hyperears.protocol.simgot.SimgotOnClipOneWireCodec
 
 /**
@@ -11,14 +12,13 @@ import dev.hyperears.protocol.simgot.SimgotOnClipOneWireCodec
  * other vendor settings remain in the official SIMGOT Control application and are intentionally
  * outside this adapter.
  */
-class SimgotOnClipOneAdapter : StandardEarbudAdapter() {
+class SimgotOnClipOneAdapter : SimgotEarbudAdapter() {
     override val id: String = ID
     override val displayName: String get() = definition.displayName
     override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
     override val privateProtocolRequired: Boolean = true
     override val transportReadiness: TransportReadiness = TransportReadiness.PROTOCOL_HANDSHAKE
     override val batterySource: BatterySource = BatterySource.SYSTEM_AGGREGATE
-    override val controlApps: List<ControlAppSpec> = listOf(ControlAppCatalog.simgotControl)
     override val transports: List<EarbudTransportSpec> = listOf(
         RfcommEndpointSpec.ServiceUuid(
             uuid = STANDARD_SPP_UUID,
@@ -173,5 +173,5 @@ private class SimgotOnClipOneProtocolSession : ProtocolSession {
     }
 }
 
-private fun SimgotOnClipOneWireCodec.ComponentPower.toDomainReading(): BatteryReading =
+private fun BluetrumPower.Component.toDomainReading(): BatteryReading =
     BatteryReading(percent = percent, charging = charging)

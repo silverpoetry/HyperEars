@@ -1,5 +1,6 @@
 package dev.hyperears.protocol.simgot
 
+import dev.hyperears.protocol.bluetrum.BluetrumPower
 /**
  * SIMGOT OnClip ONE / Bluetrum SPP wire codec.
  *
@@ -44,19 +45,6 @@ object SimgotOnClipOneWireCodec {
         val fragmentIndex: Int,
         val fragmentCount: Int,
         val payload: ByteArray,
-    )
-
-    data class ComponentPower(
-        val percent: Int?,
-        val charging: Boolean,
-    ) {
-        val available: Boolean get() = percent != null
-    }
-
-    data class BatteryState(
-        val left: ComponentPower,
-        val right: ComponentPower,
-        val case: ComponentPower,
     )
 
     const val COMMAND_DEVICE_INFO = 0x27
@@ -123,35 +111,18 @@ object SimgotOnClipOneWireCodec {
      * Require this tag and length: accepting arbitrary three-byte payloads can misclassify unrelated
      * notification fields as left, right, and case battery levels.
      */
-    fun parseBattery(frame: Frame): BatteryState? {
+    fun parseBattery(frame: Frame): BluetrumPower? {
         val isBatteryResponse =
             frame.command == COMMAND_DEVICE_INFO && frame.type == CommandType.RESPONSE
         val isBatteryNotification =
             frame.command == COMMAND_NOTIFY && frame.type == CommandType.NOTIFICATION
         if (!isBatteryResponse && !isBatteryNotification) return null
-        val power = extractPowerPayload(frame.payload) ?: return null
-        if (power.size != COMPONENT_COUNT) return null
-        if (power.any { (it.unsigned() and 0x7F) !in 0..100 }) return null
-        return BatteryState(
-            left = componentPower(power[0]),
-            right = componentPower(power[1]),
-            case = componentPower(power[2]),
-        )
+        return BluetrumPower.singleRecord(frame.payload, chargingFlag = true)
     }
 
     /** Convenience parser for one complete, non-fragmented frame. */
-    fun parseBattery(bytes: ByteArray): BatteryState? =
+    fun parseBattery(bytes: ByteArray): BluetrumPower? =
         parseFrame(bytes)?.takeIf { it.fragmentCount == 1 }?.let(::parseBattery)
-
-    /** Decodes one component byte according to the official DeviceComponentPower mapping. */
-    fun componentPower(value: Byte): ComponentPower {
-        val unsigned = value.unsigned()
-        val percent = (unsigned and 0x7F).takeIf { it in 0..100 }
-        return ComponentPower(
-            percent = percent,
-            charging = (unsigned and 0x80) != 0,
-        )
-    }
 
     /**
      * Streaming decoder for RFCOMM reads. It tolerates partial/coalesced reads and reassembles
@@ -159,7 +130,6 @@ object SimgotOnClipOneWireCodec {
      */
     class Decoder {
         private var pending = ByteArray(0)
-        private var expectedSequence: Int? = null
         private var assembly: Assembly? = null
 
         fun offer(bytes: ByteArray): List<Frame> {
@@ -179,28 +149,11 @@ object SimgotOnClipOneWireCodec {
                 }
 
                 val frameSize = HEADER_SIZE + payloadLength
-                if (payloadLength > MAX_PAYLOAD_LENGTH || frameSize > MAX_FRAME_SIZE) {
-                    pending = pending.copyOfRange(1, pending.size)
-                    continue
-                }
                 if (pending.size < frameSize) break
 
                 val bytesForFrame = pending.copyOfRange(0, frameSize)
                 pending = pending.copyOfRange(frameSize, pending.size)
-                val sequence = bytesForFrame[SEQUENCE_OFFSET].unsigned() and 0x0F
                 val decoded = decodeFragment(bytesForFrame) ?: continue
-
-                // Sequence advances per complete logical packet; fragment bytes within a packet
-                // are expected to share that sequence. The fragment order is validated by append.
-                val currentAssembly = assembly
-                if (
-                    expectedSequence != null &&
-                    expectedSequence != sequence &&
-                    !(currentAssembly != null && currentAssembly.sequence == sequence)
-                ) {
-                    assembly = null
-                }
-                expectedSequence = (sequence + 1) and 0x0F
                 append(decoded)?.let(result::add)
             }
             return result
@@ -208,7 +161,6 @@ object SimgotOnClipOneWireCodec {
 
         fun reset() {
             pending = ByteArray(0)
-            expectedSequence = null
             assembly = null
         }
 
@@ -296,23 +248,10 @@ object SimgotOnClipOneWireCodec {
         return index to total
     }
 
-    private fun extractPowerPayload(payload: ByteArray): ByteArray? {
-        if (
-            payload.size == COMPONENT_COUNT + 2 &&
-            payload[0].unsigned() == INFO_DEVICE_POWER &&
-            payload[1].unsigned() == COMPONENT_COUNT
-        ) {
-            return payload.copyOfRange(2, payload.size)
-        }
-        return null
-    }
-
     private fun Byte.unsigned(): Int = toInt() and 0xFF
 
     private const val HEADER_SIZE = 5
     private const val MAX_PAYLOAD_LENGTH = 0xFF
-    private const val MAX_FRAME_SIZE = HEADER_SIZE + MAX_PAYLOAD_LENGTH
-    private const val COMPONENT_COUNT = 3
     private const val SEQUENCE_OFFSET = 0
     private const val COMMAND_OFFSET = 1
     private const val TYPE_OFFSET = 2

@@ -19,7 +19,7 @@ HyperEars supports selected models from the following brands. Choose a brand to 
 - [Huawei](docs/models.md#华为) · [Honor](docs/models.md#荣耀) · [vivo / iQOO](docs/models.md#vivo--iqoo) · [OPPO Enco](docs/models.md#oppo-enco) · [OnePlus](docs/models.md#oneplus--一加) · [Samsung Galaxy Buds](docs/models.md#samsung)
 - [Sony](docs/models.md#sony) · [Bose](docs/models.md#bose) · [Sennheiser](docs/models.md#sennheiser--森海塞尔) · [Technics](docs/models.md#technics) · [Edifier](docs/models.md#edifier--漫步者)
 - [MOONDROP](docs/models.md#moondrop--水月雨) · [ROSESELSA](docs/models.md#roseselsa--弱水时砂) · [NiceHCK / YuanDao](docs/models.md#nicehck--yuandao) · [StarRing](docs/models.md#starring--籁特易耳)
-- [QCY](docs/models.md#qcy) · [DAILING](docs/models.md#戴灵--dailing) · [SWARMOO](docs/models.md#swarmoo--贝壳王子) · [Dreame / TheAstro](docs/models.md#dreame--theastro) · [SIMGOT](docs/models.md#simgot)
+- [QCY](docs/models.md#qcy) · [DAILING](docs/models.md#戴灵--dailing) · [SWARMOO](docs/models.md#swarmoo--贝壳王子) · [Dreame / TheAstro](docs/models.md#dreame--theastro) · [SIMGOT](docs/models.md#simgot--兴戈)
 
 For example, Huawei FreeClip reports separate battery levels for each earbud and the case. Sony WH-1000XM4 reports a single battery level and lets you switch between noise cancellation and ambient sound. See [test results by feature](docs/models.md#分项复核记录) for more examples.
 
