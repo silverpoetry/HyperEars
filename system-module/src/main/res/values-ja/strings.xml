@@ -46,6 +46,7 @@
     <string name="checking_for_updates">更新を確認中</string>
     <string name="checking_root_permission">Root 権限を確認中</string>
     <string name="clear_search">検索をクリア</string>
+    <string name="close_dialog">閉じる</string>
     <string name="collapse">折りたたむ</string>
     <string name="command_timed_out">コマンドがタイムアウトしました</string>
     <string name="compatibility">対応機種</string>
@@ -348,6 +349,7 @@
     <string name="waiting_for_response">応答待ち</string>
     <string name="waiting_for_scoped_processes">対象プロセスの応答待ち</string>
     <string name="waiting_for_to_exit">%1$s の終了待ち</string>
+    <string name="wind_noise_mode">風切り音低減</string>
     <string name="xposed_description">他社製イヤホンを Xiaomi HyperOS と MiLink に連携させます。</string>
     <string name="yield_control_at_runtime">メーカーのアプリを優先</string>
     <string name="yield_control_to">制御を %1$s に移行</string>
@@ -367,5 +369,4 @@
     <plurals name="this_connection_records">
         <item quantity="other">今回の接続 · 履歴 %1$d 件</item>
     </plurals>
-    <string name="close_dialog">閉じる</string>
 </resources>

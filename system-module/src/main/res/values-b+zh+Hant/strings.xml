@@ -46,6 +46,7 @@
     <string name="checking_for_updates">正在檢查更新</string>
     <string name="checking_root_permission">正在檢查 Root 權限</string>
     <string name="clear_search">清除搜尋</string>
+    <string name="close_dialog">關閉</string>
     <string name="collapse">收起</string>
     <string name="command_timed_out">命令執行超時</string>
     <string name="compatibility">相容性</string>
@@ -348,6 +349,7 @@
     <string name="waiting_for_response">等待回應</string>
     <string name="waiting_for_scoped_processes">等待作用域回應</string>
     <string name="waiting_for_to_exit">等待 %1$s 退出</string>
+    <string name="wind_noise_mode">抗風噪</string>
     <string name="xposed_description">將第三方耳機接入小米 HyperOS 和 MiLink。</string>
     <string name="yield_control_at_runtime">執行時退避</string>
     <string name="yield_control_to">向 %1$s 讓出控制</string>
@@ -367,5 +369,4 @@
     <plurals name="this_connection_records">
         <item quantity="other">本次連線 · %1$d 條記錄</item>
     </plurals>
-    <string name="close_dialog">關閉</string>
 </resources>

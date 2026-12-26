@@ -227,15 +227,33 @@ for (const file of files) {
   }
 }
 
-// Labels consumed in MiLink travel via the module class loader. Android Lint only
-// sees direct R references, so compare those labels with the host's actual calls.
-const hookRoot = path.join(repositoryRoot, "system-module/src/main/java/dev/hyperears/hook") + path.sep;
-const usedCards = new Set(files.filter(f => f.startsWith(hookRoot) && f.endsWith(".kt"))
-  .flatMap(file => [...readFileSync(file, "utf8").matchAll(/\bcardText\("(\w+)"\)/g)].map(m => m[1])));
+// Android merges all values files into R. Keep screen labels independent of MiLink-only exports.
+const moduleRoot = "system-module/src/main/";
+const cardKeys = new Set();
+const appUses = new Map();
+for (const file of files) {
+  const name = relative(file);
+  if (!name.startsWith(moduleRoot) || !/\.(kt|java|xml)$/.test(name)) continue;
+  const source = readFileSync(file, "utf8");
+  for (const [, key] of source.matchAll(/\bcardText\(\s*"(\w+)"\s*\)/g)) {
+    if (!name.startsWith(moduleRoot + "java/dev/hyperears/hook/")) {
+      failures.push(name + ": use Android resources outside MiLink for " + key);
+    }
+    cardKeys.add(key);
+  }
+  for (const [, key] of source.matchAll(/(?:(?<!android\.)\bR\.string\.|@string\/)(\w+)/g)) {
+    appUses.set(key, name);
+  }
+}
 for (const file of files.filter(f => f.endsWith(path.sep + "card_strings.xml"))) {
-  const keys = new Set([...readFileSync(file, "utf8").matchAll(/<string name="(\w+)">/g)].map(m => m[1]));
-  for (const key of usedCards) if (!keys.has(key)) failures.push(`${relative(file)}: missing MiLink label ${key}`);
-  for (const key of keys) if (!usedCards.has(key)) failures.push(`${relative(file)}: unused MiLink label ${key}`);
+  const keys = new Set([...readFileSync(file, "utf8").matchAll(/<string\b[^>]*\bname="(\w+)"/g)].map(m => m[1]));
+  for (const key of cardKeys) if (!keys.has(key)) failures.push(`${relative(file)}: missing MiLink label ${key}`);
+  for (const key of keys) {
+    if (!cardKeys.has(key)) failures.push(`${relative(file)}: unused MiLink label ${key}`);
+  }
+}
+for (const key of cardKeys) {
+  if (appUses.has(key)) failures.push(`${appUses.get(key)}: Android UI uses MiLink-only label ${key}`);
 }
 
 if (failures.length > 0) {

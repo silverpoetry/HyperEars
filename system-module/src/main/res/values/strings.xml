@@ -48,6 +48,7 @@
     <string name="checking_for_updates">Checking for updates</string>
     <string name="checking_root_permission">Checking Root permission</string>
     <string name="clear_search">Clear search</string>
+    <string name="close_dialog">Close</string>
     <string name="collapse">Collapse</string>
     <string name="command_timed_out">Command timed out</string>
     <string name="compatibility">Compatibility</string>
@@ -350,6 +351,7 @@
     <string name="waiting_for_response">Waiting for response</string>
     <string name="waiting_for_scoped_processes">Waiting for scoped processes</string>
     <string name="waiting_for_to_exit">Waiting for %1$s to exit</string>
+    <string name="wind_noise_mode">Wind noise reduction</string>
     <string name="xposed_description">Third-party headset integration for Xiaomi HyperOS and MiLink.</string>
     <string name="yield_control_at_runtime">Yield control at runtime</string>
     <string name="yield_control_to">Yield control to %1$s</string>
@@ -372,5 +374,4 @@
         <item quantity="one">This connection · %1$d record</item>
         <item quantity="other">This connection · %1$d records</item>
     </plurals>
-    <string name="close_dialog">Close</string>
 </resources>
