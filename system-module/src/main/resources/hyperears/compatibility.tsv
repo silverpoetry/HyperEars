@@ -11,6 +11,7 @@ oneplus-buds-4	@oneplus	OnePlus Buds 4	-	oneplus-buds-4	TWS	VERIFIED	COMPONENT	n
 oneplus-buds-opo-family	@oneplus	@oneplus_buds_family	OnePlus Buds Pro 2|OnePlus Buds Pro 3|OnePlus Buds 3|OnePlus Buds Pro|一加 Buds Pro 2	oneplus-buds-opo-family	TWS	FAMILY_PROBE	COMPONENT	noise_cancellation_off_ambient	oneplus-opo-protocol.md
 starring-ultra	@starring	StarRing Ultra	-	starring-ultra	TWS	VERIFIED	COMPONENT	modes_wind	starring-ultra-protocol.md
 starring-family	@starring	@other_starring_headsets	-	starring-family	MIXED	STANDARD_FALLBACK	SYSTEM	none	starring-ultra-protocol.md
+zhuaudio-t60	竹林鸟 / ZhuAudio	T60	ZhuAudio T60	zhuaudio-t60	TWS	REFERENCE_PROTOCOL	COMPONENT	none	zhuaudio-t60-protocol.md
 dailing-t3	@dailing	T3	-	dailing-t3	TWS	VERIFIED	LEFT_RIGHT	noise_cancellation_off_ambient_game_mode	dailing-t3-protocol.md
 swarmoo-mo3-pro	@swarmoo	MO3 PRO	-	swarmoo-mo3-pro	TWS	VERIFIED	COMPONENT	modes_wind	swarmoo-mo3-protocol.md
 swarmoo-family	@swarmoo	@other_swarmoo_headsets	-	swarmoo-family	MIXED	STANDARD_FALLBACK	SYSTEM	none	swarmoo-mo3-protocol.md
