@@ -190,6 +190,43 @@ for (const coreScope of coreScopes) {
   if (!visiblePackages.has(coreScope)) failures.push(`AndroidManifest.xml queries: missing core package ${coreScope}`);
 }
 
+// Check provenance at review time. The app resolves bundled drawables without a runtime index.
+const artwork = new Set();
+const registry = readFileSync("docs/headset-artwork.md", "utf8");
+for (const line of registry.split(/\r?\n/)) {
+  const match = /^\|\s*\x60(headset_[a-z0-9_]{1,100})\x60\s*\|([^|]*)\|([^|]*)\|/.exec(line);
+  if (!match) continue;
+  const [, id, author, license] = match;
+  if (artwork.has(id)) failures.push("Duplicate artwork entry: " + id);
+  if (!author.trim() || !license.trim()) failures.push("Missing author or license: " + id);
+  artwork.add(id);
+}
+const drawables = new Set();
+for (const file of files) {
+  const name = relative(file);
+  if (!/^system-module\/src\/main\/res\/drawable[^/]*\/headset_/.test(name)) continue;
+  const id = path.parse(name).name;
+  if (!artwork.has(id)) failures.push(name + ": document author, source and distribution rights in docs/headset-artwork.md");
+  if (name !== "system-module/src/main/res/drawable-nodpi/" + id + ".png") {
+    failures.push(name + ": expected a bundled PNG in drawable-nodpi");
+    continue;
+  }
+  drawables.add(id);
+  const bytes = readFileSync(file);
+  if (bytes.length < 33 || bytes.toString("hex", 0, 8) !== "89504e470d0a1a0a" ||
+      bytes.toString("ascii", 12, 16) !== "IHDR" ||
+      [16, 20].some(offset => bytes.readUInt32BE(offset) < 1 || bytes.readUInt32BE(offset) > 4096)) {
+    failures.push(name + ": invalid PNG header or dimensions outside 1–4096 px");
+  }
+}
+for (const id of artwork) if (!drawables.has(id)) failures.push("Missing bundled artwork: " + id);
+for (const file of files) {
+  if (!relative(file).startsWith("integration/src/main/") || !file.endsWith(".kt")) continue;
+  for (const [, id] of readFileSync(file, "utf8").matchAll(/HeadsetArtworkId\("([^"]+)"\)/g)) {
+    if (!drawables.has(id)) failures.push(relative(file) + ": missing drawable " + id);
+  }
+}
+
 // Labels consumed in MiLink travel via the module class loader. Android Lint only
 // sees direct R references, so compare those labels with the host's actual calls.
 const hookRoot = path.join(repositoryRoot, "system-module/src/main/java/dev/hyperears/hook") + path.sep;
