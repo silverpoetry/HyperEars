@@ -13,6 +13,11 @@ HyperEars 根据公开协议实现 QCY 耳机接入 MiLink 所需的最小子集
 - `crosskyc50s`；
 - `qcycrosskyc50s`。
 
+MeloBuds N20 / HT20 另有精确候选（`qcymelobudsn20`、`melobudsn20`、`qcyht20`），与 C50S
+候选分开。N20 使用 `A002` 服务和带 `FE DC` 前缀的独立双向帧，不复用本页的 `0C` 格式；
+其专用会话已实现三态查询、写入与状态回读，验证范围单独记录。详见
+[MeloBuds N20 取证记录](qcy-melobuds-n20-protocol.md)。
+
 名称以 `QCY` 或 `Crossky` 开头的标准蓝牙耳机可以进入同协议家族探测。名称只用于选择
 候选 Adapter，不会直接开放私有电量或噪声控制。HyperOS 已原生接管的耳机仍由平台保留，
 不会进入 QCY 匹配链。

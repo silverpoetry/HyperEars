@@ -138,6 +138,7 @@
 
 | 型号 | 电量 | 模式 | 证据 |
 | --- | --- | --- | --- |
+| QCY MeloBuds N20 | 组件电量 | 降噪 / 关闭 / 通透 | [原版实测](qcy-melobuds-n20-protocol.md) |
 | Crossky C50S / QYCC50S | 组件电量 | 降噪 / 关闭 / 通透 | [公开实现](qcy-standard-gatt-protocol.md) |
 | 其他名称符合 QCY / Crossky 规则的耳机 | 组件电量 | 降噪 / 关闭 / 通透 | [家族探测](qcy-standard-gatt-protocol.md) |
 
@@ -219,6 +220,7 @@
 | Bose | 其他 Bose BMAP 耳机 | Bose Hearphones、Bose ProFlight、Bose Hearphones II、Bose SoundSport、Bose SoundSport Pulse、Bose QuietControl 30、Bose SoundSport Free、Bose Sport Earbuds、Bose Sport Open Earbuds、Bose Ultra Open Earbuds |
 | Edifier / 漫步者 | W820 / W830 / W860 系列 | W820NB、W830NB、W860NB |
 | NiceHCK / YuanDao | NiceHCK YuanDao OriG in | 原道 |
+| QCY | QCY MeloBuds N20 | QCY HT20 |
 | Dreame / TheAstro | Dreame Flo S2 | FloS2 |
 | Technics | 其他 EAH-AZ 系列 | EAH-AZ60、EAH-AZ60M2、EAH-AZ70、EAH-AZ100 |
 | Samsung | Galaxy Buds2 Pro | 三星、SM-R510 |

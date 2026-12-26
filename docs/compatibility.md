@@ -81,6 +81,7 @@ Air3 Pro、3e 和其他 TWS 家族候选使用 GAIA RFCOMM 服务 `0837`，3e �
 | --- | --- |
 | [StarRing Ultra](starring-ultra-protocol.md) | 使用 GATT 特征 `7777/8888`，厂商 RFCOMM 为备用端点 |
 | NiceHCK YuanDao OriG in | 以型号名称选择候选，连接 RFCOMM 服务 `a100`，电量与模式分别确认 |
+| [QCY MeloBuds N20 / HT20](qcy-melobuds-n20-protocol.md) | 使用 A002 伴生端点。按耳机回报显示左右耳电量与降噪、关闭、通透。原版实测，维护版待复核。 |
 | [QCY / Crossky](qcy-standard-gatt-protocol.md) | 先尝试音频设备上的 GATT 服务。需要独立控制端点时按 `0x521C` 扫描最多 8 秒，再核对关联地址或精确 `-APP` 名称 |
 | [Dreame / TheAstro FloS2](flos2-sport-protocol.md) | 使用 AC00 GATT，整机电量以 10% 为一档。标准、游泳、人声和增强音效按回读更新 |
 | [贝壳王子 MO3 PRO](swarmoo-mo3-protocol.md) | 两条特征各自确认状态。标准降噪写入自适应档。[单耳复核](https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-7641694782)覆盖左右单耳及恢复双耳 |
