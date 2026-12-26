@@ -111,6 +111,7 @@
 | 型号 | 电量 | 模式 | 证据 |
 | --- | --- | --- | --- |
 | Robin / 知更鸟 | 左右耳电量 | 降噪 / 关闭 / 通透 | [公开实现](moondrop-robin-protocol.md) |
+| ENDLESS SUMMER | 组件电量 | 降噪 / 关闭 / 通透 | [原版实测](moondrop-endless-summer-protocol.md) |
 | Pudding | 组件电量 | 降噪（自适应） / 关闭 / 通透 / 抗风噪 | [实机验证](moondrop-pudding-protocol.md) |
 | MIRAGE（初音未来） | 组件电量 | 基础降噪 / 关闭 / 通透 | [实机验证](moondrop-mirage-protocol.md) |
 | ZZZ-ANGELS-OWS（妄想天使） | 左右耳电量 | 无 | [实机验证](moondrop-zzz-angels-protocol.md) |
@@ -220,6 +221,7 @@
 | Bose | 其他 Bose BMAP 耳机 | Bose Hearphones、Bose ProFlight、Bose Hearphones II、Bose SoundSport、Bose SoundSport Pulse、Bose QuietControl 30、Bose SoundSport Free、Bose Sport Earbuds、Bose Sport Open Earbuds、Bose Ultra Open Earbuds |
 | Edifier / 漫步者 | W820 / W830 / W860 系列 | W820NB、W830NB、W860NB |
 | NiceHCK / YuanDao | NiceHCK YuanDao OriG in | 原道 |
+| MOONDROP / 水月雨 | ENDLESS SUMMER | 无尽夏 |
 | QCY | QCY MeloBuds N20 | QCY HT20 |
 | Dreame / TheAstro | Dreame Flo S2 | FloS2 |
 | Technics | 其他 EAH-AZ 系列 | EAH-AZ60、EAH-AZ60M2、EAH-AZ70、EAH-AZ100 |
@@ -277,3 +279,4 @@
 | WH-1000XM4 | 握手重试、重连、整机电量、降噪 / 关闭 / 环境声 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | WF-1000XM6 | 左右耳与盒电量、三态切换与耳机按键回读 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | QCY MeloBuds N20 | 重连、双耳电量与单耳入盒、三态控制及回读、QCY Audio 跳转与退避恢复 | 维护版实测 | REDMI K80 Pro / HyperOS 4.0.4.0 / QCY Audio 1.2.3 | [5ed61dfe](https://github.com/silverpoetry/HyperEars/commit/5ed61dfe) | [详情](https://github.com/silverpoetry/HyperEars/pull/171#issuecomment-8027013945) |
+| ENDLESS SUMMER | 三路电量、三态写入与回读、手势、重连和退避 | 原版实测，维护版待复核 | REDMI K90 Pro Max / HyperOS 4 | [57e2187](https://github.com/silverpoetry/HyperEars/commit/57e2187) | [详情](https://github.com/silverpoetry/HyperEars/pull/165) |
