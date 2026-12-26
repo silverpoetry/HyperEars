@@ -192,6 +192,7 @@
     <string name="noise_cancellation_off">降噪 / 關閉</string>
     <string name="noise_cancellation_off_ambient">降噪 / 關閉 / 通透</string>
     <string name="noise_cancellation_off_ambient_game_mode">降噪 / 關閉 / 通透；遊戲模式</string>
+    <string name="noise_cancellation_off_ambient_spatial_audio">降噪 / 關閉 / 通透；空間音訊</string>
     <string name="noise_control_modes">降噪模式</string>
     <string name="none">無</string>
     <string name="none_four_sound_effect_levels">無（音效四檔）</string>

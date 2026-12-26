@@ -192,6 +192,7 @@
     <string name="noise_cancellation_off">ノイズキャンセリング / オフ</string>
     <string name="noise_cancellation_off_ambient">ノイズキャンセリング / オフ / 外音取り込み</string>
     <string name="noise_cancellation_off_ambient_game_mode">ノイズキャンセリング / オフ / 外音取り込み、ゲームモード</string>
+    <string name="noise_cancellation_off_ambient_spatial_audio">ノイズキャンセリング / オフ / 外音取り込み、空間オーディオ</string>
     <string name="noise_control_modes">ノイズ制御モード</string>
     <string name="none">なし</string>
     <string name="none_four_sound_effect_levels">なし（音質設定 4 種類）</string>

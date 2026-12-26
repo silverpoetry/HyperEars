@@ -224,6 +224,66 @@ class SennheiserGaiaWireCodecTest {
     }
 
     @Test
+    fun parsesTwsThreeWayBatteryPercentAndInCaseSentinel() {
+        assertEquals(
+            SennheiserGaiaWireCodec.TwsBatteryPercent(100, 100, 100),
+            SennheiserGaiaWireCodec.parseTwsBatteryPercent(hex("64 64 64")),
+        )
+        assertEquals(
+            SennheiserGaiaWireCodec.TwsBatteryPercent(null, 100, 100),
+            SennheiserGaiaWireCodec.parseTwsBatteryPercent(hex("FF 64 64")),
+        )
+        assertEquals(
+            SennheiserGaiaWireCodec.TwsBatteryPercent(100, null, 100),
+            SennheiserGaiaWireCodec.parseTwsBatteryPercent(hex("64 FF 64")),
+        )
+        assertNull(SennheiserGaiaWireCodec.parseTwsBatteryPercent(hex("65 64 64")))
+        assertNull(SennheiserGaiaWireCodec.parseTwsBatteryPercent(hex("FF FF FF")))
+        assertNull(SennheiserGaiaWireCodec.parseTwsBatteryPercent(hex("64")))
+        assertNull(SennheiserGaiaWireCodec.parseTwsBatteryPercent(hex("64 64")))
+    }
+
+    @Test
+    fun parsesTwsBatteryChargingStatus() {
+        assertHex("FF 03 00 00 04 95 06 02", SennheiserGaiaWireCodec.queryBatteryCharging)
+        assertEquals(
+            SennheiserGaiaWireCodec.TwsBatteryCharging(leftCharging = false, rightCharging = false),
+            SennheiserGaiaWireCodec.parseTwsBatteryCharging(hex("00 00")),
+        )
+        assertEquals(
+            SennheiserGaiaWireCodec.TwsBatteryCharging(leftCharging = true, rightCharging = false),
+            SennheiserGaiaWireCodec.parseTwsBatteryCharging(hex("01 00")),
+        )
+        assertEquals(
+            SennheiserGaiaWireCodec.TwsBatteryCharging(leftCharging = true, rightCharging = true),
+            SennheiserGaiaWireCodec.parseTwsBatteryCharging(hex("01 01")),
+        )
+        assertEquals(
+            SennheiserGaiaWireCodec.TwsBatteryCharging(leftCharging = false, rightCharging = false),
+            SennheiserGaiaWireCodec.parseTwsBatteryCharging(hex("02 00")),
+        )
+        assertNull(SennheiserGaiaWireCodec.parseTwsBatteryCharging(hex("03 00")))
+        assertNull(SennheiserGaiaWireCodec.parseTwsBatteryCharging(hex("01")))
+    }
+
+    @Test
+    fun spatialAudioFramesMatchCapturedMtw5WireFormat() {
+        assertHex(
+            "FF 03 00 01 04 95 00 07 1B",
+            SennheiserGaiaWireCodec.registerNotification(
+                SennheiserGaiaWireCodec.FEATURE_SPATIAL_AUDIO,
+            ),
+        )
+        assertHex(
+            "FF 03 00 07 04 95 36 06 01 00 00 00 00 00 00",
+            SennheiserGaiaWireCodec.initSpatialAudio,
+        )
+        assertHex("FF 03 00 00 04 95 36 05", SennheiserGaiaWireCodec.querySpatialAudioState)
+        assertHex("FF 03 00 01 04 95 36 04 01", SennheiserGaiaWireCodec.setSpatialAudio(true))
+        assertHex("FF 03 00 01 04 95 36 04 00", SennheiserGaiaWireCodec.setSpatialAudio(false))
+    }
+
+    @Test
     fun acceptsOnlyBooleanMasterSwitchPayloads() {
         assertEquals(false, SennheiserGaiaWireCodec.parseToggle(hex("00")))
         assertEquals(true, SennheiserGaiaWireCodec.parseToggle(hex("01")))

@@ -14,6 +14,7 @@ internal enum class HeadsetProperty(val getter: String, val component: String, v
     BATTERY("getPowers", "component4", List::class.java),
     MODE("getMode", "component5", Integer.TYPE),
     SWITCH("getSwitchState", "component8", Integer.TYPE),
+    AUDIO_EFFECT("getAudioEffectState", "component10", Integer.TYPE),
 }
 
 private fun Class<*>.boxed(): Class<*> = when (this) {

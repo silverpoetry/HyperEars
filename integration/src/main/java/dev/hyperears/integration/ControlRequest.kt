@@ -36,6 +36,12 @@ sealed interface StandardControlRequest : ControlRequest {
     data class SetNoiseMode(
         val mode: NoiseMode,
     ) : StandardControlRequest
+
+    @Serializable
+    @SerialName("standard.set_spatial_audio")
+    data class SetSpatialAudio(
+        val enabled: Boolean,
+    ) : StandardControlRequest
 }
 
 /**
@@ -78,6 +84,9 @@ object StandardControlRequestContract : ControlRequestContract {
         request is StandardControlRequest.SetNoiseMode ->
             adapter.effectiveCapabilities().noiseControl &&
                 request.mode in adapter.effectiveSupportedNoiseModes()
+
+        request is StandardControlRequest.SetSpatialAudio ->
+            adapter.effectiveCapabilities().spatialAudio
 
         else -> false
     }
