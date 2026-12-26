@@ -241,10 +241,8 @@ class SonyEarbudAdapterTest {
     }
 
     @Test
-    fun wh1000xm6QueriesAndUnlocksNoiseControlFromModernAmbientFrames() {
-        // Captured on a WH-1000XM6 (fw 3.x) on 2026-12-26. The headset answers a 0x19 query
-        // with the nine-byte 2026 layout, and a 0x17 query only with a seven-byte all-zero
-        // stand-in — so a STANDARD dialect here left the card with no modes to offer.
+    fun wh1000xm6UnlocksNoiseControlFromModernAmbientFrames() {
+        // WH-1000XM6 firmware 3.x, captured in #183.
         val adapter = resolve("WH-1000XM6")
 
         adapter.beginHandshake()
@@ -264,7 +262,7 @@ class SonyEarbudAdapterTest {
 
     @Test
     fun wh1000xm6IgnoresTheSeventeenStandInReply() {
-        // What a 0x17 query actually gets from a WH-1000XM6: seven zero bytes. Not a state.
+        // The separate 0x17 probe in #183 returned a placeholder with five zero data bytes.
         val adapter = resolve("WH-1000XM6")
         adapter.beginHandshake()
         adapter.receive(command(0, "01 00 03 00 30 32 00 00"))
@@ -351,6 +349,25 @@ class SonyEarbudAdapterTest {
                 .single()
                 .mode,
         )
+    }
+
+    @Test
+    fun wh1000xm6KeepsSingleBatteryAndUsesModernQueriesAndWritesOnlyForXm6() {
+        for ((model, query) in listOf("WH-1000XM5" to "66 15", "WH-1000XM6" to "66 19")) {
+            val session = requireNotNull(resolve(model).protocolSession)
+            session.initialReadCommands()
+            session.offer(command(0, "01 00 03 00 30 32 00 00"))
+            session.drainImmediateCommands()
+            session.offer(ack(1))
+            assertArrayEquals(bytes("22 00"), decode(session.drainImmediateCommands().single()).payload)
+            session.offer(ack(0))
+            assertArrayEquals(bytes(query), decode(session.drainImmediateCommands().single()).payload)
+            if (model == "WH-1000XM6") {
+                session.offer(ack(1))
+                val commands = session.encode(StandardControlRequest.SetNoiseMode(NoiseMode.ANC))
+                assertArrayEquals(bytes("68 19 01 01 00 00 14 00 00"), decode(commands.single()).payload)
+            }
+        }
     }
 
     @Test
