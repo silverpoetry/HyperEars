@@ -235,6 +235,7 @@ for (const file of files) {
 const moduleRoot = "system-module/src/main/";
 const cardKeys = new Set();
 const appUses = new Map();
+const uiLabels = new Set();
 for (const file of files) {
   const name = relative(file);
   if (!name.startsWith(moduleRoot) || !/\.(kt|java|xml)$/.test(name)) continue;
@@ -245,8 +246,13 @@ for (const file of files) {
     }
     cardKeys.add(key);
   }
-  for (const [, key] of source.matchAll(/(?:(?<!android\.)\bR\.string\.|@string\/)(\w+)/g)) {
-    appUses.set(key, name);
+  if (name === moduleRoot + "res/values/strings.xml") {
+    for (const [, kind, key] of source.matchAll(/<(string|plurals)\b[^>]*\bname="(\w+)"/g)) {
+      uiLabels.add(kind + "." + key);
+    }
+  }
+  for (const [, kind, key] of source.matchAll(/(?:(?<!android\.)\bR\.|@)(string|plurals)[./](\w+)/g)) {
+    appUses.set(kind + "." + key, name);
   }
 }
 for (const file of files.filter(f => f.endsWith(path.sep + "card_strings.xml"))) {
@@ -257,7 +263,11 @@ for (const file of files.filter(f => f.endsWith(path.sep + "card_strings.xml")))
   }
 }
 for (const key of cardKeys) {
-  if (appUses.has(key)) failures.push(`${appUses.get(key)}: Android UI uses MiLink-only label ${key}`);
+  const file = appUses.get("string." + key);
+  if (file) failures.push(`${file}: Android UI uses MiLink-only label ${key}`);
+}
+for (const label of uiLabels) {
+  if (!appUses.has(label)) failures.push("Unused Android UI label " + label);
 }
 
 if (failures.length > 0) {

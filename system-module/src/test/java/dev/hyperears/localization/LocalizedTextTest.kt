@@ -77,13 +77,13 @@ class LocalizedTextTest {
             "ja" to "設定", "ko" to "설정")
         val base = TestStrings.translations.getValue("en")
         val expected = base.keys.filterNot { it.endsWith(".one") }.toSet()
-        val cardKeys = TestStrings.cards.getValue("en").keys
+        val baseCards = TestStrings.cards.getValue("en")
         val argument = Regex("""%\d+\$[a-zA-Z]""")
         fun arguments(value: String) = argument.findAll(value).map { it.value }.sorted().toList()
         for ((language, strings) in TestStrings.translations) {
             val cards = TestStrings.cards.getValue(language)
             assertEquals(language, expected, strings.keys.filterNot { it.endsWith(".one") }.toSet())
-            assertEquals(language, cardKeys, cards.keys)
+            assertEquals(language, baseCards.keys, cards.keys)
             assertTrue(strings.keys.intersect(cards.keys).isEmpty())
             labels[language]?.let { assertEquals(it, strings.getValue("settings")) }
             for ((key, text) in strings) {
@@ -92,6 +92,7 @@ class LocalizedTextTest {
             }
             for ((key, text) in cards) {
                 assertTrue("$language/$key", text.isNotBlank())
+                assertEquals("$language/$key", arguments(baseCards.getValue(key)), arguments(text))
                 assertEquals("$language/$key", text, CardText.text(key, language))
             }
         }

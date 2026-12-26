@@ -374,7 +374,7 @@
     <string name="headset_art_preview">이어폰 미리보기</string>
     <string name="headset_art_preview_summary">기기 설정을 바꾸지 않고 모양과 색상을 확인하세요.</string>
     <string name="headset_shape_override">표시할 모양</string>
-    <string name="headset_preview_tip">홈에서 이어폰 아이콘을 눌러 색상을 저장하세요. 연결 애니메이션은 디버그의 ‘슈퍼 아일랜드 미리보기’에서 확인할 수 있습니다.</string>
+    <string name="headset_preview_tip">홈에서 이어폰 아이콘을 눌러 색상을 저장하세요. 디버그에서 연결 시 배터리 팝업과 슈퍼 아일랜드에 표시되는 애니메이션을 미리 볼 수 있습니다.</string>
     <string name="headset_shape">모양</string>
     <string name="headset_shape_auto">자동</string>
     <string name="headset_shape_in_ear">커널형</string>
