@@ -4,12 +4,14 @@
 
 ## [Unreleased]
 
-## [5.1.0] - 2026-12-26
+## [5.100.0] - 2026-12-26
+
+连接耳机后，点首页的耳机图标就能为它选色。新版本还带来了连接动画、QCY MeloBuds N20 适配，以及三星和索尼耳机的控制改进。
 
 ### 耳机外观和连接动画
 
 - 首页会按型号显示耳机外形。点设备名左侧的耳机图标，可以从五种配色中选择，也可以自定义颜色。每副耳机单独记住你的选择。
-- 现在提供九种耳机外形，覆盖头戴、半入耳、耳夹、耳挂等款式。支持的桌面电量弹窗和超级岛会播放对应的转动动画，融合设备中心的列表和展开卡片也会显示所选配色。首次连接或刚换色时，系统可能先显示默认图。
+- 提供九种耳机外形，覆盖头戴、半入耳、耳夹、耳挂等款式。支持的桌面电量弹窗和超级岛会播放对应的转动动画，融合设备中心的列表和展开卡片也会显示所选配色。首次连接或刚换色时，系统可能先显示默认图。
 - 在「设置 → 调试 → 耳机外观预览」里可以试用不同款式和颜色。通用设备或手动指定适配器的耳机，还可以在「强制适配器」里更正显示款式。
 
 ### 设备支持和修复
@@ -21,7 +23,7 @@
 ### 启动与存储
 
 - 蓝牙扩展和 MiLink 会复用已确认的系统接口，减少进程重启时的重复扫描。融合设备中心在后台准备耳机图片，列表和展开卡片共用已处理的图片。
-- 不同颜色共用一份底图。超级岛动画在本机按需生成，最多保留三组款式与颜色。安装包从约 8.98 MB 减至 6.90 MB。
+- 不同颜色共用一份底图。超级岛动画在本机按需生成，最多保留三组款式与颜色。安装包从约 8.98 MB 减至 6.90 MB，缩小约 23%。
 
 ### 使用说明
 
@@ -1199,8 +1201,8 @@ MOONDROP Pudding 实机适配；同时更新 Android、Kotlin 与 Gradle 构建�
 - Release 构建改用独立环境变量签名，不再使用 debug 证书。
 - 增加 CI、标签发布、APK 签名验证和 SHA-256 产物。
 
-[Unreleased]: https://github.com/silverpoetry/HyperEars/compare/v5.1.0...HEAD
-[5.1.0]: https://github.com/silverpoetry/HyperEars/compare/v5.0.0...v5.1.0
+[Unreleased]: https://github.com/silverpoetry/HyperEars/compare/v5.100.0...HEAD
+[5.100.0]: https://github.com/silverpoetry/HyperEars/compare/v5.0.0...v5.100.0
 [5.0.0]: https://github.com/silverpoetry/HyperEars/compare/v4.1.0...v5.0.0
 [4.1.0]: https://github.com/silverpoetry/HyperEars/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/silverpoetry/HyperEars/compare/v3.5.0...v4.0.0
