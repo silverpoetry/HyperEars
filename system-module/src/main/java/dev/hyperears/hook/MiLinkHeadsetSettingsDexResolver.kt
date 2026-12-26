@@ -1,6 +1,6 @@
 package dev.hyperears.hook
 
-import org.luckypray.dexkit.DexKitBridge
+import dev.hyperears.presentation.NativeHostScan
 import java.lang.reflect.Method
 import java.util.concurrent.CompletableFuture
 
@@ -23,12 +23,8 @@ internal object MiLinkHeadsetSettingsDexResolver {
         appClassLoader: ClassLoader,
         serviceInfoClass: Class<*>,
     ): Resolution = runCatching {
-        loadNativeLibrary()
-        val candidates = DexKitBridge.create(apkPath).use { bridge ->
-            // This fallback runs once during MiLink process initialization. A single worker is
-            // sufficient and avoids briefly consuming all available cores on an unknown build.
-            bridge.setThreadNum(1)
-            bridge.findMethod {
+        val candidates = NativeHostScan(apkPath).use { scan ->
+            scan.dex.findMethod {
                 searchPackages(HEADSET_PACKAGE)
                 matcher {
                     returnType = CompletableFuture::class.java.name
@@ -56,20 +52,11 @@ internal object MiLinkHeadsetSettingsDexResolver {
         Resolution(null, "error:${error.javaClass.simpleName}")
     }
 
-    private fun loadNativeLibrary() {
-        nativeLibraryLoaded
-    }
-
-    private val nativeLibraryLoaded: Unit by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        System.loadLibrary(DEXKIT_LIBRARY)
-    }
-
     private const val HEADSET_PACKAGE = "com.miui.circulate.api.protocol.headset"
     private const val SERVICE_INFO_CLASS =
         "com.miui.circulate.api.service.CirculateServiceInfo"
     private const val CONTROLLER_LOG_TAG = "HeadsetServiceController"
     private const val OPERATION_LOG_MESSAGE = "switch to headset activity"
-    private const val DEXKIT_LIBRARY = "dexkit"
     private const val COMPLETABLE_FUTURE_SUPPLY_ASYNC =
         "Ljava/util/concurrent/CompletableFuture;->supplyAsync(" +
             "Ljava/util/function/Supplier;Ljava/util/concurrent/Executor;)" +
