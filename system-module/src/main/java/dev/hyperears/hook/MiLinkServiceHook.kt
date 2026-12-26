@@ -73,11 +73,17 @@ internal class MiLinkServiceHook : HookContext() {
     @Volatile
     private var headsetDetailExtension: MiLinkHeadsetDetailExtension? = null
 
+    private val artwork = if (Application.getProcessName() == "com.milink.service:ui") {
+        MiLinkArtwork({ context }, ::stateForAddress)
+    } else null
+
     override fun install() {
+        artwork?.install(this)
         settingsSubscription = ModuleSettingsRuntime.observe { updated ->
-            val wasPaused = settings.modulePaused
+            val previous = settings
             settings = updated
-            if (updated.modulePaused && !wasPaused) clearModuleState()
+            if (updated.modulePaused && !previous.modulePaused) clearModuleState()
+            if (previous.modulePaused != updated.modulePaused || previous.devices != updated.devices) artwork?.refreshAll()
         }
         hookApplicationContext()
         val runtimeClasses = listOf(
@@ -205,6 +211,7 @@ internal class MiLinkServiceHook : HookContext() {
                 val address = serviceAddress
                     ?.takeIf(::isTargetAddress)
                     ?: args.firstNotNullOfOrNull(::headsetAddress)
+                artwork?.bind(root, address)
                 if (address == null) return@hookAfter
                 extension.bind(
                     root = root,
@@ -494,6 +501,7 @@ internal class MiLinkServiceHook : HookContext() {
                     MiLinkDeviceOwnershipRegistry.Owner.SYSTEM -> {
                         knownAddresses.remove(normalizeAddress(address))
                         headsetDetailExtension?.unbind(address)
+                        artwork?.refresh(address)
                         if (decision.systemOwnershipNewlyClaimed) {
                             publishSystemOwnershipClaim(address)
                             ModuleLog.debug(
@@ -711,6 +719,7 @@ internal class MiLinkServiceHook : HookContext() {
         state.address?.let {
             val normalized = normalizeAddress(it)
             val systemOwned = deviceOwnership.isSystemOwned(it)
+            artwork?.refresh(normalized)
             if (state.sessionActive && !systemOwned) {
                 knownAddresses += normalized
                 receipts.observeStateAccepted(state, sessionToken)
@@ -746,6 +755,7 @@ internal class MiLinkServiceHook : HookContext() {
         knownAddresses.remove(normalized)
         receipts.remove(normalized)
         headsetDetailExtension?.unbind(address)
+        artwork?.refresh(address)
         ModuleLog.debug(
             "MiLink",
             "received shared system ownership address=${maskBluetoothAddress(address)} " +

@@ -8,21 +8,22 @@ import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/** Standalone experiment. No app component, LSPosed hook, network or exported provider. */
+/** Standalone check of the shipped encoder and cache. No app component, LSPosed hook, network or exported provider. */
 object PreviewProbe {
     @JvmStatic
     fun main(args: Array<String>) {
-        require(args.size > 1) { "Expected a working directory and [pair:]PRESET or [pair:]#RRGGBB colors" }
+        require(args.size > 1) { "Expected a directory and [pair:][SHAPE:]PRESET or #RRGGBB" }
         val folder = File(args.first(), "ears-motion")
-        val cache = ClipPreview(folder)
+        val cache = MotionClipCache(folder)
         val serial = Executors.newSingleThreadExecutor()
         try {
             for (arg in args.drop(1)) {
-                val color = arg.removePrefix("pair:")
+                val color = arg.substringAfterLast(':')
+                val shape = arg.removePrefix("pair:").substringBefore(':', "CLIP").let(HeadsetShape::valueOf)
                 val finish = requireNotNull(HeadsetFinish.fromStorage(color)) { "Unknown finish $color" }
-                val appearance = HeadsetAppearance(HeadsetShape.CLIP.artwork, finish)
+                val appearance = HeadsetAppearance(shape.artwork, finish)
                 val request = checkNotNull(ClipRequest.from(appearance, arg.startsWith("pair:")))
-                check(ClipRequest.from(appearance.copy(artwork = HeadsetShape.BEAN.artwork), false) == null)
+                check(ClipRequest.from(appearance.copy(artwork = HeadsetShape.OVER_EAR.artwork), false) == null)
                 val first = request.slots.first().hostName
                 val warm = cache.lookup(request, first) != null
                 val start = SystemClock.elapsedRealtimeNanos()

@@ -1,15 +1,18 @@
 # 耳机图片在各个界面的来源
 
-在 HyperEars 里给一副耳机选颜色，首页和支持的桌面连接弹窗会跟随。其他界面由各自的系统组件选图。
+在首页为一副耳机选色后，支持的桌面连接弹窗、融合设备中心和超级岛连接提示会沿用这套外观。
+系统继续负责通知、窗口、布局和动画播放。下表区分已接入的图片位置和仍由系统选图的位置。
 想了解款式、配色和贡献方式，请看[耳机款式与素材](headset-artwork.md)。
 
 | 界面 | 谁选图 | 能传什么 | 当前处理 |
 | --- | --- | --- | --- |
 | HyperEars 首页、调试预览 | HyperEars | 本地图片与设备配色 | 九种款式，五款预设和自定义色 |
 | 桌面连接大弹窗 | 小米蓝牙扩展的快连控制器 | 耳机和盒子的 Drawable，宿主内部字段 | 模块创建的窗口使用本地图片，跟随配色 |
-| 当前连接短提示、超级岛 | 小米蓝牙扩展生成参数，SystemUI 展示 | 带读取授权的媒体 URI、格式、类型、类别 | 按布局和形态选内置动画，保持系统颜色 |
+| 当前连接短提示、超级岛 | 小米蓝牙扩展生成参数，SystemUI 展示 | 带读取授权的媒体 URI、格式、类型、类别 | 有缓存时播放同款同色的本机动画，否则沿用系统图 |
 | 带“连接”按钮的焦点通知 | 蓝牙扩展的另一条通知路径 | Android Icon，可引用静态 PNG | 设备发现和配对交给系统处理 |
-| 融合设备中心列表、设备贴片、耳机展开卡片 | MiLink | 耳机类型和部分设备 ID 选宿主资源 | 沿用宿主选图，模块主要走普通耳塞和头戴两种 |
+| 控制中心的融合设备列表 | MiLink 提供数据，系统界面插件绘制 | 设备图标 URI | 为接管的耳机提供配色缩略图 |
+| MiLink 本地列表和耳机展开卡片 | MiLink | 按耳机类型和部分设备 ID 选择本地资源 | 主图跟随同一份外观配置 |
+| 通用蓝牙卡片 | MiLink | 宿主资源 ID | 保留系统选图 |
 | 控制中心的媒体输出列表 | MiPlay 提供设备，系统界面插件绘制 | 可选的 Bitmap，空值时按类别选图 | 沿用系统的扁平设备图标 |
 | 蓝牙开关与快捷设备列表 | SystemUI、SettingsLib | 开关状态图标、设备类别或符合条件的元数据图 | 沿用系统图标 |
 | 蓝牙设置列表、设备详情 | 系统设置、SettingsLib | 列表按类别选图，高级详情可读主图、左右耳及盒子 URI | 保留系统行为 |
@@ -57,14 +60,24 @@ SystemUI `17.03.260226.r`、系统界面插件 `18.3.2.57.0` 和系统设置 `17
      服务回调可通过 `a0` 再次绑定主图。只有类型的 `HeadsetInfoView` 分支无法区分同款的多台设备。
 3. 类型 8、9 的细分查询参照 `qg.c`、`qg.d`，最后从 MiLink 自己的 `R.drawable` 取 ID。
    默认、2、4、7、8 分别对应上述五种通用图。类型 5、6 涉及 Apple。类型值还参与其他功能判断。
-4. 通用的 `com.miui.circulate.device.api.DeviceInfo.Builder.setIcon` 确实存在。
-   对应图标对象可携带包名和资源 ID，或 URI。检索结果和存储转换会处理它。
-   上述耳机分支自行按类型选图，未见它们读取这个字段。功能按钮也有自己的图标入口，和耳机主图分开。
+4. 控制中心的设备列表有单独的数据源。MiLink 的 `DeviceControlProvider.query` 返回含 `icon` 的设备信息。
+   系统界面插件的 `DeviceInfoWrapper` 会把类型 3 的 URI 转成 Android Icon，之后异步加载。
+   `DeviceInfo.Builder.setIcon` 在数据消费端参与构建，仅在 MiLink 进程中处理 Builder 无法覆盖该路径。
 
-HyperEars 的 `MiLinkCarrierIdentity` 目前用 `01010607` 和 `01013A04` 承载两类设备。
-计划让已接管的设备和首页共用 `HeadsetAppearance`，由型号决定款式、设备偏好决定配色。
-在每个界面的耳机主图绑定完成后，按地址核对当前会话，再为这张图设置缩略图。
-沿用宿主的尺寸、裁切和交互，保留原始设备 ID、类型和协议。系统原生设备、归属不明确的视图和读图失败都保留宿主图。
+### 模块如何提供图片
+
+`MiLinkArtwork` 在 MiLink 的 UI 进程中按连接地址读取 `HeadsetAppearance`。
+同一个缩略图用于以下两个位置。
+
+- 控制中心通过原设备查询获得图标。模块在缓存目录写入透明 PNG，经 MiLink 的
+  `com.milink.service.media.fileprovider` 授予 SystemUI 单个文件的只读权限。
+  `MiLinkDeviceIcon` 仅为匹配的耳机行提供 `{"t":3,"d":"content://…"}`，保留原始数据库内容。
+  切换颜色后通过 `content://com.milink.service.device/device/<设备地址>` 通知刷新。
+- 本地列表和展开卡片只向主图传资源 ID。模块在这两个绑定位置读取对应设备的缩略图，沿用宿主的尺寸、
+  裁切和交互。列表复用、异步加载和卡片刷新时重新核对绑定。暂停、断开或厂商接管时恢复宿主图片。
+
+`MiLinkCarrierIdentity` 仍用 `01010607` 和 `01013A04` 承载两类设备。外观与设备 ID、类型、协议相互独立。
+系统原生设备、归属不明确的行、通用蓝牙卡片和未确认使用的 `HeadsetInfoView` 保留宿主图。
 
 验证时让两副同型号、不同颜色的耳机同时连接，检查列表滚出再滚入、展开卡片、切换设备、断开和接管状态变化。
 异步读图完成时需再次核对当前视图绑定的耳机和配色。
@@ -96,7 +109,8 @@ HyperEars 的 `NativeWindowBridge` 只给模块绑定的控制器设置相应 Dr
 `ldi_<设备 ID>_tws_<名称>.mp4`。它通过 `com.xiaomi.bluetooth.fileprovider` 授予读取权限。
 该版本的 Provider 限定了共享目录，允许按 URI 授权。`res/xml/file_paths.xml` 中包含
 `files/my_internal_files/` 和 `cache/my_internal_cache/`。当前方法在没有型号 ID 时只查前者下的 `<名称>.mp4`。
-实验目录与宿主目录分离。实际接入还需验证独立文件名、授权时机和过期文件的清理，保留原始媒体文件。
+模块在前者下使用独立的 `hyperears/` 子目录，调用宿主的 `getResourceUri` 获取文件 URI 和读取授权。
+原始媒体文件保留。仅在当前耳机的连接短提示构造期间按图位传入就绪的 URI。
 `MiuiHeadsetIslandParam` 和 `StatusBarGuideParams` 描述左右内容和图标。
 SystemUI 的 `DeviceNotificationListenerImpl` 检查资源名、类型、格式和类别。
 `DeviceNotificationHandlerImpl.toIconInfo` 在 MP4 分支把 URI 字符串交给 `PicInfo.pic`。
@@ -133,7 +147,7 @@ PNG 和 SVG 分支才会按包名、类别和资源名查询资源 ID。
 
 | 电量布局 | 参数构造时读取的文件 | 显示方式 |
 | --- | --- | --- |
-| 单个电量 | `single_battery_head` | 左图右数值。模块按款式选择内置动画 |
+| 单个电量 | `single_battery_head` | 左图右数值。头戴、颈挂显示整机，耳塞显示一对 |
 | 左右耳分开 | `earphone_left_inear` 和 `earphone_right_inear` | 左右各一张图，各带一项电量 |
 | 某侧电量为 `-` | 该侧改用 `*_no_inear` | 该侧保留系统图，省略电量 |
 
@@ -141,28 +155,31 @@ PNG 和 SVG 分支才会按包名、类别和资源名查询资源 ID。
 构造分耳参数时也会先查一次 `single_battery_head`，最终使用的是分耳图。
 替换时应先确认本次提示的布局，再匹配资源名。带设备 ID 的型号资源保留系统处理。
 
-### 耳夹动画实验
+### 连接动画与缓存
 
-[调试样例](../system-module/src/debug/java/dev/hyperears/motion/PreviewProbe.kt)使用同一份程序化三维模型生成左耳、右耳或双耳画面。
-颜色来自 `HeadsetFinish`，在后台使用 OpenGL ES、MediaCodec 和 MediaMuxer 输出无声 H.264 视频。
-每段 132 × 132 像素，30 帧每秒，共 45 帧。缓存按模型版本、配色和位置区分，最多保留三种颜色。
-分耳文件都校验通过后一起提供给查询方。命中前查询立即返回空，便于沿用系统选图。
+[三维模型](../system-module/src/main/java/dev/hyperears/motion/ClipScene.kt)按九种款式生成耳机轮廓、材质和光照。
+仅在启用“智能”或“仅超级岛”且设备归模块接管时预先准备动画。蓝牙扩展后台线程使用 OpenGL ES、
+MediaCodec 和 MediaMuxer 输出无声 H.264 视频。每段 132 × 132 像素，30 帧每秒，共 45 帧。
 
-样例只在调试构建中提供命令行入口。可在单独的 Android 模拟器上运行以下命令，重复执行可测磁盘复用。
-在 PowerShell 中将 `$serial` 设为测试模拟器的序列号。
+缓存按模型版本、款式、颜色和位置区分，最多保留三组款式与颜色。左右耳都通过校验并取得 URI 后才一起使用。
+首次连接、临时缺少编码器、格式不匹配或宿主接口不可用时沿用原有连接提示。APK 内没有预装视频。
+
+[调试入口](../system-module/src/debug/java/dev/hyperears/motion/PreviewProbe.kt)使用相同的模型、编码器与缓存。
+在 PowerShell 中将 `$serial` 设为测试模拟器的序列号，重复执行可测磁盘复用。
+`DeviceIconProbe` 通过 Android 的 CursorWindow 检查混合设备列表的图标和其他字段。
 
 ```powershell
 ./gradlew.bat :system-module:assembleDebug
 adb -s $serial push system-module/build/outputs/apk/debug/system-module-debug.apk /data/local/tmp/ears-debug.apk
-$probe = "CLASSPATH=/data/local/tmp/ears-debug.apk app_process /system/bin dev.hyperears.motion.PreviewProbe"
-adb -s $serial shell "$probe /data/local/tmp/ears-demo PEARL '#67D2B3' pair:GRAPHITE PEARL"
+$probe = "CLASSPATH=/data/local/tmp/ears-debug.apk app_process /system/bin dev.hyperears.motion"
+adb -s $serial shell "${probe}.PreviewProbe /data/local/tmp/ears-demo CLIP:PEARL 'BUD:#67D2B3' pair:OVER_EAR:GRAPHITE"
+adb -s $serial shell "${probe}.DeviceIconProbe"
 adb -s $serial pull /data/local/tmp/ears-demo/ears-motion
 ```
 
-Android 15 模拟器上，珠白分耳两段合计 74,209 字节，自定义色 `#67D2B3` 分耳共 74,297 字节，
-石墨双耳同框 32,859 字节。此次首次生成分别用时 476、404、201 毫秒，受 GPU 和编码器影响。
-正式接入应在设备款式或配色确定时后台准备，连接提示只读取就绪结果。
-小米蓝牙扩展的文件授权、SystemUI 实际播放和退避切换仍需在实机验证。
+在 Android 17 测试机上，独立运行上面的探针，九种款式共生成 16 段视频。按一次连接需要的整机或左右耳合计，
+每组 21–43 KiB，首次后台生成约 0.24–0.40 秒。实际耗时与设备和编码器有关。
+还需在启用模块后核对蓝牙扩展的授权、SystemUI 播放和 MiLink 刷新。
 
 ## 蓝牙设置和通知
 

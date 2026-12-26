@@ -17,20 +17,34 @@ internal enum class ClipSlot(val hostName: String, val side: Float) {
     RIGHT("earphone_right_inear", 1f),
 }
 
-internal data class ClipRequest private constructor(val rgb: Int, val singleBattery: Boolean) {
-    val key = "clip-v2-${rgb.toString(16).padStart(6, '0')}"
-    val slots = if (singleBattery) listOf(ClipSlot.PAIR) else listOf(ClipSlot.LEFT, ClipSlot.RIGHT)
+@ConsistentCopyVisibility
+internal data class ClipRequest private constructor(
+    val shape: HeadsetShape,
+    val rgb: Int,
+    val singleBattery: Boolean,
+) {
+    val key get() = "clip-v3-${shape.name.lowercase()}-${rgb.toString(16).padStart(6, '0')}"
+    val slots get() = if (singleBattery) combined else split
+    val hasBand get() = shape == HeadsetShape.OVER_EAR || shape == HeadsetShape.NECKBAND
 
     companion object {
+        private val combined = listOf(ClipSlot.PAIR)
+        private val split = listOf(ClipSlot.LEFT, ClipSlot.RIGHT)
+
         fun from(appearance: HeadsetAppearance, singleBattery: Boolean): ClipRequest? {
-            if (HeadsetShape.fromArtwork(appearance.artwork.headset) != HeadsetShape.CLIP) return null
-            return ClipRequest(appearance.finish.swatch and 0xffffff, singleBattery)
+            val shape = HeadsetShape.fromArtwork(appearance.artwork.headset) ?: return null
+            // A single physical band cannot split across two independent ear slots.
+            return ClipRequest(shape, appearance.finish.swatch and 0xffffff, singleBattery)
+                .takeUnless { !it.singleBattery && it.hasBand }
         }
     }
 }
 
-/** The caller provides a private scratch directory. Publish both ears together, even after a restart. */
-internal class ClipPreview(private val directory: File) {
+/** Only validated media is published. Both sides of a split pair become available together. */
+internal class MotionClipCache(
+    private val directory: File,
+    private val onEvict: (File) -> Unit = {},
+) {
     private val ready = ConcurrentHashMap<ClipRequest, Map<String, File>>()
 
     /** No waiting, disk or encoding on the connection path. A miss leaves the host result alone. */
@@ -49,7 +63,7 @@ internal class ClipPreview(private val directory: File) {
             if (!valid(file)) {
                 val tmp = File.createTempFile("clip-", ".pending", directory)
                 try {
-                    ClipEncoder.encode(tmp, request.rgb, slot, EDGE)
+                    ClipEncoder.encode(tmp, request, slot, EDGE)
                     check(valid(tmp)) { "Incomplete clip" }
                     Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
                 } finally {
@@ -72,7 +86,10 @@ internal class ClipPreview(private val directory: File) {
         }.drop(CAPACITY - 1)
         for (key in old) {
             ready.keys.filter { it.key == key }.forEach { ready.remove(it) }
-            groups.getValue(key).forEach { it.delete() }
+            groups.getValue(key).forEach {
+                onEvict(it)
+                it.delete()
+            }
         }
     }
 

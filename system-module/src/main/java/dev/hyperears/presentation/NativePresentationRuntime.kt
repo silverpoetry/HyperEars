@@ -25,6 +25,7 @@ import dev.hyperears.bridge.NativePresentationContract
 import dev.hyperears.hook.HookContext
 import dev.hyperears.hook.ModuleLog
 import dev.hyperears.hook.maskBluetoothAddress
+import dev.hyperears.integration.ControlOwnership
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.StandardControlRequest
 import dev.hyperears.settings.HeadsetConnectionPresentation
@@ -162,7 +163,7 @@ internal class NativePresentationRuntime(
                 legacyVerified = symbols.legacyVerified
                 val hintResult = symbols.connectionHint.mapCatching { source ->
                     val bridge = when (source) {
-                        is NativeHintSource.AirPods -> NativeConnectionHint(source.stateReader)
+                        is NativeHintSource.AirPods -> NativeConnectionHint(context, source.stateReader)
                         is NativeHintSource.LegacyXiaomi -> LegacyNativeConnectionHint(context, source.notificationType, source.inlineBoundaries)
                     }
                     configure(bridge, context.classLoader)
@@ -416,13 +417,17 @@ internal class NativePresentationRuntime(
     @SuppressLint("MissingPermission")
     private fun render(record: Record, allowTransient: Boolean) {
         if (uiProcess || settings.modulePaused || !record.active) return
-        val p = NativeHeadsetProjection.from(record.state) ?: return
+        val p = NativeHeadsetProjection.from(record.state, settings) ?: return
         if (record.metadata.replay || record.metadata.admission != NativeAdmission.HYPEREARS) {
             attemptPresentation(record)
         }
         if (checkNativeOwnership(record) != NativeAdmission.HYPEREARS) return
         if (record.metadata.admission != NativeAdmission.HYPEREARS) return
         val device = context.getSystemService(BluetoothManager::class.java)?.adapter?.getRemoteDevice(p.address) ?: return
+        val mode = settings.headsetConnectionPresentation
+        if ((mode == HeadsetConnectionPresentation.SMART || mode == HeadsetConnectionPresentation.SYSTEM_HINT) &&
+            record.state.lifecycle.controlOwnership == ControlOwnership.MODULE && p.canShowConnectionHint
+        ) hint?.prepare(p)
         if (settings.headsetDetailNotification) {
             runCatching { details?.update(p, device, record.metadata.connection.id) }
                 .onFailure { ModuleLog.warn(TAG, "detail notification update failed", it) }

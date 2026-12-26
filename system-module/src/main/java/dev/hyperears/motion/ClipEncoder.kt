@@ -9,17 +9,18 @@ import android.opengl.EGLExt
 import android.opengl.GLES30 as GL
 import android.os.SystemClock
 import android.view.Surface
+import dev.hyperears.integration.HeadsetShape
 import java.io.File
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 
-/** Off-screen preview. One EGL context per cache miss, independent of any UI thread or window. */
+/** Off-screen rendering. One EGL context per cache miss, independent of any UI thread or window. */
 internal object ClipEncoder {
     const val FPS = 30
     const val FRAMES = 45
 
-    fun encode(target: File, rgb: Int, slot: ClipSlot, edge: Int) {
+    fun encode(target: File, request: ClipRequest, slot: ClipSlot, edge: Int) {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, edge, edge).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, 224_000)
@@ -33,7 +34,7 @@ internal object ClipEncoder {
             val surface = codec.createInputSurface()
             try {
                 codec.start()
-                writeFrames(codec, surface, target, rgb, slot, edge)
+                writeFrames(codec, surface, target, request, slot, edge)
             } finally {
                 surface.release()
             }
@@ -42,7 +43,7 @@ internal object ClipEncoder {
         }
     }
 
-    private fun writeFrames(codec: MediaCodec, surface: Surface, target: File, rgb: Int, slot: ClipSlot, edge: Int) {
+    private fun writeFrames(codec: MediaCodec, surface: Surface, target: File, request: ClipRequest, slot: ClipSlot, edge: Int) {
         val muxer = MediaMuxer(target.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         val info = MediaCodec.BufferInfo()
         var track = -1
@@ -73,7 +74,9 @@ internal object ClipEncoder {
         }
         try {
             withEgl(surface) { swap ->
-                val program = program()
+                val rgb = request.rgb
+                val band = request.hasBand
+                val program = program(request.shape)
                 GL.glUseProgram(program)
                 GL.glViewport(0, 0, edge, edge)
                 GL.glUniform1f(GL.glGetUniformLocation(program, "edge"), edge.toFloat())
@@ -85,10 +88,10 @@ internal object ClipEncoder {
                     drain(false)
                     val s = frame.toFloat() / (FRAMES - 1)
                     val settling = exp(-5.4f * s)
-                    val yaw = .14f + 1.14f * settling * (cos(5.8f * s) + .93f * sin(5.8f * s))
+                    val yaw = (if (band) .42f else .14f) + (if (band) .84f else 1.14f) * settling * (cos(5.8f * s) + .93f * sin(5.8f * s))
                     val roll = .087f - .46f * settling * (cos(6.6f * s) + .82f * sin(6.6f * s))
                     val pitch = .13f * cos(6.2f * s) * settling + .045f
-                    GL.glUniform3f(pose, yaw, roll, pitch)
+                    GL.glUniform3f(pose, yaw, if (band) roll * .36f else roll, pitch)
                     GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
                     check(GL.glGetError() == GL.GL_NO_ERROR)
                     swap(frame * 1_000_000_000L / FPS)
@@ -104,7 +107,7 @@ internal object ClipEncoder {
         }
     }
 
-    private fun program(): Int {
+    private fun program(shape: HeadsetShape): Int {
         val program = GL.glCreateProgram()
         fun attach(type: Int, source: String) {
             val shader = GL.glCreateShader(type)
@@ -117,7 +120,7 @@ internal object ClipEncoder {
             GL.glDeleteShader(shader)
         }
         attach(GL.GL_VERTEX_SHADER, ClipScene.vertex)
-        attach(GL.GL_FRAGMENT_SHADER, ClipScene.fragment)
+        attach(GL.GL_FRAGMENT_SHADER, ClipScene.fragment(shape))
         GL.glLinkProgram(program)
         val ok = IntArray(1)
         GL.glGetProgramiv(program, GL.GL_LINK_STATUS, ok, 0)
