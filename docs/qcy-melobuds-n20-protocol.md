@@ -197,3 +197,4 @@ Write Command，CCCD 则使用 handle `0x0009` 的 Write Request/Response。完�
 
 设置后的立即回读可能仍返回旧模式，模式变化以随后到达的 `BA 80` 报告或下一次查询响应为准；
 这与官方 App 抓包中约 1 秒后出现状态通知的行为一致。
+2026-12-24，贡献者使用[签名维护包 `5ed61dfe`](https://github.com/silverpoetry/HyperEars/pull/171#issuecomment-8027013945) 在 REDMI K80 Pro 上复核了重连、三态切换和回读。单耳入盒后该侧显示未知，取出后恢复。QCY Audio 1.2.3 的设置跳转、让出控制和退出后恢复均通过。
