@@ -200,6 +200,15 @@
 | 其他 Sony 协议耳机 | 整机或组件 | 无 | [家族探测](sony-headphones-protocol.md) |
 | 其他 Sony 标准耳机 | 系统电量 | 无 | [标准回退](sony-headphones-protocol.md) |
 
+## SIMGOT / 兴戈
+
+| 型号 | 电量 | 模式 | 证据 |
+| --- | --- | --- | --- |
+| EH500 | 整机电量 | 降噪 / 关闭 / 通透 | [实机验证](simgot-eh500-protocol.md) |
+| EH500 (旧版) | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [参考协议](simgot-eh500-protocol.md) |
+| FLD200（空岚） | 左右耳电量 | 无；支持游戏模式 | [参考协议](simgot-fld200-protocol.md) |
+| 其他 SIMGOT 耳机 | 系统电量 | 无 | [标准回退](simgot-eh500-protocol.md) |
+
 ## 通用蓝牙耳机
 
 | 型号 | 电量 | 模式 | 证据 |
@@ -236,6 +245,8 @@
 | Sony | ULT WEAR | WH-ULT900N |
 | Sony | LinkBuds S | WF-LS900N |
 | Sony | LinkBuds | WF-L900 |
+| SIMGOT / 兴戈 | EH500 | SIMGOT EH500 |
+| SIMGOT / 兴戈 | EH500 (旧版) | EH500_OLD |
 
 ## 分项复核记录
 
@@ -274,3 +285,4 @@
 | Galaxy Buds2 Pro | 电量和模式 | 原版实测，维护版待复核 | — | — | [详情](samsung-buds2-pro-protocol.md) |
 | WH-1000XM4 | 握手重试、重连、整机电量、降噪 / 关闭 / 环境声 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | WF-1000XM6 | 左右耳与盒电量、三态切换与耳机按键回读 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
+| EH500 | 私有整机 60% 电量、设备信息、降噪/关闭/通透写入与设备回读、原生面板同步、更多设置与退避恢复 | 实机复核（仅当前版 pid 5，合并提交 8190d85） | 小米 25102RKBEC / Android 17 | — | [详情](simgot-eh500-protocol.md) |

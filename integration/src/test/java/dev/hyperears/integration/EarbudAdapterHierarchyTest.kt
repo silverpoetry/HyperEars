@@ -46,6 +46,9 @@ class EarbudAdapterHierarchyTest {
         assertTrue(resolve("FreeClip 2", standard = true) is HuaweiFreeClip2Adapter)
         assertTrue(resolve("HUAWEI FreeClip", standard = true) is HuaweiFreeClipAdapter)
         assertTrue(resolve("FreeClip", standard = true) is HuaweiFreeClipAdapter)
+        assertTrue(resolve("SIMGOT FLD200", standard = true) is SimgotFld200Adapter)
+        assertTrue(resolve("SIMGOT EH500", standard = true) is SimgotEh500Adapter)
+        assertTrue(resolve("SIMGOT EH200", standard = true) is SimgotEarbudAdapter)
         assertTrue(resolve("Unknown headset", standard = true) is StandardEarbudAdapter)
     }
 

@@ -35,6 +35,7 @@ Sony | Headphones Connect。
 | 戴灵 T3 | 戴灵耳机 | `com.dailing.audio` | 1 |
 | TheAstro OpenPro S2 | 流宇 | `com.tytech.theastro.wear` | 1 |
 | SWARMOO MO3 PRO | 轻链智能 | `com.example.tigerlistening` | 1 |
+| SIMGOT 家族（FLD200） | SIMGOT Control | `com.simgotcontrol.audio` | 1 |
 | QCY | QCY | `com.qcymall.googleearphonesetup` | 1 |
 | QCY | QCY（中国版） | `com.qcymall.earphonesetup` | 2 |
 | Sony | Sony \| Sound Connect | `com.sony.songpal.mdr` | 1 |

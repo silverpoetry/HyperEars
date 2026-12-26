@@ -122,6 +122,11 @@ object ControlAppCatalog {
         displayName = "轻链智能",
     )
 
+    val simgotControl = ControlAppSpec(
+        packageName = "com.simgotcontrol.audio",
+        displayName = "SIMGOT Control",
+    )
+
     val galaxyWearable = ControlAppSpec(
         packageName = "com.samsung.android.app.watchmanager",
         displayName = "Galaxy Wearable",
@@ -195,6 +200,7 @@ object ControlAppCatalog {
         dailing,
         theAstro,
         tigerListening,
+        simgotControl,
         galaxyWearable,
         galaxyBuds2ProManager,
         galaxyBuds2Manager,

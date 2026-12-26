@@ -75,6 +75,22 @@ Air3 Pro、3e 和其他 TWS 家族候选使用 GAIA RFCOMM 服务 `0837`，3e �
 - [Technics](technics-race-protocol.md) 先尝试 Airoha 厂商服务，再尝试标准 SPP。通道由 SDP 解析。AZ80 实机验证了组件电量与三态，模式以 `0x000A` 回读为准。其他型号的参考实现测试单独记录。
 - [Galaxy Buds](samsung-buds2-pro-protocol.md) 按官方名称或 SM-R 编号选型。Live 和 Pro 使用标准 SPP，其余已配置机型使用三星专属服务。自定义名称的型号提示还需专属服务佐证。仅命中专属服务时，先读取基础状态。Buds2 Pro 的原版反馈和维护版复核见[维护记录](maintenance-history.md)。
 
+### SIMGOT / 兴戈
+
+EH500 走 JieLi RCSP over 经典蓝牙 SPP（`00001101...`），由模块自建 SPP 完成 17 字节
+SAFER+/E1 认证后读取私有整机（单电量）、设备信息与降噪状态，并下发降噪/关闭/通透，
+不依赖官方 App 会话；当前版（pid 5）与旧版（pid 15986）按设备信息 TLV 的 pid 细化，
+当前版 workMode 有 `+1` 偏移且不开放抗风噪。2026-12-26 在小米 25102RKBEC / Android 17
+上对合并上游 5.0.0 后的最终包 `8190d85` 完成 EH500 当前版（pid 5）实机复核：私有 60%
+电量、设备信息、降噪/关闭/通透写入与设备回读、原生面板同步、更多设置跳转与运行时退避均
+正常；该复核不外推到 EH500_OLD、workMode 偏移、抗风噪、低延迟开关、重连重认证或 FLD200。
+详见 [EH500 协议](simgot-eh500-protocol.md)。
+
+FLD200 走 Bluetrum SPP（同样使用标准 `00001101...`，UUID 不用于判型），私有左右耳与盒
+电量及游戏/低延迟模式仅在合法设备响应后开放，当前无降噪控制；EQ、音效、OTA 与双设备
+管理交给 SIMGOT Control（`com.simgotcontrol.audio`），按既有导航与运行时退避协作。
+FLD200 仅有静态分析与单元测试依据，未做实机复核，详见 [FLD200 协议](simgot-fld200-protocol.md)。
+
 ### 其他控制方式
 
 | 设备 | 识别与回读 |
