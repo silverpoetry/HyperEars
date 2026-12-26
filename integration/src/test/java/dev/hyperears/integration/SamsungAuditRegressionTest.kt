@@ -122,6 +122,7 @@ class SamsungAuditRegressionTest {
     @Test
     fun invalidExtendedSettingValuesMustNotBecomeConfirmedSettings() {
         val payload = statusPayload().apply {
+            this[6] = 0x11 // 双耳均已佩戴，其他设置报错时仍应允许调节降噪。
             this[9] = 6
             this[11] = 0xFF.toByte()
             this[23] = 4

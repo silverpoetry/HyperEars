@@ -359,7 +359,7 @@ internal class MiLinkServiceHook : HookContext() {
                 val adapter = adapterFor(device)
                     ?: return@hookBefore
                 if (
-                    !adapter.capabilities.noiseControl ||
+                    !adapter.capabilities.noiseControl || !adapter.noiseControlWritable ||
                     requestedMode !in adapter.supportedNoiseModes
                 ) {
                     result = HEADSET_OPERATION_UNSUPPORTED
@@ -550,7 +550,7 @@ internal class MiLinkServiceHook : HookContext() {
                 val adapter = adapterFor(device)
                     ?: return@hookBefore
                 if (
-                    !adapter.capabilities.noiseControl ||
+                    !adapter.capabilities.noiseControl || !adapter.noiseControlWritable ||
                     mode !in adapter.supportedNoiseModes
                 ) {
                     result = HEADSET_OPERATION_UNSUPPORTED
