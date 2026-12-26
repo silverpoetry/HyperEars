@@ -67,8 +67,8 @@ android {
         applicationId = "dev.hyperears"
         minSdk = 35
         targetSdk = 36
-        versionCode = 50000
-        versionName = "5.0.0"
+        versionCode = 51000
+        versionName = "5.1.0"
     }
 
     signingConfigs {
@@ -126,6 +126,12 @@ android {
         disable += setOf("OldTargetApi", "ObsoleteSdkInt")
         warningsAsErrors = true
     }
+}
+
+// DexKit 2.3.1's lint detector stores calls in a static set shared by both variants.
+// Order only the two analysis tasks when requested together. Keep the duplicate check enabled.
+tasks.configureEach {
+    if (name == "lintAnalyzeRelease") mustRunAfter("lintAnalyzeDebug")
 }
 
 androidComponents.onVariants { variant ->

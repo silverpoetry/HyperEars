@@ -306,14 +306,14 @@ HyperEars 仅接入自身三个顶层页面，未引入 KernelSU 的 Root 管理
 
 ## DexKit
 
-The optional MiLink compatibility resolver uses DexKit to locate one verified semantic method
-fingerprint when stable symbols and the exact-version table are unavailable.
+The compatibility resolvers for MiLink and the Xiaomi Bluetooth extension use DexKit to locate
+host methods when stable entry points and cached signatures are unavailable.
 
 - Project: <https://github.com/LuckyPray/DexKit>
 - License used by HyperEars: Apache License 2.0 (selected from the artifact's published
   Apache-2.0/LGPL-3.0 license metadata)
-- Scope in HyperEars: one bounded, unique-result DEX query during initialization of an otherwise
-  unsupported MiLink build; it is not used by Bluetooth protocol sessions or card interactions.
+- HyperEars shares a single on-demand index across compatible searches during host initialization.
+  The index is released after discovery. Protocol sessions and card interactions use resolved methods.
 
 各依赖的二进制和许可证信息由 Gradle 依赖元数据及其上游项目提供。
 

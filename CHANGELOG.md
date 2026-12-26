@@ -4,6 +4,32 @@
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-26
+
+### 耳机外观和连接动画
+
+- 首页会按型号显示耳机外形。点设备名左侧的耳机图标，可以从五种配色中选择，也可以自定义颜色。每副耳机单独记住你的选择。
+- 现在提供九种耳机外形，覆盖头戴、半入耳、耳夹、耳挂等款式。支持的桌面电量弹窗和超级岛会播放对应的转动动画，融合设备中心的列表和展开卡片也会显示所选配色。首次连接或刚换色时，系统可能先显示默认图。
+- 在「设置 → 调试 → 耳机外观预览」里可以试用不同款式和颜色。通用设备或手动指定适配器的耳机，还可以在「强制适配器」里更正显示款式。
+
+### 设备支持和修复
+
+- **QCY MeloBuds N20（HT20）** 支持左右耳电量、自适应降噪、关闭和通透。单耳入盒后，该侧电量暂时显示未知，取出后恢复。耳机未提供可用的盒电量。「更多设置」可以打开 QCY Audio，按需勾选其作用域后支持自动让出和恢复控制。
+- **Samsung Galaxy Buds** 保留触控总开关和支持机型上的语音检测。切换触控开关时保留原有的媒体和通话手势偏好，耳缘音量设置也不会被改写。单击、长按等手势分配请在 Galaxy Wearable 中调整。
+- **Sony WH-1000XM6** 修复部分固件在融合设备中心不显示噪声控制的问题。固件 3.x 已实测能读取环境声状态并显示三态选项，三个模式的实际切换效果仍待单独复核。
+
+### 启动与存储
+
+- 蓝牙扩展和 MiLink 会复用已确认的系统接口，减少进程重启时的重复扫描。融合设备中心在后台准备耳机图片，列表和展开卡片共用已处理的图片。
+- 不同颜色共用一份底图。超级岛动画在本机按需生成，最多保留三组款式与颜色。安装包从约 8.98 MB 减至 6.90 MB。
+
+### 使用说明
+
+- [耳机款式与配色](https://github.com/silverpoetry/HyperEars/blob/main/docs/headset-artwork.md)介绍选色、恢复默认和动画预览。[型号速查与实测记录](https://github.com/silverpoetry/HyperEars/blob/main/docs/models.md)可以查到各型号已核实的功能。
+- 覆盖安装后，请在 HyperEars 设置中重启蓝牙和 MiLink，或直接重启手机。连接弹窗、超级岛和电量通知需要在 LSPosed 勾选 `com.xiaomi.bluetooth`。详见[安装指南](https://github.com/silverpoetry/HyperEars/blob/main/docs/installation.md)和[问题排查](https://github.com/silverpoetry/HyperEars/blob/main/docs/troubleshooting.md)。
+
+感谢 [zhuozhi233](https://github.com/silverpoetry/HyperEars/pull/168) 贡献并复核 N20 适配，[1352154520](https://github.com/silverpoetry/HyperEars/pull/137) 提供三星卡片调整方案，[g1551004791](https://github.com/silverpoetry/HyperEars/pull/183) 贡献 WH-1000XM6 修复和实测数据。
+
 ## [5.0.0] - 2026-12-24
 
 ### 新增与改进
@@ -1173,7 +1199,8 @@ MOONDROP Pudding 实机适配；同时更新 Android、Kotlin 与 Gradle 构建�
 - Release 构建改用独立环境变量签名，不再使用 debug 证书。
 - 增加 CI、标签发布、APK 签名验证和 SHA-256 产物。
 
-[Unreleased]: https://github.com/silverpoetry/HyperEars/compare/v5.0.0...HEAD
+[Unreleased]: https://github.com/silverpoetry/HyperEars/compare/v5.1.0...HEAD
+[5.1.0]: https://github.com/silverpoetry/HyperEars/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/silverpoetry/HyperEars/compare/v4.1.0...v5.0.0
 [4.1.0]: https://github.com/silverpoetry/HyperEars/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/silverpoetry/HyperEars/compare/v3.5.0...v4.0.0
