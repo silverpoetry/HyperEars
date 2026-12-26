@@ -353,6 +353,8 @@ internal abstract class NativeWindowBridge(
     protected fun updateArtwork(binding: Binding, p: NativeHeadsetProjection = projection(binding)) {
         val chosen = p.artwork
         val defaults = HeadsetArtwork.defaultFor(p.form)
+        val appearance = HeadsetAppearance(chosen, p.finish)
+        binding.entrance.prepare(appearance)
         @Suppress("UNCHECKED_CAST")
         val icons = NativeMembers.get(binding.controller, "mHeadsetIconDrawable") as Array<Drawable?>
         // The controller owns separate bounds for each icon. Only the pixel buffer is shared.
@@ -361,8 +363,8 @@ internal abstract class NativeWindowBridge(
         }
         // Some controllers validate this slot even when the box view is hidden.
         val box = artwork.load(chosen.chargingCase ?: HeadsetArtwork.CASE, HeadsetArtwork.CASE, p.finish)
-        NativeMembers.set(binding.controller, "mHeadsetBoxIconDrawable", binding.entrance.wrap(box))
-        binding.displayedAppearance = HeadsetAppearance(chosen, p.finish)
+        NativeMembers.set(binding.controller, "mHeadsetBoxIconDrawable", binding.entrance.wrap(box, chargingCase = true))
+        binding.displayedAppearance = appearance
     }
 
     protected fun charging(p: NativeHeadsetProjection): Int =

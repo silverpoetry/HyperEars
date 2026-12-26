@@ -35,7 +35,7 @@ class ClipRequestTest {
     fun cacheUsesShapeColorAndLayoutWithoutDeviceIdentity() {
         val appearance = HeadsetAppearance(HeadsetShape.CLIP.artwork, finish)
         val request = requireNotNull(ClipRequest.from(appearance, false))
-        assertEquals(0x0011af, request.rgb)
+        assertEquals(0x0011af, request.model.rgb)
         assertEquals(request, ClipRequest.from(appearance.copy(), false))
         assertNotEquals(request.key, ClipRequest.from(appearance.copy(finish = HeadsetFinish.Preset.BLUE), false)?.key)
         val keys = HeadsetShape.entries.map { requireNotNull(ClipRequest.from(HeadsetAppearance(it.artwork, finish), true)).key }

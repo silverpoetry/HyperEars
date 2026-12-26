@@ -79,7 +79,7 @@ internal class NativeHintMotion(
                     check(uri.scheme == "content" && uri.lastPathSegment == file.name)
                     slot.hostName to uri
                 }
-                ModuleLog.debug("NativeHint", "motion ready shape=${request.shape} slots=${request.slots.size}")
+                ModuleLog.debug("NativeHint", "motion ready shape=${request.model.shape} slots=${request.slots.size}")
             } catch (failure: Throwable) {
                 main.post {
                     lastFailure = request

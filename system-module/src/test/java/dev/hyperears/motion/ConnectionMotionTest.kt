@@ -1,44 +1,47 @@
 package dev.hyperears.motion
 
+import dev.hyperears.integration.HeadsetShape
+import dev.hyperears.settings.HeadsetAppearance
+import dev.hyperears.settings.HeadsetFinish
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ConnectionMotionTest {
     @Test
-    fun windowMovesAfterTheNativeFadeAndSettlesAtTheOriginalBounds() {
-        fun at(ms: Int) = ConnectionMotion.window(ms.toFloat() / ConnectionMotion.WINDOW_MS)
+    fun popupStillTurnsAfterTheNativeFadeAndHoldsTheFinalPose() {
+        fun at(ms: Int) = ConnectionMotion.popupProgress(ms.toFloat() / ConnectionMotion.WINDOW_MS)
 
-        val initial = at(0)
-        assertEquals(initial, at(350))
-        val visible = at(800)
-        val peak = at(1_280)
-        val end = at(ConnectionMotion.WINDOW_MS.toInt())
-        assertTrue(initial.scale < visible.scale && visible.scale < peak.scale)
-        assertTrue(initial.offset > visible.offset && visible.offset > peak.offset)
-        assertTrue(peak.offset < 0f)
-        assertTrue(visible.light < peak.light && peak.light < end.light)
-        assertEquals(ConnectionMotion.Window(1f, 0f, 1f), end)
+        assertEquals(0f, at(350), 0f)
+        for (band in listOf(false, true)) {
+            val visible = ConnectionMotion.pose(at(800), band)
+            val end = ConnectionMotion.pose(at(ConnectionMotion.WINDOW_MS.toInt()), band)
+            assertTrue(visible.yaw > PI / 2)
+            assertTrue(visible.scale < end.scale)
+            assertTrue(end.yaw in 0f..0.2f)
+            assertEquals(1f, end.scale, .001f)
+            assertEquals(end, ConnectionMotion.pose(at(2_000), band))
+        }
     }
 
     @Test
-    fun islandCompletesOneContinuousTurnAfterExpansionForEachLayout() {
-        for (band in listOf(false, true)) {
-            val frames = List(ClipEncoder.FRAMES) { i ->
-                ConnectionMotion.clip(i.toFloat() / (ClipEncoder.FRAMES - 1), band)
+    fun islandAndPopupShowTheSameTurnInEveryStyle() {
+        for (shape in HeadsetShape.entries) {
+            val appearance = HeadsetAppearance(shape.artwork, HeadsetFinish.Preset.GRAPHITE)
+            val request = requireNotNull(ClipRequest.from(appearance, true))
+            val band = shape == HeadsetShape.OVER_EAR || shape == HeadsetShape.NECKBAND
+            assertEquals(if (band) 61 else 45, request.frameCount)
+            assertEquals(if (band) 60 else 30, request.fps)
+            val frames = List(request.frameCount) { i ->
+                ConnectionMotion.pose(i.toFloat() / (request.frameCount - 1), request.model.hasBand)
             }
-            val first = frames.first()
-            val last = frames.last()
-            assertEquals(first, frames[4])
-            assertEquals((2 * PI).toFloat(), first.yaw - last.yaw, .001f)
-            assertEquals(first.roll, last.roll, .001f)
-            assertEquals(first.pitch, last.pitch, .001f)
-            assertTrue(frames.zipWithNext().all { (a, b) -> a.yaw - b.yaw in 0f..0.30f })
-            // Both the front and edge of the cups must be visible after the island has opened.
-            val sweep = frames.drop(12).map { abs(kotlin.math.cos(it.yaw)) }
-            assertTrue(sweep.min() < .15f && sweep.max() > .98f)
+            assertTrue(frames.zipWithNext().all { (a, b) -> a.yaw - b.yaw in 0f..0.12f })
+            assertTrue(frames.minOf { abs(cos(it.yaw)) } < .08f)
+            assertTrue(frames.first().yaw - frames.last().yaw > 2f)
+            assertTrue(frames.last().yaw < .2f)
         }
     }
 }

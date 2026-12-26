@@ -12,8 +12,9 @@ internal object ClipScene {
     """
 
     // Specialize the distance field once at compilation, outside the per-pixel march loop.
-    fun fragment(shape: HeadsetShape) = """#version 300 es
+    fun fragment(shape: HeadsetShape, transparent: Boolean) = """#version 300 es
         #define ${shape.name} 1
+        ${if (transparent) "#define TRANSPARENT 1" else ""}
         #if defined(OVER_EAR) || defined(NECKBAND)
         #define BAND 1
         #endif
@@ -21,6 +22,7 @@ internal object ClipScene {
         uniform vec3 finish;
         uniform vec3 pose; // yaw, roll, pitch
         uniform float edge;
+        uniform float zoom;
         uniform float ear; // -1 left, 1 right, 0 combined
         out vec4 pixel;
 
@@ -127,7 +129,7 @@ internal object ClipScene {
                 shell(p+h.yyx)-shell(p-h.yyx)));
         }
 
-        vec3 trace(vec2 uv) {
+        vec4 trace(vec2 uv) {
         #ifdef BAND
             #ifdef OVER_EAR
                 float side = -1.;
@@ -156,7 +158,7 @@ internal object ClipScene {
                 if (d < .0008 || t > 2.22) break;
                 t += d;
             }
-            if (d > .001) return vec3(0.);
+            if (d > .001) return vec4(0.);
             vec3 n = normalAt(p);
             vec3 body = .085 + .915 * finish;
             float rough = 1.;
@@ -250,7 +252,8 @@ internal object ClipScene {
             spec += .24*(1.-max(finish.r,max(finish.g,finish.b)))*(1.-max(n.z,0.));
             spec += .24*exp(-48.*pow(abs(r.y-.53+.27*r.x),2.))*smoothstep(-.40,.33,r.z);
             spec += .23*max(0.,-r.y)*max(0.,-r.z);
-            return color+vec3(.97,.98,1.)*rough*spec*(1.-color*.46);
+            color += vec3(.97,.98,1.)*rough*spec*(1.-color*.46);
+            return vec4(min(color,vec3(1.)),1.);
         }
 
         void main() {
@@ -259,14 +262,23 @@ internal object ClipScene {
         #else
             float span = ear == 0. ? 3.36 : 1.88;
         #endif
+            span /= zoom;
             vec2 uv = (gl_FragCoord.xy / edge - .5) * span;
-            if (abs(uv.y)>1.05) { pixel=vec4(0.,0.,0.,1.); return; }
-            vec3 c = vec3(0.);
-            for (int i=0;i<4;i++) {
-                vec2 sampleOffset = (vec2(i&1,i>>1)-.5)*.5*span/edge;
-                c += trace(uv+sampleOffset);
+        #ifdef TRANSPARENT
+            // GLES reads bottom-up. Android's premultiplied RGBA bitmap starts at the top.
+            uv.y = -uv.y;
+        #endif
+            vec4 c = vec4(0.);
+            if (abs(uv.y) < 1.05) {
+                for (int i=0;i<4;i++) {
+                    vec2 sampleOffset = (vec2(i&1,i>>1)-.5)*.5*span/edge;
+                    c += trace(uv+sampleOffset);
+                }
             }
-            pixel = vec4(c*.25,1.);
+            pixel = c * .25;
+        #ifndef TRANSPARENT
+            pixel.a = 1.;
+        #endif
         }
     """
 }

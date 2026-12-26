@@ -1,6 +1,5 @@
 package dev.hyperears.motion
 
-import dev.hyperears.integration.HeadsetShape
 import dev.hyperears.settings.HeadsetAppearance
 import java.io.File
 import java.nio.file.Files
@@ -16,23 +15,23 @@ internal enum class ClipSlot(val hostName: String, val side: Float) {
 
 @ConsistentCopyVisibility
 internal data class ClipRequest private constructor(
-    val shape: HeadsetShape,
-    val rgb: Int,
+    val model: HeadsetModel,
     val singleBattery: Boolean,
 ) {
-    val key get() = "clip-v5-${shape.name.lowercase()}-${rgb.toString(16).padStart(6, '0')}"
+    val key get() = "clip-v6-${model.shape.name.lowercase()}-${model.rgb.toString(16).padStart(6, '0')}"
+    val fps get() = if (model.hasBand) 60 else 30
+    val frameCount get() = if (model.hasBand) 61 else 45
     val slots get() = if (singleBattery) combined else split
-    val hasBand get() = shape == HeadsetShape.OVER_EAR || shape == HeadsetShape.NECKBAND
 
     companion object {
         private val combined = listOf(ClipSlot.PAIR)
         private val split = listOf(ClipSlot.LEFT, ClipSlot.RIGHT)
 
         fun from(appearance: HeadsetAppearance, singleBattery: Boolean): ClipRequest? {
-            val shape = HeadsetShape.fromArtwork(appearance.artwork.headset) ?: return null
+            val model = HeadsetModel.from(appearance) ?: return null
             // A single physical band cannot split across two independent ear slots.
-            return ClipRequest(shape, appearance.finish.swatch and 0xffffff, singleBattery)
-                .takeUnless { !it.singleBattery && it.hasBand }
+            if (!singleBattery && model.hasBand) return null
+            return ClipRequest(model, singleBattery)
         }
     }
 }

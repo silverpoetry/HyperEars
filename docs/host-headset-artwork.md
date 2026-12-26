@@ -7,7 +7,7 @@
 | 界面 | 谁选图 | 能传什么 | 当前处理 |
 | --- | --- | --- | --- |
 | HyperEars 首页、调试预览 | HyperEars | 本地图片与设备配色 | 九种款式，五款预设和自定义色 |
-| 桌面连接大弹窗 | 小米蓝牙扩展的快连控制器 | 耳机和盒子的 Drawable，宿主内部字段 | 耳机和充电盒使用本地配色图，同步入场 |
+| 桌面连接大弹窗 | 小米蓝牙扩展的快连控制器 | 耳机和盒子的 Drawable，宿主内部字段 | 实时绘制三维耳机，充电盒使用本地配色图 |
 | 当前连接短提示、超级岛 | 小米蓝牙扩展生成参数，SystemUI 展示 | 带读取授权的媒体 URI、格式、类型、类别 | 有缓存时播放同款同色的本机动画，否则沿用系统图 |
 | 带“连接”按钮的焦点通知 | 蓝牙扩展的另一条通知路径 | Android Icon，可引用静态 PNG | 设备发现和配对交给系统处理 |
 | 控制中心的融合设备列表 | MiLink 提供数据，系统界面插件绘制 | 设备图标 URI | 为接管的耳机提供透明配色图 |
@@ -98,15 +98,21 @@ SystemUI 中的蓝牙设备列表 `DeviceItemFactory` 读取 `CachedBluetoothDev
 
 ## 桌面连接弹窗
 
-快连插件样本中，`MiuiAirPodsFastConnectController.loadDynamicPicture` 按设备读取资源记录。
-部分记录包含动态资源和分段动画信息，插件也有本地静态图和断开状态图。
-`mHeadsetIconDrawable` 与 `mHeadsetBoxIconDrawable` 可分别提供耳机和盒子的图。
-HyperEars 的 `NativeWindowBridge` 只给模块绑定的控制器设置相应 Drawable。
-每个窗口使用一个 `ArtworkEntrance`，耳机和盒子共用 1.8 秒的入场动画。
-前约 380 毫秒给系统淡入留出时间，随后耳机和盒子一起上移、放大并落稳。
-硬件加速时，着色器在原图上模拟沿外壳移动的反光，保留图片的透明边缘。
-更新电量或重绑图片时沿用同一进度。窗口释放时取消动画，系统关闭动画时直接显示最终位置。
-宿主处理窗口进出、电量布局和关闭。
+小米快连插件将发现、连接中、连接成功和重置分为不同阶段。
+`MiuiFastConnectResource` 可按阶段播放型号对应的序列帧。机型、资源版本和加载状态都会影响实际效果。
+例如[小米对 REDMI Buds 6 的说明](https://www.mi.com/tw/support/faq/details/KA-512275/)中，
+首次弹窗可能显示简图，之后再加载动态效果。
+
+HyperEars 在连接成功后展示电量。“预览电量弹窗”和自动弹窗共用 `NativeWindowBridge`。
+快连控制器继续负责窗口、电量、淡入和关闭。模块给自己绑定的控制器提供两个 Drawable，
+`mHeadsetIconDrawable` 显示耳机，`mHeadsetBoxIconDrawable` 显示充电盒。
+宿主日志中的 `start static pictrue animation` 指电量区的淡入，耳机 Drawable 可在此期间独立更新。
+
+每个窗口使用一个 `ArtworkEntrance`。1.8 秒的入场时间包含 360 毫秒的起始停留，给系统淡入留出时间。
+[PopupMotion](../system-module/src/main/java/dev/hyperears/motion/PopupMotion.kt)
+在独立线程上用 OpenGL ES 绘制 384 × 384 的透明帧。一个像素缓冲和一张位图交替读写，
+每次只处理最新进度。窗口关闭或最后一帧绘制完成后释放 EGL 资源，电量刷新沿用当前画面。
+关闭系统动画时显示配色图，渲染不可用时也保留原图和电量布局。
 
 ## 超级岛和连接短提示
 
@@ -164,8 +170,11 @@ PNG 和 SVG 分支才会按包名、类别和资源名查询资源 ID。
 
 [三维模型](../system-module/src/main/java/dev/hyperears/motion/ClipScene.kt)按九种款式生成耳机轮廓、材质和光照。
 仅在启用“智能”或“仅超级岛”且设备归模块接管时预先准备动画。蓝牙扩展后台线程使用 OpenGL ES、
-MediaCodec 和 MediaMuxer 输出无声 H.264 视频。每段 132 × 132 像素，30 帧每秒，共 45 帧。
-前几帧保持初始视角，胶囊展开后耳机转动一周，停在初始视角。左右耳分别渲染，共用相同的转动节奏。
+MediaCodec 和 MediaMuxer 输出 132 × 132 像素的无声 H.264 视频。
+头戴、颈挂使用每秒 60 帧，共 61 帧。其余款式使用每秒 30 帧，共 45 帧。
+头戴耳机从斜侧面转到接近正面，分耳显示时两侧按相同进度镜像转动。
+时长参考 REDMI K Pad 蓝牙扩展中的 `single_battery_head.mp4` 和 `earphone_left_inear.mp4`，
+画面由项目自身的模型生成。
 
 缓存按模型版本、款式、颜色和位置区分，最多保留三组款式与颜色。左右耳都通过校验并取得 URI 后才一起使用。
 编码时核对帧数和时间戳，封装完毕后检查 MP4 的文件头、媒体数据和索引所在的块边界。
