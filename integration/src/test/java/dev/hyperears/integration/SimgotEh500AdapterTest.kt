@@ -138,12 +138,67 @@ class SimgotEh500AdapterTest {
     }
 
     @Test
+    fun zeroPidReportKeepsTheBatteryAndOnlyTheSharedModes() {
+        // Device info from #177. The last field contains a vendor ID and an unset product ID.
+        val info = hex(
+            """
+            FE DC BA 00 C1 00 37 00 01 04 00 3C 00 00 0D 01
+            53 49 4D 47 4F 54 20 45 48 35 30 30 0D 02 01 01
+            05 02 01 05 01 02 06 02 02 06 05 0A 00 00 00 07
+            02 04 02 02 05 01 07 06 05 D6 00 00 00 00 EF
+            """.trimIndent(),
+        )
+        val adapter = authenticated()
+        val result = adapter.receive(info)
+        assertFalse(result.handshake is HandshakeResult.Replace)
+        assertFalse(result.handshake == HandshakeResult.Rejected)
+        assertEquals(60, adapter.runtimeState().features.get<BatteryFeatureState>()?.battery?.overall?.percent)
+        assertFalse(adapter.effectiveCapabilities().noiseControl)
+        assertFalse(adapter.supportsControl(SimgotControlRequest.SetGameMode(true)))
+        adapter.receive(ancFrame(2))
+        assertEquals(NoiseMode.TRANSPARENCY, adapter.runtimeState().features.get<NoiseModeFeatureState>()?.mode)
+        assertFalse(adapter.effectiveCapabilities().windNoiseControl)
+        assertTrue(adapter.executeControl(StandardControlRequest.SetNoiseMode(NoiseMode.ANC)).accepted)
+        adapter.receive(infoFrame("04 00 3b 00 00"))
+        assertEquals(59, adapter.runtimeState().features.get<BatteryFeatureState>()?.battery?.overall?.percent)
+        assertEquals(HandshakeResult.Rejected, adapter.receive(infoFrame("07 06 05 d6 00 00 12 34")).handshake)
+    }
+
+    @Test
+    fun zeroPidIsNotAFinalRevisionAndDoesNotEraseALaterIdentification() {
+        val zero = infoFrame("07 06 05 d6 00 00 00 00")
+        val adapter = authenticated()
+        adapter.receive(ancFrame(1))
+        assertFalse(adapter.effectiveCapabilities().noiseControl)
+        adapter.receive(zero)
+        assertTrue(adapter.effectiveCapabilities().noiseControl)
+        val result = adapter.receive(infoFrame("07 06 05 d6 00 00 3e 72"))
+        val old = (result.handshake as HandshakeResult.Replace).adapter as SimgotEh500OldAdapter
+        old.receive(zero)
+        old.receive(ancFrame(3))
+        assertTrue(old.effectiveCapabilities().windNoiseControl)
+        assertEquals(NoiseMode.WIND, old.runtimeState().features.get<NoiseModeFeatureState>()?.mode)
+        assertEquals(HandshakeResult.Rejected, old.receive(infoFrame("07 06 05 d6 00 00 00 05")).handshake)
+    }
+
+    @Test
     fun simultaneousPidAndAncAreRetainedByTheReplacement() {
         val result = authenticated().receive(infoFrame("07 06 00 01 00 02 00 05") + ancFrame(1))
         val selected = (result.handshake as HandshakeResult.Replace).adapter
         assertTrue(selected.effectiveCapabilities().noiseControl)
         assertFalse(selected.effectiveCapabilities().windNoiseControl)
         assertEquals(NoiseMode.ANC, selected.runtimeState().features.get<NoiseModeFeatureState>()?.mode)
+    }
+
+    @Test
+    fun windWaitsForAPositiveLegacyIdEvenAfterAZeroReport() {
+        val adapter = authenticated()
+        adapter.receive(ancFrame(3))
+        adapter.receive(infoFrame("07 06 05 d6 00 00 00 00"))
+        assertFalse(adapter.effectiveCapabilities().noiseControl)
+        val result = adapter.receive(infoFrame("07 06 05 d6 00 00 3e 72"))
+        val old = (result.handshake as HandshakeResult.Replace).adapter
+        assertEquals(NoiseMode.WIND, old.runtimeState().features.get<NoiseModeFeatureState>()?.mode)
     }
 
     @Test

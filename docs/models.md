@@ -293,4 +293,4 @@
 | QCY MeloBuds N20 | 重连、双耳电量与单耳入盒、三态控制及回读、QCY Audio 跳转与退避恢复 | 维护版实测 | REDMI K80 Pro / HyperOS 4.0.4.0 / QCY Audio 1.2.3 | [5ed61dfe](https://github.com/silverpoetry/HyperEars/commit/5ed61dfe) | [详情](https://github.com/silverpoetry/HyperEars/pull/171#issuecomment-8027013945) |
 | OnClip ONE | 左右耳与充电盒百分比、左右耳充电状态 | 实机记录 | Android 15 HyperOS | — | [详情](simgot-onclip-one-protocol.md) |
 | OnClip ONE | 充电盒充电状态 | 设备不提供（官方 App 对照确认） | Android 15 HyperOS / SIMGOT Control 1.1.4 | — | [详情](simgot-onclip-one-protocol.md) |
-| EH500 | 私有整机 60% 电量、设备信息、降噪/关闭/通透写入与设备回读、原生面板同步、更多设置与退避恢复 | 实机复核（仅当前版 pid 5，原版 8190d85） | 小米 25102RKBEC / Android 17 | [8190d85](https://github.com/silverpoetry/HyperEars/commit/8190d85) | [详情](simgot-eh500-protocol.md) |
+| EH500 | 私有整机 60% 电量、设备信息、降噪/关闭/通透写入与设备回读、原生面板同步、更多设置与退避恢复 | 原版实测（当前版，协议未报告产品 ID） | 小米 25102RKBEC / Android 17 | [8190d85](https://github.com/silverpoetry/HyperEars/commit/8190d85) | [详情](simgot-eh500-protocol.md) |

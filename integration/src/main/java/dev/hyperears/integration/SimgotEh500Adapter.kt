@@ -166,6 +166,7 @@ private class SimgotEh500ProtocolSession(
     private var handshakePublished = false
     private var batteryConfirmed = false
     private var noiseConfirmed = false
+    // null until the ID field arrives. Some EH500s explicitly return zero (see #177).
     private var seenPid: Int? = null
     private var deferredAnc: Int? = null
 
@@ -273,6 +274,11 @@ private class SimgotEh500ProtocolSession(
             deferredAnc = mode
             return
         }
+        if (pid == 0 && mode == 3) {
+            deferredAnc = mode
+            return
+        }
+        deferredAnc = null
         val domain = when (mode) {
             0 -> NoiseMode.OFF
             1 -> NoiseMode.ANC
@@ -298,21 +304,21 @@ private class SimgotEh500ProtocolSession(
 
     private fun MutableList<ProtocolEvent>.handleInfo(info: SimgotEh500RcspCodec.ParsedInfo) {
         info.productId?.let { pid ->
-            if (pid !in SimgotEh500Adapter.SUPPORTED_IDS || !enabledProduct(pid) ||
-                (expectedProductId != null && expectedProductId != pid) ||
-                (seenPid != null && seenPid != pid)
-            ) {
+            val known = seenPid?.takeUnless { it == 0 }
+            val expected = known ?: expectedProductId
+            val supported = pid == 0 || (pid in SimgotEh500Adapter.SUPPORTED_IDS &&
+                (expected == null || expected == pid) && enabledProduct(pid))
+            if (!supported) {
                 add(ProtocolEvent.HandshakeRejected)
                 return
             }
-            if (seenPid == null) {
+            if (known == null) {
                 seenPid = pid
-                if (expectedProductId == null) add(ProtocolEvent.ProductIdentified(pid))
+                if (pid != 0 && expectedProductId == null) add(ProtocolEvent.ProductIdentified(pid))
                 deferredAnc?.let { handleAnc(it) }
-                deferredAnc = null
             }
         }
-        if (seenPid == null) return
+        val product = seenPid ?: return
         info.battery?.let { battery ->
             add(
                 ProtocolEvent.FeatureStateChanged(
@@ -325,12 +331,10 @@ private class SimgotEh500ProtocolSession(
             add(ProtocolEvent.CapabilitiesIdentified(battery = true))
             acceptHandshake()
         }
+        // The two revisions share battery and ANC values, but interpret work mode 1 differently.
+        if (product == 0) return
         info.rawWorkMode?.let { raw ->
-            val gameWire = if (seenPid == SimgotEh500RcspCodec.PID_EH500_OLD) {
-                SimgotEh500RcspCodec.MODE_GAME
-            } else {
-                SimgotEh500RcspCodec.MODE_GAME + 1
-            }
+            val gameWire = workModeValue(true)
             if (raw != gameWire && raw != workModeValue(false)) return@let
             add(ProtocolEvent.FeatureStateChanged(SimgotGameModeFeatureState(raw == gameWire)))
             acceptHandshake()

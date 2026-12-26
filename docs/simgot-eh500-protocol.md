@@ -40,8 +40,13 @@ Adapter 初始仍锁定系统整机回退，只有在收到合法设备响应后
 | EH500_OLD | `15986` (`0x3E72`) | 无偏移判断 | 无 | UI 保留，开放 |
 
 HyperEars 的 `EarbudIdentity` 不含广播 pid，因此按名称选中 EH500 家族候选后，用 `mask=-1`
-的设备信息查询读取 TLV type 6（pid，`ParseHelper.java:306-315`）作为权威身份证据，读到 pid
-后通过 `ProductIdentified` 事件把运行时适配器细化为当前版或 OLD 版。
+的设备信息查询读取 TLV type 6（`ParseHelper.java:306-315`）。尾部两字节为 5 或 15986 时，
+通过 `ProductIdentified` 将适配器细化到对应版本。未知的非零值或与已确认版本冲突的值仍会拒绝。
+
+[#177 的实机反馈](https://github.com/silverpoetry/HyperEars/pull/177)中，设备报告
+`07 06 05 D6 00 00 00 00`，产品 ID 为零。此时保留同一连接，接受整机电量和耳机实际回报的三态。
+工作模式值 1 在两代硬件上含义相反，等到确定版本后才处理游戏模式。抗风噪仅对旧版开放。
+未包含 ID 的增量包沿用本次连接的识别结果。维护版仍需实机复核。
 
 ## 3. 应用层帧格式（HCI 实机确认）
 
@@ -101,10 +106,9 @@ FE DC BA | flags | opcode | len(2 BE) | body[len] | EF
 - 控制 App `com.simgotcontrol.audio` 已加入目录与作用域，按现有导航与运行时退避协作，不作为
   判型依据。EQ、音效、OTA、双设备管理等详细配置交给官方 App，不在本适配范围。
 
-## 5. 实机复核状态（2026-12-26，合并提交 `8190d85`）
+## 5. 原版实机记录（2026-12-26，提交 `8190d85`）
 
-按 `CONTRIBUTING.md` 的维护版复核要求，针对同步上游 `main`（5.0.0）后的最终合并提交
-`8190d85` 在真机完成 EH500 **当前版（pid 5）** 的直连复核；复核包由作者本地测试证书签名
+原作者使用 `8190d85` 完成 EH500 当前版的直连复核；复核包由作者本地测试证书签名
 （`CN=Simgot HyperEars Dev`，非官方 Release 证书）。
 
 - 环境与设备：小米 25102RKBEC / Android 17 / HyperOS（OS4.0.5.0.XPMCNXM），
@@ -121,7 +125,7 @@ FE DC BA | flags | opcode | len(2 BE) | body[len] | EF
 - 构建与文档：完整 CI（单测 + `protocol-test` + `lintRelease` + `assembleRelease`）、
   `validate-docs.mjs` 与 markdownlint 均通过。
 
-**未覆盖、不得外推**：仅 EH500 当前版（pid 5）在 `8190d85` 上完成上述复核。`EH500_OLD`
+**未覆盖、不得外推**：仅 EH500 当前版在 `8190d85` 上完成上述复核。`EH500_OLD`
 （pid 15986）、workMode `+1` 偏移、抗风噪、低延迟开关、多点/回盒重连后的重认证行为，以及
 FLD200 均未做实机复核，仍属静态分析候选协议；按 `CONTRIBUTING.md`，单元测试、CI 和签名构建
 不构成这些范围的实机复核。复核记录见[维护记录](maintenance-history.md)。
