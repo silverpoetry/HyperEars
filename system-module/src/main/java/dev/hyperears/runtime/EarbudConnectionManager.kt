@@ -185,7 +185,10 @@ internal class EarbudConnectionManager(
             }
             val choice = change?.replacement ?: EarbudAdapterRegistry.select(
                 identity, disabledAdapterIds, forcedAdapterIds[key],
-            ) ?: return false
+            ) ?: run {
+                ModuleLog.debug(COMPONENT, "no eligible adapter class=${identity.bluetoothDeviceClass?.toString(16)}")
+                return false
+            }
             sessions[key]?.let(Registration::Existing) ?: run {
                 val earbudAdapter = choice.create() ?: return false
                 earbudAdapter.configureDisabledAdapterIds(disabledAdapterIds)

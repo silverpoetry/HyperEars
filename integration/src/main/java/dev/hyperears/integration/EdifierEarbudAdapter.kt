@@ -48,7 +48,6 @@ open class EdifierEarbudAdapter : StandardEarbudAdapter() {
             "edifier",
             "漫步者",
             "w860nb",
-            "w820nb",
             "w830nb",
             "evopro",
             "花再",
@@ -59,6 +58,8 @@ open class EdifierEarbudAdapter : StandardEarbudAdapter() {
         ) { identity ->
             if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
             val name = identity.normalizedName
+            // W820NB revisions do not share the family V2 probe or its channel-1 fallback.
+            if ("w820nb" in name) return@AdapterDefinition false
             val advertisedService = identity.serviceUuids.any {
                 it.equals(EDF_SPP_UUID, ignoreCase = true)
             }
@@ -91,7 +92,6 @@ open class EdifierHeadphonesAdapter : EdifierEarbudAdapter() {
 
         private val HEADPHONE_MARKERS = setOf(
             "w860nb",
-            "w820nb",
             "w830nb",
             "stax",
         )
@@ -106,6 +106,36 @@ open class EdifierHeadphonesAdapter : EdifierEarbudAdapter() {
                     }
             )
         }
+    }
+}
+
+/** The retail EDIFIER W820NB name selects the V1 framing observed in its RFCOMM capture. */
+class EdifierW820NBAdapter : EdifierHeadphonesAdapter() {
+    override val id: String = ID
+    override val displayName: String get() = definition.displayName
+    override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
+    // The W820NB SDP capture exposes the vendor service on a negotiated channel, not channel 1.
+    override val transports = listOf(
+        RfcommEndpointSpec.ServiceUuid(EdifierEarbudAdapter.EDF_SPP_UUID, "edifier-spp-uuid"),
+    )
+
+    override fun createProtocolSession(): ProtocolSession = EdifierV1ProtocolSession()
+
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
+
+    companion object {
+        const val ID = "edifier-w820nb"
+        private val MODEL_NAMES = setOf(
+            "edifierw820nb",
+            "w820nb",
+            "漫步者w820nb",
+            "edifierw820nb双金标版",
+            "w820nb双金标版",
+            "漫步者w820nb双金标版",
+        )
+        internal val definition = AdapterDefinition(
+            ID, "Edifier W820NB", AdapterResolution.EXACT_MATCH, ::EdifierW820NBAdapter,
+        ) { it.matchesHeadsetModel(MODEL_NAMES) }
     }
 }
 
@@ -146,12 +176,10 @@ class EdifierW860NBProAdapter : EdifierHeadphonesAdapter() {
     companion object {
         const val ID = "edifier-w860nb-pro"
 
+        private val MODEL_NAMES = setOf("edifierw860nbpro")
         internal val definition = AdapterDefinition(
             ID, "Edifier W860NB PRO", AdapterResolution.EXACT_MATCH, ::EdifierW860NBProAdapter,
-        ) { identity ->
-            EdifierHeadphonesAdapter.definition.matches(identity) &&
-                identity.normalizedName == "edifierw860nbpro"
-        }
+        ) { it.matchesHeadsetModel(MODEL_NAMES) }
     }
 }
 

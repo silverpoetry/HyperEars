@@ -111,6 +111,7 @@ object EarbudAdapterRegistry {
         add(Registration(onePlusGroup, OnePlusEarbudAdapter.definition))
         add(Registration(boseGroup, BoseHeadphonesAdapter.definition))
         add(Registration(boseGroup, BoseEarbudAdapter.definition))
+        add(Registration(edifierGroup, EdifierW820NBAdapter.definition))
         add(Registration(edifierGroup, EdifierW860NBProAdapter.definition))
         add(Registration(edifierGroup, EdifierEvoProAdapter.definition))
         add(Registration(edifierGroup, EdifierFitClipUltraAdapter.definition))
