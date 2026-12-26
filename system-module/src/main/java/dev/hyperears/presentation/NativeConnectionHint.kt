@@ -45,7 +45,10 @@ internal class NativeConnectionHint(
             require(resource.returnType == Uri::class.java)
             hookBefore(resource) {
                 val call = current.get() ?: return@hookBefore
-                if (args[1] == null) call.icons[args[0] as? String]?.let { result = it }
+                if (args[1] == null) call.icons[args[0] as? String]?.let { uri ->
+                    result = uri
+                    ModuleLog.debug("NativeHint") { "resource slot=${args[0]} file=${uri.lastPathSegment}" }
+                }
             }
             resourceUri = resource
             motion = NativeHintMotion(context) { name ->
@@ -66,6 +69,16 @@ internal class NativeConnectionHint(
                 "form=${state.form} single=${state.singleBattery}")
             return NativePresentationResult.NO_BATTERY
         }
+        val deferred = motion?.deferIfPreparing(state) {
+            runCatching {
+                val active = latest() ?: return@runCatching
+                if (active.canShowConnectionHint) dispatch(active, device)
+            }.onFailure { ModuleLog.warn("NativeHint", "deferred connection hint failed", it) }
+        } == true
+        return if (deferred) NativePresentationResult.SUBMITTED else dispatch(state, device)
+    }
+
+    private fun dispatch(state: NativeHeadsetProjection, device: BluetoothDevice): NativePresentationResult {
         val native = NativeMembers.field(notificationType, "mMiuiBluetoothNotification").get(null)
             ?: return NativePresentationResult.HOST_UNAVAILABLE
         val icons = motion?.ready(state).orEmpty().ifEmpty {

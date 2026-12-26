@@ -61,6 +61,10 @@ internal object ClipEncoder {
                     else -> if (out >= 0) {
                         try {
                             if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                                // Generated frames have a fixed cadence and no B-frames. Normalize the
+                                // encoder's time origin before publishing the MP4 to the native host.
+                                check(track >= 0 && samples < FRAMES)
+                                info.presentationTimeUs = samples * 1_000_000L / FPS
                                 muxer.writeSampleData(track, requireNotNull(codec.getOutputBuffer(out)), info)
                                 samples++
                             }

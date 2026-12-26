@@ -532,6 +532,7 @@ internal class NativePresentationRuntime(
                 val latest = records[p.address]
                 if (ModuleSettingsRuntime.current.modulePaused ||
                     ModuleSettingsRuntime.current.headsetConnectionPresentation != selectedSetting ||
+                    !power.isInteractive || keyguard.isKeyguardLocked || !user.isUserForeground ||
                     !record.producer.isBinderAlive || latest == null ||
                     latest.producer != record.producer || latest.session != record.session ||
                     latest.metadata.connection != record.metadata.connection ||

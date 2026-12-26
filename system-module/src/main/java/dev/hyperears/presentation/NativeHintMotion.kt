@@ -3,11 +3,14 @@ package dev.hyperears.presentation
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
+import androidx.annotation.MainThread
 import dev.hyperears.hook.ModuleLog
-import dev.hyperears.motion.MotionClipCache
 import dev.hyperears.motion.ClipRequest
+import dev.hyperears.motion.MotionClipCache
 import dev.hyperears.settings.HeadsetAppearance
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -21,7 +24,8 @@ internal class NativeHintMotion(
     private val resolve: (String) -> Uri?,
 ) {
     private val published = ConcurrentHashMap<ClipRequest, Map<String, Uri>>()
-    private val pending = ConcurrentHashMap.newKeySet<ClipRequest>()
+    private val main = Handler(Looper.getMainLooper())
+    private val pending = mutableMapOf<ClipRequest, MutableList<Runnable>>()
     private val worker = ThreadPoolExecutor(0, 1, 15, TimeUnit.SECONDS, LinkedBlockingQueue()) { task ->
         Thread({
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
@@ -31,17 +35,40 @@ internal class NativeHintMotion(
     private val cache by lazy {
         MotionClipCache(File(context.filesDir, "my_internal_files/$FOLDER"), ::evict)
     }
-    @Volatile private var retryAfter = 0L
+    private var lastFailure: ClipRequest? = null
+    private var retryAfter = 0L
 
     private fun NativeHeadsetProjection.request() = ClipRequest.from(HeadsetAppearance(artwork, finish), singleBattery)
 
     fun ready(state: NativeHeadsetProjection): Map<String, Uri> =
         state.request()?.let(published::get).orEmpty()
 
+    /** Cold sessions get one bounded chance to use the selected color. No blocking on the host thread. */
+    @MainThread
+    fun deferIfPreparing(state: NativeHeadsetProjection, submit: () -> Unit): Boolean {
+        val request = state.request() ?: return false
+        enqueue(request)
+        val callbacks = pending[request] ?: return false
+        if (published.containsKey(request)) return false
+        val delivery = object : Runnable {
+            override fun run() {
+                if (callbacks.remove(this)) submit()
+            }
+        }
+        callbacks.add(delivery)
+        main.postDelayed(delivery, 700L)
+        return true
+    }
+
+    @MainThread
     fun prepare(state: NativeHeadsetProjection) {
-        val request = state.request() ?: return
-        if (published.containsKey(request) || SystemClock.elapsedRealtime() < retryAfter ||
-            pending.size >= 4 || !pending.add(request)) return
+        state.request()?.let(::enqueue)
+    }
+
+    private fun enqueue(request: ClipRequest) {
+        if (published.containsKey(request) || request in pending || pending.size >= 4 ||
+            (lastFailure == request && SystemClock.elapsedRealtime() < retryAfter)) return
+        pending[request] = mutableListOf()
         worker.execute {
             try {
                 cache.prepare(request)
@@ -54,10 +81,18 @@ internal class NativeHintMotion(
                 }
                 ModuleLog.debug("NativeHint", "motion ready shape=${request.shape} slots=${request.slots.size}")
             } catch (failure: Throwable) {
-                retryAfter = SystemClock.elapsedRealtime() + 60_000
+                main.post {
+                    lastFailure = request
+                    retryAfter = SystemClock.elapsedRealtime() + 5_000
+                }
                 ModuleLog.warn("NativeHint", "motion unavailable, keeping built-in icons", failure)
             } finally {
-                pending.remove(request)
+                main.post {
+                    pending.remove(request)?.toList()?.forEach { callback ->
+                        main.removeCallbacks(callback)
+                        callback.run()
+                    }
+                }
             }
         }
     }

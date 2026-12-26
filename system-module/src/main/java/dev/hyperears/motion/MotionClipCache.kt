@@ -1,14 +1,11 @@
 package dev.hyperears.motion
 
-import android.media.MediaExtractor
-import android.media.MediaFormat
 import dev.hyperears.integration.HeadsetShape
 import dev.hyperears.settings.HeadsetAppearance
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.abs
 
 /** Observed slots for showConnectToastForAirPods on Bluetooth extension 17. */
 internal enum class ClipSlot(val hostName: String, val side: Float) {
@@ -23,7 +20,7 @@ internal data class ClipRequest private constructor(
     val rgb: Int,
     val singleBattery: Boolean,
 ) {
-    val key get() = "clip-v3-${shape.name.lowercase()}-${rgb.toString(16).padStart(6, '0')}"
+    val key get() = "clip-v4-${shape.name.lowercase()}-${rgb.toString(16).padStart(6, '0')}"
     val slots get() = if (singleBattery) combined else split
     val hasBand get() = shape == HeadsetShape.OVER_EAR || shape == HeadsetShape.NECKBAND
 
@@ -60,11 +57,11 @@ internal class MotionClipCache(
         }.forEach { it.delete() }
         val files = request.slots.associate { slot ->
             val file = File(directory, "${request.key}-${slot.name.lowercase()}.mp4")
-            if (!valid(file)) {
+            if (!completeMotionClip(file)) {
                 val tmp = File.createTempFile("clip-", ".pending", directory)
                 try {
                     ClipEncoder.encode(tmp, request, slot, EDGE)
-                    check(valid(tmp)) { "Incomplete clip" }
+                    check(completeMotionClip(tmp)) { "Incomplete clip" }
                     Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
                 } finally {
                     tmp.delete()
@@ -90,30 +87,6 @@ internal class MotionClipCache(
                 onEvict(it)
                 it.delete()
             }
-        }
-    }
-
-    private fun valid(file: File): Boolean {
-        if (!file.isFile || file.length() !in 1..512_000L) return false
-        val extractor = MediaExtractor()
-        return try {
-            extractor.setDataSource(file.path)
-            val track = extractor.getTrackFormat(0)
-            extractor.selectTrack(0)
-            var count = 0
-            while (extractor.sampleTime >= 0 && count <= ClipEncoder.FRAMES) {
-                val expected = count * 1_000_000L / ClipEncoder.FPS
-                if (abs(extractor.sampleTime - expected) > 500) return false
-                count++
-                extractor.advance()
-            }
-            track.getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_VIDEO_AVC &&
-                track.getInteger(MediaFormat.KEY_WIDTH) == EDGE && track.getInteger(MediaFormat.KEY_HEIGHT) == EDGE &&
-                count == ClipEncoder.FRAMES
-        } catch (_: Exception) {
-            false
-        } finally {
-            extractor.release()
         }
     }
 
