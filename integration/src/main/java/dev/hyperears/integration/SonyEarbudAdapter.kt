@@ -114,7 +114,10 @@ object SonyAdapterRegistry {
             preHandshakeInitRetryLimit = 1,
         ),
         sonyHeadphones("wh-1000xm5", "Sony WH-1000XM5", "wh1000xm5", ambient = SonyAmbientDialect.STANDARD),
-        sonyHeadphones("wh-1000xm6", "Sony WH-1000XM6", "wh1000xm6", ambient = SonyAmbientDialect.STANDARD),
+        // WH-1000XM6 is the 2026 generation like WF-1000XM6: its ambient frames are the nine-byte
+        // 0x19 layout. Confirmed on hardware (fw 3.x): a 0x17 query is answered with a seven-byte
+        // all-zero stand-in, which is why the card reported no modes with STANDARD here.
+        sonyHeadphones("wh-1000xm6", "Sony WH-1000XM6", "wh1000xm6", ambient = SonyAmbientDialect.MODERN),
         sonyHeadphones("wh-ch720n", "Sony WH-CH720N", "whch720n", ambient = SonyAmbientDialect.STANDARD),
         sonyHeadphones(
             id = "wh-ult900n",
