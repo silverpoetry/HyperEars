@@ -20,7 +20,7 @@ internal data class ClipRequest private constructor(
     val rgb: Int,
     val singleBattery: Boolean,
 ) {
-    val key get() = "clip-v4-${shape.name.lowercase()}-${rgb.toString(16).padStart(6, '0')}"
+    val key get() = "clip-v5-${shape.name.lowercase()}-${rgb.toString(16).padStart(6, '0')}"
     val slots get() = if (singleBattery) combined else split
     val hasBand get() = shape == HeadsetShape.OVER_EAR || shape == HeadsetShape.NECKBAND
 

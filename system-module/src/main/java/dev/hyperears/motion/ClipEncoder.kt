@@ -11,9 +11,6 @@ import android.os.SystemClock
 import android.view.Surface
 import dev.hyperears.integration.HeadsetShape
 import java.io.File
-import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.sin
 
 /** Off-screen rendering. One EGL context per cache miss, independent of any UI thread or window. */
 internal object ClipEncoder {
@@ -90,12 +87,8 @@ internal object ClipEncoder {
                 val pose = GL.glGetUniformLocation(program, "pose")
                 for (frame in 0 until FRAMES) {
                     drain(false)
-                    val s = frame.toFloat() / (FRAMES - 1)
-                    val settling = exp(-5.4f * s)
-                    val yaw = (if (band) .42f else .14f) + (if (band) .84f else 1.14f) * settling * (cos(5.8f * s) + .93f * sin(5.8f * s))
-                    val roll = .087f - .46f * settling * (cos(6.6f * s) + .82f * sin(6.6f * s))
-                    val pitch = .13f * cos(6.2f * s) * settling + .045f
-                    GL.glUniform3f(pose, yaw, if (band) roll * .36f else roll, pitch)
+                    val view = ConnectionMotion.clip(frame.toFloat() / (FRAMES - 1), band)
+                    GL.glUniform3f(pose, view.yaw, view.roll, view.pitch)
                     GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
                     check(GL.glGetError() == GL.GL_NO_ERROR)
                     swap(frame * 1_000_000_000L / FPS)

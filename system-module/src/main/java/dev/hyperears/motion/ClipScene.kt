@@ -246,6 +246,8 @@ internal object ClipScene {
             float a = max(0.,dot(r,normalize(vec3(-.65,.83,.24))));
             float b = max(0.,dot(r,normalize(vec3(.93,.34,-.16))));
             float spec = .52*pow(a,9.)+.36*pow(b,18.)+.30*rim;
+            // Keep dark finishes distinct from the island's black backing at icon size.
+            spec += .24*(1.-max(finish.r,max(finish.g,finish.b)))*(1.-max(n.z,0.));
             spec += .24*exp(-48.*pow(abs(r.y-.53+.27*r.x),2.))*smoothstep(-.40,.33,r.z);
             spec += .23*max(0.,-r.y)*max(0.,-r.z);
             return color+vec3(.97,.98,1.)*rough*spec*(1.-color*.46);

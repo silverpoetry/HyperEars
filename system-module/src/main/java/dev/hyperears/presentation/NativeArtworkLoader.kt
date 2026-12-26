@@ -3,7 +3,7 @@ package dev.hyperears.presentation
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.drawable.Drawable
+import android.graphics.drawable.BitmapDrawable
 import android.util.LruCache
 import androidx.core.graphics.drawable.toDrawable
 import dev.hyperears.bridge.ModuleContract
@@ -22,7 +22,7 @@ internal class NativeArtworkLoader(context: Context) {
         }
     }
 
-    fun load(id: HeadsetArtworkId, fallback: HeadsetArtworkId, finish: HeadsetFinish): Drawable =
+    fun load(id: HeadsetArtworkId, fallback: HeadsetArtworkId, finish: HeadsetFinish): BitmapDrawable =
         bitmap(id, fallback, finish).toDrawable(resources)
 
     fun bitmap(
