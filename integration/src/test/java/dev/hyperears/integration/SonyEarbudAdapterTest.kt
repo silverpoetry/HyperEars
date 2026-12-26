@@ -241,6 +241,39 @@ class SonyEarbudAdapterTest {
     }
 
     @Test
+    fun wh1000xm6QueriesAndUnlocksNoiseControlFromModernAmbientFrames() {
+        // Captured on a WH-1000XM6 (fw 3.x) on 2026-12-26. The headset answers a 0x19 query
+        // with the nine-byte 2026 layout, and a 0x17 query only with a seven-byte all-zero
+        // stand-in — so a STANDARD dialect here left the card with no modes to offer.
+        val adapter = resolve("WH-1000XM6")
+
+        adapter.beginHandshake()
+        val handshake = adapter.receive(command(0, "01 00 03 00 30 32 00 00"))
+        assertEquals(HandshakeResult.Ready, handshake.handshake)
+        assertFalse(adapter.snapshot().capabilities.noiseControl)
+
+        // The headset's own notify, verbatim: 69 19 <status> <on> <asm> <voice> <level> <auto>
+        // <sensitivity> — here on, transparency, level 20. Nine bytes, no more.
+        adapter.receive(command(0, "69 19 00 01 01 00 14 00 00"))
+        assertTrue(adapter.snapshot().capabilities.noiseControl)
+        assertEquals(
+            setOf(NoiseMode.ANC, NoiseMode.OFF, NoiseMode.TRANSPARENCY),
+            adapter.snapshot().supportedNoiseModes,
+        )
+    }
+
+    @Test
+    fun wh1000xm6IgnoresTheSeventeenStandInReply() {
+        // What a 0x17 query actually gets from a WH-1000XM6: seven zero bytes. Not a state.
+        val adapter = resolve("WH-1000XM6")
+        adapter.beginHandshake()
+        adapter.receive(command(0, "01 00 03 00 30 32 00 00"))
+
+        adapter.receive(command(0, "67 17 00 00 00 00 00"))
+        assertFalse(adapter.snapshot().capabilities.noiseControl)
+    }
+
+    @Test
     fun modernAmbientEvidenceIsStrictlyScopedToXm6AndValidBooleanFields() {
         val xm6 = resolve("WF-1000XM6")
         xm6.beginHandshake()
