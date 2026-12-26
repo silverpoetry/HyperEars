@@ -367,4 +367,5 @@
     <plurals name="this_connection_records">
         <item quantity="other">本次连接 · %1$d 条记录</item>
     </plurals>
+    <string name="close_dialog">关闭</string>
 </resources>

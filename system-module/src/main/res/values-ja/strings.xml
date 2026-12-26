@@ -367,4 +367,5 @@
     <plurals name="this_connection_records">
         <item quantity="other">今回の接続 · 履歴 %1$d 件</item>
     </plurals>
+    <string name="close_dialog">閉じる</string>
 </resources>

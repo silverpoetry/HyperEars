@@ -95,9 +95,12 @@ internal object SamsungHandoff {
     fun isController(app: ControlAppSpec) = app == ControlAppCatalog.galaxyWearable ||
         (app.packageName.startsWith("com.samsung.accessory.") && ControlAppCatalog.find(app.packageName) == app)
 
-    fun isBudsService(uuid: UUID?) = uuid != null && uuid.toString() in setOf(
-        SamsungBuds2ProAdapter.BUDS2_PRO_UUID, SamsungBuds2ProAdapter.STANDARD_SPP_UUID,
+    private val services = setOf(
+        UUID.fromString(SamsungBuds2ProAdapter.BUDS2_PRO_UUID),
+        UUID.fromString(SamsungBuds2ProAdapter.STANDARD_SPP_UUID),
     )
+
+    fun isBudsService(uuid: UUID?) = uuid in services
 }
 
 /** 仅跟踪正在连接和已连接的套接字，连接失败后允许重试。 */

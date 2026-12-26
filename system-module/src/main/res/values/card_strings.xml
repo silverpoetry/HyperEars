@@ -1,51 +1,14 @@
 <!-- MiLink reads these labels from the generated class-loader resources.
      tools/validate-docs.mjs checks the cardText call sites. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
-    <string name="active_noise_cancellation_ambient">Active noise cancellation ↔ Ambient</string>
-    <string name="active_noise_cancellation_off">Active noise cancellation ↔ Off</string>
-    <string name="ambient_off">Ambient ↔ Off</string>
-    <string name="answer_or_end_a_call">Answer or end a call</string>
-    <string name="both_ears">Both ears</string>
-    <string name="call_controls">Call controls</string>
-    <string name="current_spotify_external_setting">Current: Spotify (external setting)</string>
-    <string name="double_tap">Double tap</string>
-    <string name="edge_double_tap_volume">Double tap the earbud edge to adjust volume</string>
-    <string name="enable_touch_and_hold">Enable touch and hold</string>
     <string name="enhanced">Enhanced</string>
     <string name="game_mode">Game mode</string>
-    <string name="go_back">Go back</string>
-    <string name="hold_left_earbud">Hold left earbud</string>
-    <string name="hold_right_earbud">Hold right earbud</string>
-    <string name="left">Left</string>
-    <string name="left_decreases_right_increases">Left decreases · Right increases</string>
-    <string name="left_switch_noise_control">Left · Switch noise control</string>
-    <string name="master_switch">Master switch</string>
-    <string name="media_controls">Media controls</string>
-    <string name="noise_control_switching_options">Noise control switching options</string>
-    <string name="close_dialog">Close</string>
-    <string name="play_next_track">Play next track</string>
-    <string name="play_or_pause">Play or pause</string>
-    <string name="play_previous_track">Play previous track</string>
-    <string name="reject_a_call">Reject a call</string>
-    <string name="right">Right</string>
-    <string name="right_switch_noise_control">Right · Switch noise control</string>
-    <string name="selected_suffix">, selected</string>
-    <string name="single_tap">Single tap</string>
     <string name="sound_effect">Sound effect</string>
     <string name="standard">Standard</string>
     <string name="standard_mode">Standard mode</string>
     <string name="swimming">Swimming</string>
-    <string name="switch_noise_control">Switch noise control</string>
-    <string name="switch_noise_control_link">"Switch noise control  ›"</string>
-    <string name="touch_and_hold">Touch and hold</string>
     <string name="touch_controls">Touch controls</string>
-    <string name="touch_volume_controls">Touch volume controls</string>
-    <string name="triple_tap">Triple tap</string>
     <string name="voice">Voice</string>
-    <string name="voice_assistant">Voice assistant</string>
-    <string name="volume">Volume</string>
-    <string name="volume_down">Volume down</string>
-    <string name="volume_up">Volume up</string>
-    <string name="waiting_for_headset_response">Waiting for headset response</string>
+    <string name="voice_detection">Voice detection</string>
     <string name="wind_noise_reduction">Wind noise reduction</string>
 </resources>
