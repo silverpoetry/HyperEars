@@ -93,6 +93,7 @@ object EarbudAdapterRegistry {
     private val technicsGroup = GroupMetadata("technics", "Technics")
     private val sennheiserGroup = GroupMetadata("sennheiser", "Sennheiser")
     private val samsungGroup = GroupMetadata("samsung", "Samsung Galaxy Buds")
+    private val zhuAudioGroup = GroupMetadata("zhuaudio", "竹林鸟 / ZhuAudio")
     private val dailingGroup = GroupMetadata("dailing", "戴灵 / DAILING")
     private val standardGroup = GroupMetadata("standard", "标准蓝牙耳机")
 
@@ -151,6 +152,7 @@ object EarbudAdapterRegistry {
         addAll(SamsungBuds2ProAdapter.definitions.map { Registration(samsungGroup, it) })
         addAll(SennheiserAdapterRegistry.definitions.map { Registration(sennheiserGroup, it) })
         addAll(SonyAdapterRegistry.definitions.map { Registration(sonyGroup, it) })
+        add(Registration(zhuAudioGroup, ZhuAudioT60Adapter.definition))
         add(Registration(dailingGroup, DailingT3Adapter.definition))
         add(Registration(standardGroup, StandardEarbudAdapter.definition))
     }

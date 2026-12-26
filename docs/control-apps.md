@@ -32,6 +32,7 @@ Sony | Headphones Connect。
 | StarRing / 籁特易耳 | LightYear | `cn.lightyeartech.android` | 1 |
 | NiceHCK / YuanDao | 原道 | `com.yuandao.nicehck` | 1 |
 | MOONDROP 家族（Pudding / MIRAGE / ZZZ-ANGELS-OWS / PILL） | MOONDROP | `com.moondroplab.moondrop.moondrop_app` | 1 |
+| 竹林鸟 T60 | 竹林鸟 | `com.zhuaudio.audio` | 1 |
 | 戴灵 T3 | 戴灵耳机 | `com.dailing.audio` | 1 |
 | TheAstro OpenPro S2 | 流宇 | `com.tytech.theastro.wear` | 1 |
 | SWARMOO MO3 PRO | 轻链智能 | `com.example.tigerlistening` | 1 |
