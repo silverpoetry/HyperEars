@@ -7,10 +7,11 @@ object SamsungBudsCodec {
         BUDS3, BUDS3_PRO, BUDS_CORE, BUDS3_FE, BUDS4, BUDS4_PRO, UNKNOWN;
 
         val legacyTouch: Boolean get() = this == BUDS_LIVE || this == BUDS_PRO
-        val requiresFullStatus: Boolean get() = this in setOf(
-            BUDS3, BUDS3_PRO, BUDS_CORE, BUDS3_FE, BUDS4, BUDS4_PRO,
-        )
-        val ambient: Boolean get() = this !in setOf(BUDS_LIVE, BUDS3, BUDS4)
+        val requiresFullStatus: Boolean get() = when (this) {
+            BUDS_FE, BUDS3, BUDS3_PRO, BUDS_CORE, BUDS3_FE, BUDS4, BUDS4_PRO -> true
+            else -> false
+        }
+        val ambient: Boolean get() = this != BUDS_LIVE && this != BUDS3 && this != BUDS4
     }
     const val UNIVERSAL_ACK = 0x42
     const val STATUS_UPDATED = 0x60
@@ -187,7 +188,7 @@ object SamsungBudsCodec {
         val minimum = when {
             model == Model.BUDS_LIVE -> 20
             model == Model.BUDS_PRO -> 28
-            model == Model.BUDS_FE || model.requiresFullStatus -> 44
+            model.requiresFullStatus -> 44
             else -> 35
         }
         if (p.size < minimum || (model == Model.BUDS2 && p[0].u() < 7)) return null

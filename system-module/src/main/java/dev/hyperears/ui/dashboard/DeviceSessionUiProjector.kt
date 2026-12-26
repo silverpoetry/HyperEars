@@ -282,7 +282,7 @@ internal fun NoiseMode.displayName(): String = when (this) {
     NoiseMode.ANC -> localizedText(R.string.noise_cancellation)
     NoiseMode.OFF -> localizedText(R.string.off)
     NoiseMode.TRANSPARENCY -> localizedText(R.string.ambient)
-    NoiseMode.WIND -> localizedText(R.string.wind_noise_reduction)
+    NoiseMode.WIND -> localizedText(R.string.wind_noise_mode)
 }
 
 private fun NoiseMode.controlOrder(): Int = when (this) {

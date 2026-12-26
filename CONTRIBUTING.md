@@ -127,7 +127,9 @@ node tools/validate-docs.mjs
 `values-b+zh+Hans` 和 `values-b+zh+Hant`，韩语和日语用 `values-ko` 和 `values-ja`。
 带数量的文案使用 Android 的 `plurals`。MiLink 卡片的短标签放入各目录下的
 `card_strings.xml`。构建时按 [应用语言清单](system-module/src/main/res/xml/locales_config.xml)
-生成模块类加载器可读取的资源，卡片显示时按宿主语言选择。
+生成模块类加载器可读取的资源，卡片显示时按宿主语言选择。应用页面只使用
+`strings.xml` 中的 Android 资源。即使当前译文相同，页面里的模式名称与卡片开关也应各自命名，
+以便独立调整或移除。文档校验检查跨界引用，单元测试分别检查两份词表及其格式参数。
 
 ### 提交要求
 

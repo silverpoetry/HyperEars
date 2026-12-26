@@ -1,7 +1,11 @@
 package dev.hyperears.integration
 
 import dev.hyperears.protocol.samsung.SamsungBudsCodec
-import org.junit.Assert.*
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SamsungAuditRegressionTest {
@@ -61,6 +65,57 @@ class SamsungAuditRegressionTest {
         val unknown = SamsungBuds2ProAdapter(SamsungBudsCodec.Model.UNKNOWN)
         unknown.receive(status(255))
         assertFalse(unknown.supportsControl(SamsungControlRequest.SetTouchpadLock(true)))
+    }
+
+    @Test
+    fun fullConfirmationReplacesCachedPreferencesAndPartialRepliesCannotCorruptThem() {
+        val adapter = SamsungBuds2ProAdapter()
+        adapter.receive(status(0x80))
+        val ack = byteArrayOf(0x90.toByte(), 0, 1, 0, 1, 0, 1, 0)
+        adapter.receive(SamsungBudsCodec.packet(0x42, ack))
+        adapter.receive(SamsungBudsCodec.packet(0x42, ack.copyOf(5)))
+        adapter.receive(SamsungBudsCodec.packet(0x42, ack.copyOf().apply { this[2] = 2 }))
+        val unlock = adapter.executeControl(SamsungControlRequest.SetTouchpadLock(false))
+        val frame = requireNotNull(SamsungBudsCodec.parseFrame(unlock.commands.single()))
+        assertEquals(0x90, frame.id)
+        assertArrayEquals(byteArrayOf(1, 1, 0, 1, 0, 1, 0), frame.payload)
+    }
+
+    @Test
+    fun voiceDetectionWaitsForDeviceAndDoesNotChangeTouchSettings() {
+        val adapter = SamsungBuds2ProAdapter()
+        val voice = SamsungControlRequest.SetVoiceDetect(true)
+        assertFalse(adapter.supportsControl(voice))
+        adapter.receive(status(0x2a))
+        val frame = requireNotNull(SamsungBudsCodec.parseFrame(adapter.executeControl(voice).commands.single()))
+        assertEquals(0x7a, frame.id)
+        assertArrayEquals(byteArrayOf(1), frame.payload)
+        fun current() = requireNotNull(adapter.runtimeState().features.get<SamsungBudsSettingsFeatureState>())
+        assertFalse(current().voiceDetectEnabled)
+        adapter.receive(SamsungBudsCodec.packet(0x42, byteArrayOf(0x7a, 1)))
+        assertTrue(current().voiceDetectEnabled)
+        assertTrue(current().touchpadLocked)
+        adapter.resetProtocolSession()
+        assertFalse(adapter.supportsControl(voice))
+        assertNull(adapter.miLinkCardPresentationId)
+    }
+
+    @Test
+    fun shortReportsAndOlderBuds2FirmwareKeepNoiseAndBatteryWithoutExposingQuickControls() {
+        val full = requireNotNull(SamsungBudsCodec.parseFrame(status(0x80))).payload
+        for ((model, data) in listOf(
+            SamsungBudsCodec.Model.BUDS2_PRO to full.copyOf(34),
+            SamsungBudsCodec.Model.BUDS_FE to full.copyOf(43),
+            SamsungBudsCodec.Model.BUDS2 to full.copyOf().apply { this[0] = 6 },
+        )) {
+            val adapter = SamsungBuds2ProAdapter(model)
+            adapter.receive(SamsungBudsCodec.packet(0x61, data))
+            assertTrue(adapter.snapshot().capabilities.battery)
+            assertTrue(adapter.supportsControl(StandardControlRequest.SetNoiseMode(NoiseMode.ANC)))
+            assertFalse(adapter.supportsControl(SamsungControlRequest.SetTouchpadLock(true)))
+            assertFalse(adapter.supportsControl(SamsungControlRequest.SetVoiceDetect(true)))
+            assertNull(adapter.miLinkCardPresentationId)
+        }
     }
 
     private fun status(touch: Int, voice: Int = 0) = SamsungBudsCodec.packet(0x61, ByteArray(46).apply {
