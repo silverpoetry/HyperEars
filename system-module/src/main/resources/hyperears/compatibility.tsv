@@ -45,6 +45,7 @@ roseselsa-family	@roseselsa	@other_roseselsa_rose_headsets	-	roseselsa-family	MI
 nicehck-yuandao-orig-in	NiceHCK / YuanDao	NiceHCK YuanDao OriG in	原道	nicehck-yuandao-orig-in	TWS	PUBLIC_IMPLEMENTATION	COMPONENT	modes_wind	compatibility.md
 nicehck-family	NiceHCK / YuanDao	@other_nicehck_yuandao_headsets	-	nicehck-family	MIXED	STANDARD_FALLBACK	SYSTEM	none	compatibility.md
 moondrop-robin	@moondrop	@robin	-	moondrop-robin	TWS	PUBLIC_IMPLEMENTATION	LEFT_RIGHT	noise_cancellation_off_ambient	moondrop-robin-protocol.md
+moondrop-endless-summer	@moondrop	ENDLESS SUMMER	无尽夏	moondrop-endless-summer	TWS	ORIGINAL	COMPONENT	noise_cancellation_off_ambient	moondrop-endless-summer-protocol.md
 moondrop-pudding	@moondrop	Pudding	-	moondrop-pudding	TWS	VERIFIED	COMPONENT	modes_adaptive_wind	moondrop-pudding-protocol.md
 moondrop-mirage	@moondrop	@mirage_hatsune_miku	-	moondrop-mirage	TWS	VERIFIED	COMPONENT	basic_noise_cancellation_off_ambient	moondrop-mirage-protocol.md
 moondrop-zzz-angels-ows	@moondrop	@zzz_angels_ows	-	moondrop-zzz-angels-ows	TWS	VERIFIED	LEFT_RIGHT	none	moondrop-zzz-angels-protocol.md
