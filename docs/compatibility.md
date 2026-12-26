@@ -75,6 +75,12 @@ Air3 Pro、3e 和其他 TWS 家族候选使用 GAIA RFCOMM 服务 `0837`，3e �
 - [Technics](technics-race-protocol.md) 先尝试 Airoha 厂商服务，再尝试标准 SPP。通道由 SDP 解析。AZ80 实机验证了组件电量与三态，模式以 `0x000A` 回读为准。其他型号的参考实现测试单独记录。
 - [Galaxy Buds](samsung-buds2-pro-protocol.md) 按官方名称或 SM-R 编号选型。Live 和 Pro 使用标准 SPP，其余已配置机型使用三星专属服务。自定义名称的型号提示还需专属服务佐证。仅命中专属服务时，先读取基础状态。Buds2 Pro 的原版反馈和维护版复核见[维护记录](maintenance-history.md)。
 
+### SIMGOT
+
+[SIMGOT OnClip ONE](simgot-onclip-one-protocol.md) 按规范化精确名称选择候选，标准 SPP 仅用于传输；只有结构合法的 `0x27` 电量响应或 `0x28` 电量通知确认私有能力后，才发布左耳、右耳和充电盒电量。确认前保留 Android 系统整机电量。
+
+官方 APK 静态分析及应用层被动抓取确认 Bluetrum sequence/fragment/payload-length 封装、`0x27` 设备信息、`0x28` 通知、电量 tag `0x01`，以及三字节组件顺序左耳/右耳/盒和每字节低七位百分比。实机样本已确认电量 TLV `[01 03 left right case]`、三组件百分比与左右耳充电状态；按 APK 静态分析，组件字节最高位表示充电，但充电盒接电/拔电对照中盒字节始终未置高位且官方 App 同样不显示盒充图标，已确认设备/官方 App 不提供充电盒充电状态，详见协议记录。单耳、入盒、充电通知和重连特殊值仍待验证。未知格式安全丢弃并保留系统整机电量。详细设置交给 SIMGOT Control，不开放噪声控制、EQ、按键或固件功能。
+
 ### 其他控制方式
 
 | 设备 | 识别与回读 |

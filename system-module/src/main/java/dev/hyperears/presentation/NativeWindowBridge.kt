@@ -352,9 +352,7 @@ internal abstract class NativeWindowBridge(
                 HeadsetArtwork.EARBUDS.chargingCase!!))
     }
 
-    protected fun charging(p: NativeHeadsetProjection): Int =
-        (if (p.left.charging) 1 else 0) or (if (p.right.charging) 2 else 0) or
-            (if (p.chargingCase.charging) 4 else 0)
+    protected fun charging(p: NativeHeadsetProjection): Int = p.chargingMask()
 
     protected fun setInt(owner: Any, method: String, value: Int) =
         NativeMembers.method(owner.javaClass, method, Int::class.javaPrimitiveType!!).invoke(owner, value)

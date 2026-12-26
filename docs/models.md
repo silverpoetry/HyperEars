@@ -38,6 +38,12 @@
 | StarRing Ultra | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](starring-ultra-protocol.md) |
 | 其他 StarRing / 籁特易耳耳机 | 系统电量 | 无 | [标准回退](starring-ultra-protocol.md) |
 
+## SIMGOT
+
+| 型号 | 电量 | 模式 | 证据 |
+| --- | --- | --- | --- |
+| OnClip ONE | 组件电量 | 无 | [原版实测](simgot-onclip-one-protocol.md) |
+
 ## 戴灵 / DAILING
 
 | 型号 | 电量 | 模式 | 证据 |
@@ -214,6 +220,7 @@
 | 品牌 | 目录条目 | 搜索词 |
 | --- | --- | --- |
 | OnePlus / 一加 | Buds / Buds Pro 数字代际（经典 OPO） | OnePlus Buds Pro 2、OnePlus Buds Pro 3、OnePlus Buds 3、OnePlus Buds Pro、一加 Buds Pro 2 |
+| SIMGOT | OnClip ONE | SIMGOT OneClip One |
 | Bose | QuietComfort Headphones | QC Headphones、QC 4075 |
 | Bose | QuietComfort 35 / 35 II | QC35、QC35 II、Bose QuietComfort 35、Bose QuietComfort 35 II |
 | Bose | Noise Cancelling Headphones 700 | NC700 |
@@ -277,3 +284,5 @@
 | WH-1000XM4 | 握手重试、重连、整机电量、降噪 / 关闭 / 环境声 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | WF-1000XM6 | 左右耳与盒电量、三态切换与耳机按键回读 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | QCY MeloBuds N20 | 重连、双耳电量与单耳入盒、三态控制及回读、QCY Audio 跳转与退避恢复 | 维护版实测 | REDMI K80 Pro / HyperOS 4.0.4.0 / QCY Audio 1.2.3 | [5ed61dfe](https://github.com/silverpoetry/HyperEars/commit/5ed61dfe) | [详情](https://github.com/silverpoetry/HyperEars/pull/171#issuecomment-8027013945) |
+| OnClip ONE | 左右耳与充电盒百分比、左右耳充电状态 | 实机记录 | Android 15 HyperOS | — | [详情](simgot-onclip-one-protocol.md) |
+| OnClip ONE | 充电盒充电状态 | 设备不提供（官方 App 对照确认） | Android 15 HyperOS / SIMGOT Control 1.1.4 | — | [详情](simgot-onclip-one-protocol.md) |
