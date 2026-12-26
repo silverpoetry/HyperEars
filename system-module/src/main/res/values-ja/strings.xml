@@ -339,7 +339,7 @@
     <string name="view_history">「%1$s」の履歴を表示</string>
     <string name="view_release">リリースを表示</string>
     <string name="view_system_integration_history">システム連携の履歴を表示</string>
-    <string name="w820_w830_w860_series">W820 / W830 / W860 シリーズ</string>
+    <string name="w830_w860_series">W830 / W860 シリーズ</string>
     <string name="waiting_for_bluetooth_process_response">Bluetooth の応答待ち</string>
     <string name="waiting_for_connection">接続待ち</string>
     <string name="waiting_for_control_connection">制御用の接続を待機中</string>

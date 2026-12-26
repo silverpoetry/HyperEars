@@ -339,7 +339,7 @@
     <string name="view_history">%1$s 기록 보기</string>
     <string name="view_release">릴리스 보기</string>
     <string name="view_system_integration_history">시스템 연동 기록 보기</string>
-    <string name="w820_w830_w860_series">W820 / W830 / W860 시리즈</string>
+    <string name="w830_w860_series">W830 / W860 시리즈</string>
     <string name="waiting_for_bluetooth_process_response">블루투스 프로세스 응답 대기</string>
     <string name="waiting_for_connection">연결 대기</string>
     <string name="waiting_for_control_connection">제어 연결 수립 대기</string>

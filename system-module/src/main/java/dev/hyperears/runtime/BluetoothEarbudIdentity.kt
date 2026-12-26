@@ -13,14 +13,17 @@ import java.util.Locale
  * that report an uncategorized audio class; speakers and car audio are intentionally excluded.
  */
 @SuppressLint("MissingPermission")
-internal fun BluetoothDevice.toEarbudIdentity(): EarbudIdentity {
+internal fun BluetoothDevice.toEarbudIdentity(a2dpConnected: Boolean): EarbudIdentity {
     val deviceName = runCatching { name ?: alias }.getOrNull()
     val deviceClass = runCatching { bluetoothClass?.deviceClass }.getOrNull()
     return EarbudIdentity(
         deviceName = deviceName,
+        a2dpConnected = a2dpConnected,
         standardHeadset =
             deviceClass in HEADSET_DEVICE_CLASSES ||
-                isLikelyEarbudName(deviceName),
+                (deviceClass != BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER &&
+                    deviceClass != BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO &&
+                    isLikelyEarbudName(deviceName)),
         nativeSystemEarbud = isNativeXiaomiEarbudName(deviceName),
         deviceAddress = runCatching { address }.getOrNull(),
         bluetoothDeviceClass = deviceClass,

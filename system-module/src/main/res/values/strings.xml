@@ -341,7 +341,7 @@
     <string name="view_history">View %1$s history</string>
     <string name="view_release">View release</string>
     <string name="view_system_integration_history">View system integration history</string>
-    <string name="w820_w830_w860_series">W820 / W830 / W860 series</string>
+    <string name="w830_w860_series">W830 / W860 series</string>
     <string name="waiting_for_bluetooth_process_response">Waiting for Bluetooth process response</string>
     <string name="waiting_for_connection">Waiting for connection</string>
     <string name="waiting_for_control_connection">Waiting for control connection</string>

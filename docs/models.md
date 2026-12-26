@@ -80,9 +80,10 @@
 
 | 型号 | 电量 | 模式 | 证据 |
 | --- | --- | --- | --- |
+| W820NB / W820NB 双金标版 | 整机电量 | 降噪 / 关闭 / 通透 | [实机验证](edifier-bes-protocol.md) |
 | W860NB PRO | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](edifier-bes-protocol.md) |
 | 花再 Evo Pro | 左右耳电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](edifier-bes-protocol.md) |
-| W820 / W830 / W860 系列 | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [家族探测](edifier-bes-protocol.md) |
+| W830 / W860 系列 | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [家族探测](edifier-bes-protocol.md) |
 | FitClip Ultra | 组件电量 | 无；支持游戏模式 | [实机验证](edifier-bes-protocol.md) |
 | FitBuds Turbo | 左右耳电量 | 降噪 / 关闭 / 通透 / 抗风噪；支持游戏模式 | [原版实测](edifier-bes-protocol.md) |
 | 其他 Edifier 耳机 | 整机或聚合 | 降噪 / 关闭 / 通透 / 抗风噪 | [家族探测](edifier-bes-protocol.md) |
@@ -218,7 +219,8 @@
 | Bose | QuietComfort 35 / 35 II | QC35、QC35 II、Bose QuietComfort 35、Bose QuietComfort 35 II |
 | Bose | Noise Cancelling Headphones 700 | NC700 |
 | Bose | 其他 Bose BMAP 耳机 | Bose Hearphones、Bose ProFlight、Bose Hearphones II、Bose SoundSport、Bose SoundSport Pulse、Bose QuietControl 30、Bose SoundSport Free、Bose Sport Earbuds、Bose Sport Open Earbuds、Bose Ultra Open Earbuds |
-| Edifier / 漫步者 | W820 / W830 / W860 系列 | W820NB、W830NB、W860NB |
+| Edifier / 漫步者 | W820NB / W820NB 双金标版 | EDIFIER W820NB、漫步者 W820NB |
+| Edifier / 漫步者 | W830 / W860 系列 | W830NB、W860NB |
 | NiceHCK / YuanDao | NiceHCK YuanDao OriG in | 原道 |
 | QCY | QCY MeloBuds N20 | QCY HT20 |
 | Dreame / TheAstro | Dreame Flo S2 | FloS2 |
@@ -277,3 +279,4 @@
 | WH-1000XM4 | 握手重试、重连、整机电量、降噪 / 关闭 / 环境声 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | WF-1000XM6 | 左右耳与盒电量、三态切换与耳机按键回读 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | QCY MeloBuds N20 | 重连、双耳电量与单耳入盒、三态控制及回读、QCY Audio 跳转与退避恢复 | 维护版实测 | REDMI K80 Pro / HyperOS 4.0.4.0 / QCY Audio 1.2.3 | [5ed61dfe](https://github.com/silverpoetry/HyperEars/commit/5ed61dfe) | [详情](https://github.com/silverpoetry/HyperEars/pull/171#issuecomment-8027013945) |
+| W820NB / W820NB 双金标版 | 双金标版整机电量、模式读取和重连，原版分类缺失待复核 | 上版维护包实测 | — | [0617c094](https://github.com/silverpoetry/HyperEars/commit/0617c094) | [详情](https://github.com/silverpoetry/HyperEars/issues/156#issuecomment-8066643274) |

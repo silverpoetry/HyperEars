@@ -339,7 +339,7 @@
     <string name="view_history">查看%1$s记录</string>
     <string name="view_release">查看 Release</string>
     <string name="view_system_integration_history">查看系统集成记录</string>
-    <string name="w820_w830_w860_series">W820 / W830 / W860 系列</string>
+    <string name="w830_w860_series">W830 / W860 系列</string>
     <string name="waiting_for_bluetooth_process_response">等待蓝牙进程响应</string>
     <string name="waiting_for_connection">等待连接</string>
     <string name="waiting_for_control_connection">等待建立控制连接</string>
