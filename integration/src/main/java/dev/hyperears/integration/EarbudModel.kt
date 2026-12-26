@@ -101,6 +101,19 @@ data class NoiseModeFeatureState(
     }
 }
 
+@Serializable
+@SerialName("standard.spatial_audio")
+data class SpatialAudioFeatureState(
+    val enabled: Boolean,
+) : DeviceFeatureState {
+    @Transient
+    override val featureId: String = FEATURE_ID
+
+    companion object {
+        const val FEATURE_ID = "standard.spatial_audio"
+    }
+}
+
 /** Immutable state collection with replacement semantics per feature identity. */
 @Serializable
 data class DeviceFeatureSnapshot(
@@ -138,7 +151,8 @@ fun interface DeviceFeatureStateContract {
 object StandardDeviceFeatureStateContract : DeviceFeatureStateContract {
     override fun accepts(adapter: EarbudAdapter, state: DeviceFeatureState): Boolean =
         state.featureId == BatteryFeatureState.FEATURE_ID ||
-            state.featureId == NoiseModeFeatureState.FEATURE_ID
+            state.featureId == NoiseModeFeatureState.FEATURE_ID ||
+            state.featureId == SpatialAudioFeatureState.FEATURE_ID
 }
 
 /** Adds a family/model feature predicate without weakening standard state handling. */
@@ -256,6 +270,9 @@ data class EarbudState(
     val noiseMode: NoiseMode?
         get() = features.get<NoiseModeFeatureState>()?.mode
 
+    val spatialAudioEnabled: Boolean?
+        get() = features.get<SpatialAudioFeatureState>()?.enabled
+
     /** Compatibility views. Lifecycle truth is stored only in [lifecycle]. */
     val modelId: String? get() = adapter?.id
     val sessionActive: Boolean get() = lifecycle.active
@@ -294,6 +311,7 @@ sealed interface ProtocolEvent {
     data class CapabilitiesIdentified(
         val battery: Boolean,
         val noiseModes: Set<NoiseMode> = emptySet(),
+        val spatialAudio: Boolean = false,
     ) : ProtocolEvent
 
     data class FeatureStateChanged(
@@ -593,6 +611,9 @@ data class AdapterRuntimeState(
 
     val noiseMode: NoiseMode?
         get() = features.get<NoiseModeFeatureState>()?.mode
+
+    val spatialAudioEnabled: Boolean?
+        get() = features.get<SpatialAudioFeatureState>()?.enabled
 }
 
 enum class AdapterActivation {

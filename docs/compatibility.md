@@ -84,7 +84,7 @@ Air3 Pro、3e 和其他 TWS 家族候选使用 GAIA RFCOMM 服务 `0837`，3e �
 | [QCY / Crossky](qcy-standard-gatt-protocol.md) | 先尝试音频设备上的 GATT 服务。需要独立控制端点时按 `0x521C` 扫描最多 8 秒，再核对关联地址或精确 `-APP` 名称 |
 | [Dreame / TheAstro FloS2](flos2-sport-protocol.md) | 使用 AC00 GATT，整机电量以 10% 为一档。标准、游泳、人声和增强音效按回读更新 |
 | [贝壳王子 MO3 PRO](swarmoo-mo3-protocol.md) | 两条特征各自确认状态。标准降噪写入自适应档。[单耳复核](https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-7641694782)覆盖左右单耳及恢复双耳 |
-| [森海塞尔](sennheiser-gaia-protocol.md) | MOMENTUM 4 读取主开关、通透开关和抗风噪选择器。ACCENTUM 读取独立开关，通透优先 |
+| [森海塞尔](sennheiser-gaia-protocol.md) | MOMENTUM 4 读取主开关、通透开关和抗风噪选择器。MOMENTUM TW 5 支持三路电量、充电状态、三态、空间音频开关和隐藏卡片音量滑块。ACCENTUM 读取独立开关，通透优先 |
 | [戴灵 T3](dailing-t3-protocol.md) | RCSP 认证后分别确认降噪与游戏状态，切换后主动回读。固件 1.6.0 已验证重连和退避恢复 |
 
 ## 系统支持和问题反馈

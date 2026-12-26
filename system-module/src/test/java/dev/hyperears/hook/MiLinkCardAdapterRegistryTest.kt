@@ -113,6 +113,16 @@ class MiLinkCardAdapterRegistryTest {
                 ),
             ),
         )
+        assertFalse(SennheiserMomentum4MiLinkCardAdapter.hidesVolumeControl)
+        assertSame(
+            SennheiserMomentumTw5MiLinkCardAdapter,
+            MiLinkCardAdapterRegistry.resolve(
+                MiLinkCardPresentationId(
+                    SennheiserEarbudAdapter.MOMENTUM_TW_5_PRESENTATION_ID,
+                ),
+            ),
+        )
+        assertTrue(SennheiserMomentumTw5MiLinkCardAdapter.hidesVolumeControl)
         assertNull(
             MiLinkCardAdapterRegistry.resolve(
                 MiLinkCardPresentationId("unknown-model"),

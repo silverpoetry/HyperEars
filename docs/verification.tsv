@@ -7,6 +7,7 @@ dailing-t3	充电盒电量、充电标志	待确认	1.6.0	d31582c6	dailing-t3-pr
 swarmoo-mo3-pro	单耳、恢复双耳后的电量与模式	维护版实测	-	0dae25bf	https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-7641694782
 swarmoo-mo3-pro	双耳电量、四种模式与重连	维护版实测	-	be6152e4	https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-6721483679
 sennheiser-momentum-4	四种模式	原版实测，维护版待复核	-	-	https://github.com/silverpoetry/HyperEars/pull/125
+sennheiser-momentum-tw-5	三路电量、三态、空间音频、厂商退避与卡片音量栏隐藏	实机记录	HyperOS 4.0.10.0 / Android 17	b96d5b9	https://github.com/silverpoetry/HyperEars/pull/167
 bose-quietcomfort-headphones-4075	产品识别、整机电量与模式	协议实测，卡片布局待复核	-	-	bose-bmap-protocol.md
 edifier-w860nb-pro	整机电量、降噪与协议识别	实机抓包	Edifier Connect 8.4.39	-	edifier-bes-protocol.md
 edifier-evo-pro	左右耳电量、降噪、通透和抗风噪	贡献者实机抓包	-	-	https://github.com/silverpoetry/HyperEars/pull/17

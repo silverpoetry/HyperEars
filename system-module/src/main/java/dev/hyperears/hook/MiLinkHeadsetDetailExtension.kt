@@ -19,6 +19,7 @@ internal class MiLinkHeadsetDetailExtension(
     hostClassLoader: ClassLoader,
     stateProvider: (String) -> EarbudState,
     controlSender: (String, ControlRequest) -> Unit,
+    onVolumeVisibilityChanged: (View) -> Unit = {},
 ) {
     private class Target(
         root: View,
@@ -41,6 +42,7 @@ internal class MiLinkHeadsetDetailExtension(
             val unsubscribe: () -> Unit = { stateObservers.remove(key) }
             unsubscribe
         },
+        onVolumeVisibilityChanged = onVolumeVisibilityChanged,
     )
     private val targetLock = Any()
     private val targets = WeakHashMap<View, Target>()

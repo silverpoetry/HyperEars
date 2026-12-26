@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
 import android.view.View
+import androidx.core.view.isGone
 import dev.hyperears.bridge.BridgeStage
 import dev.hyperears.bridge.HeadsetSettingsNavigator
 import dev.hyperears.bridge.ModuleContract
@@ -29,6 +30,7 @@ import dev.hyperears.integration.withFeature
 import dev.hyperears.presentation.NativeAdmission
 import dev.hyperears.settings.ModuleSettingsRuntime
 import java.io.Closeable
+import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.Collections
 import java.util.Locale
@@ -43,8 +45,23 @@ import java.util.WeakHashMap
 internal class MiLinkServiceHook : HookContext() {
     private val receipts = MiLinkReceipts { context }
 
+    private data class VolumeHeightMethodHandle(
+        val detailField: Field,
+        val heightDeltaMethod: Method,
+    )
+
+    private data class PortraitHeightState(
+        val height: Float,
+        val animState: Any,
+        val volumeHidden: Boolean,
+    )
+
     private val knownAddresses = Collections.synchronizedSet(mutableSetOf<String>())
     private val deviceOwnership = MiLinkDeviceOwnershipRegistry()
+    private val portraitHeightStates = Collections.synchronizedMap(
+        WeakHashMap<View, PortraitHeightState>(),
+    )
+    private val reapplyingPortraitHeight = ThreadLocal.withInitial { false }
     private val pendingSystemOwnershipClaims =
         Collections.synchronizedSet(mutableSetOf<String>())
     private val runtimeOwners = Collections.synchronizedSet(
@@ -72,6 +89,12 @@ internal class MiLinkServiceHook : HookContext() {
 
     @Volatile
     private var headsetDetailExtension: MiLinkHeadsetDetailExtension? = null
+
+    @Volatile
+    private var headSetsDetailApplyHeightMethod: Method? = null
+
+    @Volatile
+    private var volumeHeightDeltaHooked = false
 
     override fun install() {
         settingsSubscription = ModuleSettingsRuntime.observe { updated ->
@@ -106,6 +129,13 @@ internal class MiLinkServiceHook : HookContext() {
             hookBluetoothDeviceResult(className, "getAncState") { device, adapter ->
                 nativeAncStateForSurface(stateFor(device), adapter)
             }
+            hookBluetoothDeviceResult(className, "getSpatialMode") { device, adapter ->
+                if (adapter.capabilities.spatialAudio) {
+                    if (stateFor(device).spatialAudioEnabled == true) 1 else 0
+                } else {
+                    null
+                }
+            }
             hookBluetoothDeviceResult(className, "getDeviceRunInfo") { _, _ -> 0 }
             hookBluetoothDeviceResult(className, "getWearStatus") { _, adapter ->
                 "0,0".takeIf { adapter.capabilities.wearDetection }
@@ -121,6 +151,7 @@ internal class MiLinkServiceHook : HookContext() {
             hookNoiseCommand(className, "openAnc", NoiseMode.ANC)
             hookNoiseCommand(className, "closeAnc", NoiseMode.OFF)
             hookNoiseCommand(className, "openTransparent", NoiseMode.TRANSPARENCY)
+            hookSpatialModeCommand(className)
         }
 
         hookHeadsetRuntime()
@@ -193,10 +224,35 @@ internal class MiLinkServiceHook : HookContext() {
                 controlSender = { address, request ->
                     sendControl(request, address)
                 },
+                onVolumeVisibilityChanged = ::reapplyPortraitHeightForVolumeChange,
             )
-            hookAfter(
-                findHeadsetDetailBindMethod(),
-            ) {
+            hookHeadsetDetailVolumeHeight()
+            val bindMethod = findHeadsetDetailBindMethod()
+            hookBefore(bindMethod) {
+                if (ModuleRuntimeGate.paused) return@hookBefore
+                val root = instance as? View ?: return@hookBefore
+                val serviceInfo = args.firstOrNull()
+                val publishedPresentationId = presentationIdFrom(serviceInfo)
+                val serviceAddress = serviceInfo?.let(::serviceInfoAddress)
+                val address = serviceAddress
+                    ?.takeIf(::isTargetAddress)
+                    ?: args.firstNotNullOfOrNull(::headsetAddress)
+                val localState = address?.let(::stateForAddress)?.takeIf(EarbudState::sessionActive)
+                val effectivePresentationId = if (localState != null) {
+                    localState.adapter?.presentationId
+                } else {
+                    publishedPresentationId
+                }
+                val shouldHideVolume = effectivePresentationId
+                    ?.let(MiLinkCardAdapterRegistry::resolve)
+                    ?.hidesVolumeControl == true
+                if (shouldHideVolume) {
+                    MiLinkVolumeSectionVisibility.hide(root)
+                } else {
+                    MiLinkVolumeSectionVisibility.restore(root)
+                }
+            }
+            hookAfter(bindMethod) {
                 if (ModuleRuntimeGate.paused) return@hookAfter
                 val root = instance as? View ?: return@hookAfter
                 val serviceInfo = args.firstOrNull()
@@ -216,6 +272,144 @@ internal class MiLinkServiceHook : HookContext() {
             ModuleLog.debug("MiLink", "headset detail extension installed")
         }.onFailure {
             ModuleLog.warn("MiLink", "optional headset detail extension unavailable", it)
+        }
+    }
+
+    private fun hookHeadsetDetailVolumeHeight() {
+        runCatching {
+            val handle = findVolumeHeightMethodHandle() ?: return@runCatching
+            hookAfter(handle.heightDeltaMethod) {
+                if (ModuleRuntimeGate.paused) return@hookAfter
+                val root = runCatching { handle.detailField.get(instance) as? View }.getOrNull()
+                    ?: return@hookAfter
+                val section = root.findMiLinkVolumeSection() ?: return@hookAfter
+                if (section.isGone) {
+                    val baseHeight = root.miLinkDimension(VOLUME_HEIGHT_DIMEN) ?: return@hookAfter
+                    result = -baseHeight
+                }
+            }
+            volumeHeightDeltaHooked = true
+            ModuleLog.debug("MiLink", "headset detail volume height hook installed")
+        }.onFailure {
+            ModuleLog.debug("MiLink", "optional headset detail volume height hook unavailable")
+        }
+
+        runCatching {
+            val applyMethod = findHeadsetDetailApplyHeightMethod() ?: return@runCatching
+            headSetsDetailApplyHeightMethod = applyMethod
+            module.hook(applyMethod).intercept { chain ->
+                if (ModuleRuntimeGate.paused) return@intercept chain.proceed()
+                val root = chain.thisObject as? View ?: return@intercept chain.proceed()
+                val callArgs = chain.args
+                val tag = callArgs.getOrNull(2) as? String ?: return@intercept chain.proceed()
+                if (tag != "port") return@intercept chain.proceed()
+                val animState = callArgs.getOrNull(1) ?: return@intercept chain.proceed()
+                val originalHeight = callArgs.getOrNull(0) as? Float ?: return@intercept chain.proceed()
+                var height = originalHeight
+                var heightReplaced = false
+                val volumeHidden = root.findMiLinkVolumeSection()?.visibility == View.GONE
+                if (!volumeHeightDeltaHooked && volumeHidden && reapplyingPortraitHeight.get() != true) {
+                    val baseHeight = root.miLinkDimension(VOLUME_HEIGHT_DIMEN)
+                    if (baseHeight != null) {
+                        height = (height - baseHeight).coerceAtLeast(0f)
+                        updateAnimStateHeight(animState, height)
+                        heightReplaced = true
+                    }
+                }
+                portraitHeightStates[root] = PortraitHeightState(
+                    height = height,
+                    animState = animState,
+                    volumeHidden = volumeHidden,
+                )
+                if (heightReplaced) {
+                    chain.proceed(arrayOf<Any?>(height, animState, tag))
+                } else {
+                    chain.proceed()
+                }
+            }
+            ModuleLog.debug("MiLink", "headset detail apply height hook installed")
+        }.onFailure {
+            ModuleLog.debug("MiLink", "optional headset detail apply height hook unavailable")
+        }
+    }
+
+    private fun findVolumeHeightMethodHandle(): VolumeHeightMethodHandle? {
+        val headSetsDetailClass = findClass("com.miui.circulateplus.world.headset.HeadSetsDetail")
+        val volumeBarClass = findClass("com.miui.circulate.world.view.MiPlayVolumeBar")
+        val candidates = headSetsDetailClass.declaredFields
+            .map(Field::getType)
+            .distinct()
+            .filter { type ->
+                type.declaredMethods.any { it.returnType == volumeBarClass }
+            }
+        val controllerClass = candidates.singleOrNull() ?: return null
+        val detailField = controllerClass.declaredFields
+            .singleOrNull { it.type == headSetsDetailClass }
+            ?.apply { isAccessible = true }
+            ?: return null
+        val heightDeltaMethod = controllerClass.declaredMethods
+            .singleOrNull { it.parameterTypes.isEmpty() && it.returnType == Float::class.javaPrimitiveType }
+            ?.apply { isAccessible = true }
+            ?: return null
+        return VolumeHeightMethodHandle(detailField, heightDeltaMethod)
+    }
+
+    private fun findHeadsetDetailApplyHeightMethod(): Method? {
+        val headSetsDetailClass = findClass("com.miui.circulateplus.world.headset.HeadSetsDetail")
+        val animStateClass = findClass("miuix.animation.controller.AnimState")
+        return headSetsDetailClass.declaredMethods
+            .singleOrNull { method ->
+                val parameters = method.parameterTypes
+                method.returnType == Void.TYPE &&
+                    parameters.size == 3 &&
+                    parameters[0] == Float::class.javaPrimitiveType &&
+                    parameters[1] == animStateClass &&
+                    parameters[2] == String::class.java
+            }
+            ?.apply { isAccessible = true }
+    }
+
+    private fun updateAnimStateHeight(animState: Any, height: Float): Boolean =
+        runCatching {
+            val viewPropertyClass = findClass("miuix.animation.property.ViewProperty")
+            val heightProperty = viewPropertyClass.getField("HEIGHT").get(null) ?: return false
+            val addMethod = animState.javaClass.getMethod(
+                "add",
+                viewPropertyClass,
+                Float::class.javaPrimitiveType,
+                LongArray::class.java,
+            )
+            addMethod.invoke(animState, heightProperty, height, LongArray(0))
+            true
+        }.getOrElse {
+            ModuleLog.debug("MiLink", "failed to update AnimState height")
+            false
+        }
+
+    private fun reapplyPortraitHeightForVolumeChange(root: View) {
+        val recorded = portraitHeightStates[root] ?: return
+        val firstTimeDoAnim = runCatching {
+            callMethod(root, "getFirstTimeDoAnim") as? Boolean
+        }.getOrNull()
+        if (firstTimeDoAnim == true) return
+        val nowHidden = root.findMiLinkVolumeSection()?.visibility == View.GONE
+        if (nowHidden == recorded.volumeHidden) return
+        val baseHeight = root.miLinkDimension(VOLUME_HEIGHT_DIMEN) ?: return
+        val applyMethod = headSetsDetailApplyHeightMethod ?: return
+        val adjustedHeight = (recorded.height + if (nowHidden) -baseHeight else baseHeight)
+            .coerceAtLeast(0f)
+        if (!updateAnimStateHeight(recorded.animState, adjustedHeight)) return
+        portraitHeightStates[root] = recorded.copy(
+            height = adjustedHeight,
+            volumeHidden = nowHidden,
+        )
+        runCatching {
+            reapplyingPortraitHeight.set(true)
+            applyMethod.invoke(root, adjustedHeight, recorded.animState, "port")
+        }.onFailure {
+            ModuleLog.debug("MiLink", "failed to reapply portrait height after volume toggle")
+        }.also {
+            reapplyingPortraitHeight.set(false)
         }
     }
 
@@ -330,6 +524,7 @@ internal class MiLinkServiceHook : HookContext() {
             batteryLevelsFor(stateFor(device)) ?: UNKNOWN_COMPONENT_BATTERY_LEVELS
         }
         hookHeadsetPropertyRefresh()
+        hookSpatialAudioRuntime()
         hookAddressResult(
             "com.miui.headset.runtime.AncBatteryController",
             "getSwitchState",
@@ -388,6 +583,96 @@ internal class MiLinkServiceHook : HookContext() {
         }
         hookHeadsetInfo(HeadsetProperty.SWITCH) { info ->
             adapterForHeadsetInfo(info)?.let { if (supportsNativeAncSurface(it)) 1 else 0 }
+        }
+        hookHeadsetInfo(HeadsetProperty.AUDIO_EFFECT) { info ->
+            val state = activeStateForHeadsetInfo(info) ?: return@hookHeadsetInfo null
+            adapterIdentity(state)
+                ?.takeIf { it.capabilities.spatialAudio }
+                ?.let { MiLinkStateCodec.spatialAudioState(state) }
+        }
+    }
+
+    /**
+     * Routes MiLink's native two-option spatial-audio card directly to the headset adapter.
+     *
+     * Short-circuiting `ProfileContext.setAudioEffectState` avoids touching Xiaomi's system-wide
+     * Dolby/Spatializer effect when the device owns private spatial-audio control (Scheme A).
+     */
+    private fun hookSpatialAudioRuntime() {
+        val profileContextClass = "com.miui.headset.runtime.ProfileContext"
+        runCatching {
+            hookBefore(
+                findMethod(
+                    profileContextClass,
+                    "getAudioSpatialEffectState",
+                    BluetoothDevice::class.java,
+                ),
+            ) {
+                if (ModuleRuntimeGate.paused) return@hookBefore
+                val device = args[0] as? BluetoothDevice ?: return@hookBefore
+                val adapter = adapterFor(device) ?: return@hookBefore
+                if (!adapter.capabilities.spatialAudio) return@hookBefore
+                receipts.recordBridgeStage(device, BridgeStage.CAPABILITIES_QUERIED)
+                rememberRuntimeOwner(profileContextClass, instance)
+                captureContext(instance)
+                result = MiLinkStateCodec.spatialAudioState(stateFor(device))
+            }
+        }.onFailure {
+            ModuleLog.debug("MiLink", "optional $profileContextClass.getAudioSpatialEffectState unavailable")
+        }
+
+        runCatching {
+            hookBefore(
+                findMethod(
+                    profileContextClass,
+                    "setAudioEffectState",
+                    BluetoothDevice::class.java,
+                    String::class.java,
+                    Int::class.javaPrimitiveType!!,
+                ),
+            ) {
+                if (ModuleRuntimeGate.paused) return@hookBefore
+                val device = args[0] as? BluetoothDevice ?: return@hookBefore
+                val code = args[2] as? Int ?: return@hookBefore
+                val adapter = adapterFor(device) ?: return@hookBefore
+                if (!adapter.capabilities.spatialAudio) return@hookBefore
+                rememberRuntimeOwner(profileContextClass, instance)
+                captureContext(instance)
+                sendControl(StandardControlRequest.SetSpatialAudio(enabled = code != 0), device)
+                result = null
+                ModuleLog.debug(
+                    "MiLink",
+                    "handled spatial audio control code=$code enabled=${code != 0} " +
+                        "address=${maskBluetoothAddress(runCatching { device.address }.getOrNull())}",
+                )
+            }
+        }.onFailure {
+            ModuleLog.debug("MiLink", "optional $profileContextClass.setAudioEffectState unavailable")
+        }
+    }
+
+    private fun hookSpatialModeCommand(className: String) {
+        runCatching {
+            hookBefore(
+                findMethod(
+                    className,
+                    "setSpatialMode",
+                    BluetoothDevice::class.java,
+                    Int::class.javaPrimitiveType!!,
+                ),
+            ) {
+                if (ModuleRuntimeGate.paused) return@hookBefore
+                val device = args[0] as? BluetoothDevice ?: return@hookBefore
+                val mode = args[1] as? Int ?: return@hookBefore
+                val adapter = adapterFor(device) ?: return@hookBefore
+                if (!adapter.capabilities.spatialAudio) return@hookBefore
+                rememberRuntimeOwner(className, instance)
+                captureContext(instance)
+                sendControl(StandardControlRequest.SetSpatialAudio(enabled = mode != 0), device)
+                result = HEADSET_OPERATION_SUCCESS
+            }
+        }.onFailure {
+            ModuleLog.debug("MiLink", "optional $className.setSpatialMode command unavailable")
         }
     }
 
@@ -918,7 +1203,27 @@ internal class MiLinkServiceHook : HookContext() {
                         previousAncSurface != currentAncSurface ||
                         previousAncState != currentAncState
                 )
-        if (!adapterChanged && !connectionChanged && !batteryChanged && !ancChanged) return
+        val previousSpatialSupported = previousAdapter?.capabilities?.spatialAudio == true
+        val currentSpatialSupported = capabilities.spatialAudio
+        val previousSpatialState = if (previousSpatialSupported) {
+            MiLinkStateCodec.spatialAudioState(previous)
+        } else {
+            NO_SPATIAL_STATE
+        }
+        val currentSpatialState = if (currentSpatialSupported) {
+            MiLinkStateCodec.spatialAudioState(snapshot)
+        } else {
+            NO_SPATIAL_STATE
+        }
+        val spatialChanged =
+            (previousSpatialSupported || currentSpatialSupported) &&
+                (
+                    identityChanged ||
+                        adapterChanged ||
+                        previousSpatialSupported != currentSpatialSupported ||
+                        previousSpatialState != currentSpatialState
+                )
+        if (!adapterChanged && !connectionChanged && !batteryChanged && !ancChanged && !spatialChanged) return
 
         val address = snapshot.address ?: return
         val device = runCatching {
@@ -929,10 +1234,13 @@ internal class MiLinkServiceHook : HookContext() {
         }.getOrNull() ?: return
 
         val updateTypes = buildSet {
-            if (adapterChanged || identityChanged || batteryChanged || connectionChanged) {
+            if (adapterChanged || identityChanged || batteryChanged || connectionChanged ||
+                previousSpatialSupported != currentSpatialSupported
+            ) {
                 add(HEADSET_PROPERTY_CHANGED)
             }
             if (identityChanged || ancChanged) add(8)
+            if (identityChanged || spatialChanged) add(HEADSET_AUDIO_EFFECT_CHANGED)
         }
         val notified = MiLinkCallbacks.notifyProperties(
             device = device,
@@ -1086,12 +1394,15 @@ internal class MiLinkServiceHook : HookContext() {
         const val MILINK_RAW_ANC_ALL_MODES = 7
         const val NO_ANC_CAPABILITY = 0
         const val NO_ANC_STATE = MiLinkStateCodec.ANC_STATE_UNAVAILABLE
+        const val NO_SPATIAL_STATE = MiLinkStateCodec.SPATIAL_AUDIO_UNAVAILABLE
         const val NATIVE_HEADSET_SUPPORTED = 1
         const val UNKNOWN_BATTERY_LEVEL = -1
         const val HEADSET_OPERATION_UNSUPPORTED = 0
         val UNKNOWN_COMPONENT_BATTERY_LEVELS = listOf(-1, -1, -1, 0, 0, 0)
         const val HEADSET_OPERATION_SUCCESS = 100
         const val HEADSET_PROPERTY_CHANGED = 4
+        const val HEADSET_AUDIO_EFFECT_CHANGED = 9
+        const val VOLUME_HEIGHT_DIMEN = "circulate_headset_detail_volume_height"
         val BLUETOOTH_ADDRESS_PATTERN =
             Regex("^(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
     }

@@ -56,6 +56,7 @@
 | 型号 | 电量 | 模式 | 证据 |
 | --- | --- | --- | --- |
 | MOMENTUM 4 | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [原版实测](sennheiser-gaia-protocol.md) |
+| MOMENTUM TW 5 | 组件电量 | 降噪 / 关闭 / 通透；空间音频 | [实机验证](sennheiser-gaia-protocol.md) |
 | ACCENTUM True Wireless | 整机电量 | 降噪 / 关闭 / 通透 | [参考协议](sennheiser-gaia-protocol.md) |
 | ACCENTUM | 整机电量 | 降噪 / 关闭 / 通透 | [参考协议](sennheiser-gaia-protocol.md) |
 | 其他 Sennheiser 耳机 | 系统电量 | 无 | [标准回退](sennheiser-gaia-protocol.md) |
@@ -213,6 +214,7 @@
 | 品牌 | 目录条目 | 搜索词 |
 | --- | --- | --- |
 | OnePlus / 一加 | Buds / Buds Pro 数字代际（经典 OPO） | OnePlus Buds Pro 2、OnePlus Buds Pro 3、OnePlus Buds 3、OnePlus Buds Pro、一加 Buds Pro 2 |
+| Sennheiser / 森海塞尔 | MOMENTUM TW 5 | MOMENTUM True Wireless 5、MTW5 |
 | Bose | QuietComfort Headphones | QC Headphones、QC 4075 |
 | Bose | QuietComfort 35 / 35 II | QC35、QC35 II、Bose QuietComfort 35、Bose QuietComfort 35 II |
 | Bose | Noise Cancelling Headphones 700 | NC700 |
@@ -251,6 +253,7 @@
 | MO3 PRO | 单耳、恢复双耳后的电量与模式 | 维护版实测 | — | [0dae25bf](https://github.com/silverpoetry/HyperEars/commit/0dae25bf) | [详情](https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-7641694782) |
 | MO3 PRO | 双耳电量、四种模式与重连 | 维护版实测 | — | [be6152e4](https://github.com/silverpoetry/HyperEars/commit/be6152e4) | [详情](https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-6721483679) |
 | MOMENTUM 4 | 四种模式 | 原版实测，维护版待复核 | — | — | [详情](https://github.com/silverpoetry/HyperEars/pull/125) |
+| MOMENTUM TW 5 | 三路电量、三态、空间音频、厂商退避与卡片音量栏隐藏 | 实机记录 | HyperOS 4.0.10.0 / Android 17 | [b96d5b9](https://github.com/silverpoetry/HyperEars/commit/b96d5b9) | [详情](https://github.com/silverpoetry/HyperEars/pull/167) |
 | QuietComfort Headphones | 产品识别、整机电量与模式 | 协议实测，卡片布局待复核 | — | — | [详情](bose-bmap-protocol.md) |
 | W860NB PRO | 整机电量、降噪与协议识别 | 实机抓包 | Edifier Connect 8.4.39 | — | [详情](edifier-bes-protocol.md) |
 | 花再 Evo Pro | 左右耳电量、降噪、通透和抗风噪 | 贡献者实机抓包 | — | — | [详情](https://github.com/silverpoetry/HyperEars/pull/17) |
