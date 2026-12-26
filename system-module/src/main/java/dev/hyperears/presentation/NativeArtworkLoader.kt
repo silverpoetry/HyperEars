@@ -57,11 +57,15 @@ internal class NativeArtworkLoader(context: Context) {
         BitmapFactory.decodeResource(resources, resource, bounds)
         if (bounds.outWidth !in 1..4096 || bounds.outHeight !in 1..4096) return null
         val longest = maxOf(bounds.outWidth, bounds.outHeight)
+        val cleanEdge = id == HeadsetArtwork.HEADPHONES.headset
         return BitmapFactory.decodeResource(resources, resource, BitmapFactory.Options().apply {
             inSampleSize = 1
             while (longest > edge * inSampleSize) inSampleSize *= 2
             inScaled = false
-            inMutable = finish != HeadsetFinish.Preset.PEARL
-        })?.let { HeadsetMaterial.apply(it, finish) }
+            inMutable = cleanEdge || finish != HeadsetFinish.Preset.PEARL
+        })?.let {
+            if (cleanEdge) HeadsetMaterial.cleanHeadbandEdge(it)
+            HeadsetMaterial.apply(it, finish)
+        }
     }
 }

@@ -101,7 +101,7 @@ internal object MiLinkDeviceIcon {
     }
 
     fun filename(appearance: HeadsetAppearance): String =
-        "${appearance.artwork.headset.value}-${appearance.finish.storageKey.removePrefix("#")}.png"
+        "full-${appearance.artwork.headset.value}-${appearance.finish.storageKey.removePrefix("#")}.png"
 
     fun notify(context: Context, address: String) {
         context.contentResolver.notifyChange(Uri.withAppendedPath("content://$AUTHORITY/device".toUri(), address), null, 0)

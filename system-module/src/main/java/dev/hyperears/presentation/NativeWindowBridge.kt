@@ -60,6 +60,7 @@ internal abstract class NativeWindowBridge(
         var bound = false
         var callback: Any? = null
         var navigation: ContentNavigation? = null
+        val entrance = ArtworkEntrance()
         var displayedAppearance: HeadsetAppearance? = null
         lateinit var binder: Binder
         lateinit var death: IBinder.DeathRecipient
@@ -355,10 +356,12 @@ internal abstract class NativeWindowBridge(
         @Suppress("UNCHECKED_CAST")
         val icons = NativeMembers.get(binding.controller, "mHeadsetIconDrawable") as Array<Drawable?>
         // The controller owns separate bounds for each icon. Only the pixel buffer is shared.
-        icons.indices.forEach { icons[it] = artwork.load(chosen.headset, defaults.headset, p.finish) }
+        icons.indices.forEach {
+            icons[it] = binding.entrance.wrap(artwork.load(chosen.headset, defaults.headset, p.finish))
+        }
         // Some controllers validate this slot even when the box view is hidden.
         val box = artwork.load(chosen.chargingCase ?: HeadsetArtwork.CASE, HeadsetArtwork.CASE, p.finish)
-        NativeMembers.set(binding.controller, "mHeadsetBoxIconDrawable", box)
+        NativeMembers.set(binding.controller, "mHeadsetBoxIconDrawable", binding.entrance.wrap(box))
         binding.displayedAppearance = HeadsetAppearance(chosen, p.finish)
     }
 
@@ -387,6 +390,7 @@ internal abstract class NativeWindowBridge(
     private fun release(binding: Binding) {
         if (!binding.active) return
         binding.active = false
+        binding.entrance.release()
         binding.navigation?.release()
         binding.navigation = null
         binding.callback = null

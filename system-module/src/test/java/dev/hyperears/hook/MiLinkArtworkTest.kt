@@ -47,7 +47,7 @@ class MiLinkArtworkTest {
         assertEquals(HeadsetAppearance(HeadsetShape.CLIP.artwork, HeadsetFinish.Preset.BLUE), a)
         assertEquals(HeadsetAppearance(a.artwork, HeadsetFinish.Custom(0x001122)), b)
         assertNotEquals(MiLinkDeviceIcon.filename(a), MiLinkDeviceIcon.filename(b))
-        assertEquals("headset_clip-001122.png", MiLinkDeviceIcon.filename(b))
+        assertEquals("full-headset_clip-001122.png", MiLinkDeviceIcon.filename(b))
     }
 
     @Test

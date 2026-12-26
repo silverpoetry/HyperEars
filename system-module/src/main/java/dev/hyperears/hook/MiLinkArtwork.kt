@@ -37,7 +37,7 @@ internal class MiLinkArtwork(
     private val main = Handler(Looper.getMainLooper())
     private val worker = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val requests = mutableMapOf<String, HeadsetAppearance>()
-    private val thumbnails = mutableMapOf<String, Bitmap>()
+    private val images = mutableMapOf<String, Bitmap>()
     private val bindings = WeakHashMap<ImageView, Binding>()
     private val viewIds = mutableMapOf<String, Int>()
     private var provider = false
@@ -53,7 +53,7 @@ internal class MiLinkArtwork(
             }
             .onFailure { ModuleLog.debug(TAG, "device icon query unavailable") }
         // The provider can be queried during startup. Load the optional view hierarchies
-        // off the package-loading thread, before this worker starts serving thumbnails.
+        // off the package-loading thread, before this worker starts serving images.
         worker.launch {
             val detail = runCatching { MiLinkArtworkTargets.detail(hooks.appClassLoader) }
             val list = runCatching { MiLinkArtworkTargets.list(hooks.appClassLoader) }
@@ -81,7 +81,7 @@ internal class MiLinkArtwork(
         if (requests[address] == appearance) return
         if (appearance == null) {
             requests.remove(address)
-            thumbnails.remove(address)
+            images.remove(address)
             applyToViews(address, null)
             publish(app, address, null)
             return
@@ -91,9 +91,9 @@ internal class MiLinkArtwork(
         worker.launch {
             val bitmap = runCatching {
                 NativeArtworkLoader(app).bitmap(
-                    appearance.artwork.headset, HeadsetArtwork.EARBUDS.headset, appearance.finish, thumbnail = true,
+                    appearance.artwork.headset, HeadsetArtwork.EARBUDS.headset, appearance.finish,
                 )
-            }.onFailure { ModuleLog.warn(TAG, "headset thumbnail unavailable", it) }.getOrNull()
+            }.onFailure { ModuleLog.warn(TAG, "headset artwork unavailable", it) }.getOrNull()
             val icon = if (provider && bitmap != null) runCatching {
                 MiLinkDeviceIcon.publish(app, appearance, bitmap, keep)
             }.onFailure { ModuleLog.warn(TAG, "device icon URI unavailable", it) }.getOrNull() else null
@@ -102,9 +102,9 @@ internal class MiLinkArtwork(
                 if (bitmap == null) {
                     // A temporarily unavailable module resource must not suppress the next refresh.
                     requests.remove(address)
-                    thumbnails.remove(address)
+                    images.remove(address)
                 } else {
-                    thumbnails[address] = bitmap
+                    images[address] = bitmap
                 }
                 applyToViews(address, bitmap)
                 publish(app, address, icon)
@@ -151,7 +151,7 @@ internal class MiLinkArtwork(
         if (key == null) return
         val binding = Binding(key, image.drawable)
         bindings[image] = binding
-        thumbnails[key]?.let { binding.show(image, it) }
+        images[key]?.let { binding.show(image, it) }
     }
 
     // The host reselects an integer drawable on every service refresh. Read the bound device
