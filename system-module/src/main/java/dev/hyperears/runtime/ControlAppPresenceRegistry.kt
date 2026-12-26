@@ -29,11 +29,11 @@ internal class PresenceQueries {
  * force-stopped or crashes. Multiple processes of one controller package are reference-counted.
  */
 internal class ControlAppPresenceRegistry(
-    private val onChanged: (Set<String>) -> Unit,
+    private val onChanged: (ControllerPresence) -> Unit,
     private val isUidOwner: (Int, String) -> Boolean,
     private val sendQuery: (String) -> Unit,
 ) : Closeable {
-    constructor(context: Context, onChanged: (Set<String>) -> Unit) : this(
+    constructor(context: Context, onChanged: (ControllerPresence) -> Unit) : this(
         onChanged,
         { uid, name -> runCatching { name in context.packageManager.getPackagesForUid(uid).orEmpty() }.getOrDefault(false) },
         { name -> context.sendBroadcast(ModuleContract.controlAppQuery(name)) },
@@ -44,11 +44,12 @@ internal class ControlAppPresenceRegistry(
         val processName: String,
         val token: IBinder,
         val deathRecipient: IBinder.DeathRecipient,
+        val channels: ModuleContract.ControllerChannels?,
     )
 
     private val lock = Any()
     private val entries = linkedMapOf<IBinder, Entry>()
-    private var published = emptySet<String>()
+    private var published = ControllerPresence()
 
     fun register(
         registration: ModuleContract.ControlAppRegistration,
@@ -74,12 +75,19 @@ internal class ControlAppPresenceRegistry(
             remove(token, "process death")
         }
         val old = synchronized(lock) {
+            val previous = entries[token]
+            if (previous != null && previous.packageName != packageName) return false
+            // 同一进程的连接广播可能延迟到达，不能覆盖更新的断开记录。
+            if (previous?.channels != null &&
+                registration.channels?.supersedes(previous.channels) != true
+            ) return true
             entries.remove(token).also {
                 entries[token] = Entry(
                     packageName = packageName,
                     processName = registration.processName,
                     token = token,
                     deathRecipient = deathRecipient,
+                    channels = registration.channels,
                 )
             }
         }
@@ -92,7 +100,8 @@ internal class ControlAppPresenceRegistry(
         notifyChanged()
         ModuleLog.debug(
             COMPONENT,
-            "registered ${packageName}:${registration.processName}",
+            "registered ${packageName}:${registration.processName} " +
+                "revision=${registration.channels?.revision} devices=${registration.channels?.addresses?.size}",
         )
         return true
     }
@@ -121,7 +130,9 @@ internal class ControlAppPresenceRegistry(
     }
 
     private fun remove(token: IBinder, reason: String) {
-        val removed = synchronized(lock) { entries.remove(token) } ?: return
+        val removed = synchronized(lock) {
+            entries.remove(token)
+        } ?: return
         unlink(removed)
         notifyChanged()
         ModuleLog.debug(
@@ -137,10 +148,11 @@ internal class ControlAppPresenceRegistry(
     // Binder death and registration may run on different threads. Publish snapshots in order.
     @Synchronized
     private fun notifyChanged() {
-        val active = activePackages()
+        val active = synchronized(lock) {
+            ControllerPresence(entries.values.map { it.packageName to it.channels?.addresses }.distinct())
+        }
         if (active == published) return
         published = active
-        ModuleLog.debug(COMPONENT) { "active controller packages=$active" }
         onChanged(active)
     }
 
@@ -159,5 +171,14 @@ internal class ControlAppPresenceRegistry(
 
     private companion object {
         const val COMPONENT = "ControlAppPresence"
+    }
+}
+
+/** 设备地址集合为 null 时按进程判断占用，为空时表示该进程未占用任何设备。 */
+internal data class ControllerPresence(private val owners: List<Pair<String, Set<String>?>> = emptyList()) {
+    fun packagesFor(address: String): Set<String> = buildSet {
+        for ((name, devices) in owners) {
+            if (devices == null || address.uppercase() in devices) add(name)
+        }
     }
 }

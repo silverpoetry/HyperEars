@@ -176,7 +176,7 @@ class SamsungFamilyAdapterTest {
         byteArrayOf(id.toByte()) + parameters.map(Int::toByte).toByteArray())
     private fun ready(model: SamsungBudsCodec.Model) = SamsungBuds2ProAdapter(model).apply {
         receive(SamsungBudsCodec.packet(0x61, ByteArray(46).apply {
-            this[0] = 13; this[2] = 80; this[3] = 90; this[7] = 70
+            this[0] = 13; this[2] = 80; this[3] = 90; this[6] = 0x11; this[7] = 70
             this[10] = if (model.legacyTouch) 0 else 0xBF.toByte()
             this[11] = 0x22; this[12] = 1; this[21] = 0x65
         }))

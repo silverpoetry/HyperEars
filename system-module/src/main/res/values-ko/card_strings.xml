@@ -43,7 +43,6 @@
     <string name="triple_tap">세 번 누르기</string>
     <string name="voice">음성</string>
     <string name="voice_assistant">음성 어시스턴트</string>
-    <string name="voice_detection">대화 감지</string>
     <string name="volume">음량</string>
     <string name="volume_down">음량 줄이기</string>
     <string name="volume_up">음량 높이기</string>
