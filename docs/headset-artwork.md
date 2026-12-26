@@ -1,78 +1,90 @@
-# 耳机展示资源
+# 耳机款式与素材
 
-从 3.0.0 起，原生提示为所有注册 Adapter 提供通用资源。资源声明属于 Adapter 的静态展示信息，
-不参与品牌识别、协议确认、系统归属或私有能力开放。
+连接耳机后，点首页设备名称左侧的耳机图标可以预览和选色。
+首页和支持的桌面连接弹窗跟随这副耳机的配色。超级岛和融合设备中心仍由系统选图，
+具体见[各个界面的图片来源](host-headset-artwork.md)。
 
-## 默认资源与继承
+- 进入“设置 → 调试 → 耳机外观预览”，可以自由组合款式和颜色。试用结果只留在预览页。
+- 需要更正款式时，进入“设置 → 调试 → 强制适配器”，选中通用设备或指定适配器的设备，再选择“显示款式”。
+  选“跟随型号”可恢复默认。切换强制适配器会清除手选款式，保留颜色。
+- 可以选择珍珠银、石墨黑、香槟金、雾蓝、浅藤紫，或在最后一项自定义颜色。
+  自定义可拖动滑杆或输入六位色值，点“应用”保存。预设取自常见的中性、暖色和低饱和配色，
+  参考 [Bose QuietComfort](https://support.bose.com/article/quietcomfort-headphones-specifications)
+  和 [Galaxy Buds2 Pro](https://www.samsung.com/uk/business/audio-sound/galaxy-buds/galaxy-buds2-pro-bora-purple-sm-r510nlvaeua/) 等产品。
+  它们用于近似展示，实际出厂颜色以实物为准。
 
-| Adapter 形态 | 耳机资源 | 盒资源 |
+## 怎样维护型号
+
+在 [HeadsetShape](../integration/src/main/java/dev/hyperears/integration/HeadsetArtwork.kt) 的
+`byModel` 中按适配器 ID 登记款式。同一协议下有不同外形时，按具体型号分别登记。
+名称和蓝牙别名可以变化，匹配完成后用最终的适配器 ID 取图。新增具体型号时附产品页、说明书或实物核对说明。
+`HeadsetArtworkTest` 校验具体型号覆盖、重复或失效的 ID、图案唯一性和跨进程传输。
+
+| 款式 | 识别特征 | 参考机型及依据 |
 | --- | --- | --- |
-| `TWS` | `headset_generic_earbuds` | `headset_generic_case` |
-| `HEADPHONES` | `headset_generic_headphones` | 无 |
+| 入耳式 IN_EAR | 带柄，有耳帽 | [vivo TWS 3e](https://www.vivo.com/eu/products/tws-3e)、[OnePlus Buds 4](https://www.oneplus.com/us/oneplus-buds-4/specs)、[OPPO Enco X3](https://www.oppo.com/cn/accessories/oppo-enco-x3/)、[三星 Buds3 Pro、3 FE](https://www.samsung.com/us/support/answer/ANS10003519/) |
+| 半入耳式 OPEN_STEM | 带柄，开放出音口 | [vivo TWS Air3 Pro](https://bbs.vivo.com.cn/newbbs/thread/38687609)、[华为 FreeBuds 4](https://consumer.huawei.com/cn/support/content/zh-cn15815443/)、[三星 Buds4 标准版](https://www.samsung.com/us/support/answer/ANS10007667/)、[弱水时砂 Budsfeel MK2](https://sspai.com/post/111424) |
+| 豆式耳塞 BUD | 无长柄，入耳耳帽 | [三星 Buds2 系列](https://www.samsung.com/us/support/answer/ANS10003618/)、[Technics EAH-AZ](https://www.technics.com/content/dam/Panasonic/technics-sg/en/pdf/Operating-Instructions-EAH-AZ80.pdf)、[Bose QC Earbuds](https://support.bose.com/article/wearing-and-adjusting-your-earbuds-quietcomfort-earbuds)、[森海塞尔 ACCENTUM TWS](https://cdn.sennheiser-hearing.com/product-documents/product-downloads/accentum-true-wireless/Instruction%20manual%20Accentum%20True%20Wireless/Instruction_manual_Accentum_True_Wireless.pdf) |
+| 开放式豆形 BEAN | 耳廓内的扁豆形机身 | [三星 Buds Live](https://www.samsung.com/us/support/answer/ANS10003621/) |
+| 耳夹式 CLIP | 从侧面夹住耳廓 | [华为 FreeClip 2](https://consumer.huawei.com/cn/headphones/freeclip2/specs/)、[漫步者 FitClip Ultra](https://cnweb.edifier.com/product/product-875.html)、[水月雨 PILL](https://moondroplab.com/en/products/pill)、[Bose Ultra Open](https://www.bose.com/pressroom/bose-ultra-open-earbuds) |
+| 开放式环形 RING | 中央有贯通开孔 | [索尼 LinkBuds](https://www.sony.com/en/SonyInfo/design/gallery/LinkBuds/)。LinkBuds S 使用豆式耳塞 |
+| 耳挂式 HOOK | 左右独立，绕过耳廓上方 | [Bose Sport Open](https://www.bose.com/pressroom/bose-sport-open-earbuds) |
+| 头戴式 OVER_EAR | 有头梁 | [索尼 WH-1000XM6](https://www.sony.com/electronics/support/wireless-headphones-bluetooth-headphones/wh-1000xm6/specifications)、[漫步者 W860NB Pro](https://www.edifier.com/cn/product/product-557.html)、[Bose QuietComfort](https://support.bose.com/article/quietcomfort-headphones-specifications) |
+| 颈挂式 NECKBAND | 两边由后挂或线缆相连 | [索尼 WI-C100](https://electronics.sony.com/audio/headphones/all-headphones/p/wic100-l)、[Bose QC30 和 SoundSport](https://www.bose.com/pressroom/bose_introduces_wireless_qc_noise_cancelling_headphones_and_wireless_sport_headphones) |
 
-`EarbudAdapter.artwork` 按 `formFactor` 返回默认值，具体型号可以继承家族声明，也可以单独覆盖。
-目前已注册的全部型号及协议识别型号均使用上述默认映射，`HeadsetArtworkTest` 遍历完整
-`EarbudAdapterRegistry.adapters` 验证覆盖。型号目录仍以[兼容性表](compatibility.md)为准；
-不在 UI 后端复制品牌／型号列表。
+### 形态容易混淆的型号
 
-声明进入 `AdapterSnapshot`，随现有设备状态跨进程传输。厂商 App 退避后的标准投影保留
-展示资源。图片变化不能使未确认的降噪、电量或佩戴能力变为可用。
+- 有耳帽的带柄机型还包括 [OPPO Enco Air2 Pro](https://www.oppo.com/in/accessories/oppo-enco-air2-pro/)、
+  [Enco Air5](https://www.oppo.com/en/accessories/enco-air5/specs/)、[荣耀亲选 X5s Pro](https://www.honor.com/cn/honor-choice/earbuds-x5s-pro/)、
+  [花再 Evo Pro](https://www.edifier.com/cn/product/product-654.html)、[弱水时砂 EarFree i5](https://www.hifioasis.com/reviews/roseselsa-earfree-i5-tws-review/)。
+  [芙宁娜·不休独舞](https://wiki.smzdm.com/p/v034pzj/canshu/)按入耳式显示，统一选色只能近似表现异色双耳。
+- [水月雨 Pudding](https://www.52audio.com/archives/281846.html)、[琉璃 X](https://iemsandmusic.com/roseselsa-ceramics-x-review/)、
+  [琉璃 Ultra](https://global.roseselsa.com/products/ceramics-ultra-anc-tws-earbuds)归豆式耳塞。
+  [水月雨联名 OWS](https://www.mihoyogift.com/goods/20291436059021533513186)和 [QCY C50S](https://www.ithome.com/0/935/386.htm) 归耳夹式。
+- [Bose ProFlight](https://www.bose.com/p/aviation-headsets/proflight-series-2-aviation-headset/PFS2-HEADSETAVIA.html) 有头梁和入耳部件，暂用头戴轮廓。
+  [Flo S2](flos2-sport-protocol.md) 等后挂运动耳机暂用颈挂轮廓。专用图有明确差异和来源时再补充。
+
+## 数据和加载方式
+
+`HeadsetFormFactor` 决定电量和宿主布局，`HeadsetShape` 只决定图案。未细分的 TWS 默认入耳式，整机默认头戴式。
+适配器声明的资源名随 `AdapterSnapshot` 传输。协议层保留资源名，界面与宿主各自加载图片。
+
+`DevicePreferences` 按规范化蓝牙地址保存强制适配器、手选款式和配色，沿用原有设置同步与重试机制。
+只持久化变化的字段，保留旧版 `forced_adapter_ids`。自动精确匹配或协议确认的设备使用已登记款式。
+调试手选只影响外观，协议探测、可用控制、左右耳和整机电量的判断保持独立。
+
+每种款式打包一张透明底图，充电盒另存一张。图片为 627 × 627 像素的 WebP。
+`NativeArtworkLoader` 按需采样，缩略图最长边上限 320 px，弹窗上限 640 px。
+`HeadsetMaterial` 按亮度查表着色，保留透明边缘、暗部和高光。每个进程按资源、颜色和尺寸共用 4 MiB 位图缓存。
+每个图位使用独立 Drawable。专用彩色素材保留原色。电量弹窗在盒电量可用且符合布局时显示盒子。
 
 ## 新型号专用图片
 
-1. 将有权使用的透明 PNG 放入 `system-module/src/main/res/drawable-nodpi/`，
-   文件名使用 `headset_<品牌>_<型号>_<部件>.png`。
-2. 在对应 Adapter 覆盖声明，保持协议层不依赖 Android `Drawable`、Context 或 `R`：
-
-   ```kotlin
-   override val artwork = HeadsetArtwork(
-       headset = HeadsetArtworkId("headset_example_model_earbuds"),
-       chargingCase = HeadsetArtworkId("headset_example_model_case"),
-   )
-   ```
-
-3. 家族默认资源可由具体型号继承。若只修改一个部件，用父级 `artwork.copy(...)`。
-4. 优先提交原创图片。在下表逐项填写来源、作者和分发许可。使用第三方素材时，附上允许项目随包分发的依据，并在第三方声明中保留所需署名。
-5. 验证浅色／深色背景、TWS／整机布局、缺少盒电量，以及混淆和资源压缩后的包。
-
-资源 ID 只允许 `headset_` 前缀和小写字母、数字、下划线。禁止文件路径、URL 和外部包资源。
-加载失败时逐项回退到当前设备形态的默认图，不影响协议会话。
+1. 优先使用现有轮廓。专用素材放入 `system-module/src/main/res/drawable-nodpi/`，
+   使用透明 WebP 或 PNG，尺寸每边 1–4096 px，文件名采用 `headset_<品牌>_<型号>_<部件>`。
+2. 在适配器中覆盖 `artwork`。只换一个部件时可从 `HeadsetShape` 对应的 `artwork` 复制。
+   加载失败时逐项使用默认图。资源名限小写字母、数字和下划线，只访问模块包内资源。
+3. 在下表登记作者、来源和分发许可。优先提交原创素材。第三方图片需附可随包分发的依据，并按授权要求署名。
+4. 执行 `node tools/validate-docs.mjs` 和单元测试，检查浅色、深色、缩略图、选色、不同电量布局以及压缩后的发布包。
 
 ## 本地素材登记
 
 | 资源名 | 来源与作者 | 分发许可或授权依据 |
 | --- | --- | --- |
-| `headset_generic_earbuds` | HyperEars，[生成记录](#通用资源来源) | [项目许可证](../LICENSE) |
-| `headset_generic_case` | HyperEars，[生成记录](#通用资源来源) | [项目许可证](../LICENSE) |
-| `headset_generic_headphones` | HyperEars，[生成记录](#通用资源来源) | [项目许可证](../LICENSE) |
-
-`node tools/validate-docs.mjs` 校验登记、文件名、PNG 尺寸和适配器引用。评审时核对授权范围与实际图片。
-应用只读取包内资源。设备信息可以帮助选择本地素材，图片服务地址和下载逻辑留在应用之外。
-
-## Android 加载边界
-
-`NativeArtworkLoader` 只从 HyperEars 已安装包加载资源，按需采样到最长边不超过 640 px，
-使用 4 MiB 位图缓存。缺图时各型号复用同一份默认位图，每个 View 则单独创建 Drawable。
-接受的源图尺寸为 1–4096 px。`headset_artwork_keep.xml` 保留通过名字解析的资源，
-因此贡献者不需要另外添加 R8 名称映射或资源注册表。
-
-AirPods 原生 Controller 的资源初始化入口使用这些图片。该窗口跳过 Apple 云图片下载，
-继续使用原生布局、电量图标、文字、动画和关闭逻辑；不扫描 View 树，不替换系统资源文件，
-不把资源名写成设备型号 ID。系统连接提示的动画和通知小图标继续使用宿主原有资源。
-
-本模块窗口在原生电量绘制完成后，可按已知盒电量显示既有的充电盒区域。
-这项扩展只改变经过资源与类型校验的区域可见性，不修改充电状态、原生文字或图标，
-也不影响真实 Apple 窗口。整机与组件电量切换时复用同一个窗口及原生单电量、双耳区域，
-未知盒电量隐藏。完整布局契约不可用时不开放此弹窗；已显示窗口遇到失配时关闭该窗口。
+| `headset_generic_earbuds` | HyperEars，[生成记录](headset-artwork-prompts.json) | [项目许可证](../LICENSE) |
+| `headset_open_stem` | HyperEars，[生成记录](headset-artwork-prompts.json) | [项目许可证](../LICENSE) |
+| `headset_bud` | HyperEars，[生成记录](headset-artwork-prompts.json) | [项目许可证](../LICENSE) |
+| `headset_bean` | HyperEars，[生成记录](headset-artwork-prompts.json) | [项目许可证](../LICENSE) |
+| `headset_clip` | HyperEars，[生成记录](headset-artwork-prompts.json) | [项目许可证](../LICENSE) |
+| `headset_ring` | HyperEars，[生成记录](headset-artwork-prompts.json) | [项目许可证](../LICENSE) |
+| `headset_hook` | HyperEars，[生成记录](headset-artwork-prompts.json) | [项目许可证](../LICENSE) |
+| `headset_generic_headphones` | HyperEars，[生成记录](headset-artwork-prompts.json) | [项目许可证](../LICENSE) |
+| `headset_neckband` | HyperEars，[生成记录](headset-artwork-prompts.json) | [项目许可证](../LICENSE) |
+| `headset_generic_case` | HyperEars，[生成记录](headset-artwork-prompts.json) | [项目许可证](../LICENSE) |
 
 ## 通用资源来源
 
-三个通用 PNG 于 2026-10-26 使用内置 imagegen 生成，作为本项目通用展示素材，
-没有使用厂商图片作为输入，随本项目许可证分发。
-
-共同提示词：透明背景、无品牌无文字、居中完整展示、哑光珍珠灰材质、柔和银色高光、
-适用于深浅背景的小尺寸原生耳机电量窗口；简洁的三维工业产品插图，不复制具体商业产品。
-三个主体分别为：一对短柄入耳式耳机、一副椭圆耳罩头戴耳机、一个闭合的横向圆角充电盒。
-
-原图保留完整透明通道，项目内资源没有使用厂商商标或产品标识。
-逐图原始提示词与生成方式保存在[资源生成记录](headset-artwork-prompts.json)。
+原有耳塞、头戴和充电盒保留原构图，按原先运行时解码尺寸缩放。
+新增轮廓沿用本项目中性底图的材质和视角，生成时只参考项目自有插图。
+[生成记录](headset-artwork-prompts.json)列出原始提示词、新增素材的生成摘要和压缩方式。
+产品页与评测用于核对形态和配色。

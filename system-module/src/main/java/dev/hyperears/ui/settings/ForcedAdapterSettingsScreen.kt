@@ -34,6 +34,8 @@ import dev.hyperears.R
 import dev.hyperears.integration.EarbudAdapterGroup
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.settings.ModuleSettings
+import dev.hyperears.settings.device
+import dev.hyperears.settings.withShape
 import dev.hyperears.settings.withForcedAdapter
 import dev.hyperears.ui.components.HyperEarsPage
 import dev.hyperears.ui.components.InterfaceMotion
@@ -91,6 +93,17 @@ fun ForcedAdapterSettingsScreen(
             item(key = "device") {
                 ProbeText(style, devices.firstOrNull { it.address == address }?.name ?: address, true)
                 ProbeText(style, stringResource(R.string.force_adapter_explanation), false)
+            }
+            val preferences = settings.device(address)
+            val active = states.firstOrNull { it.address.equals(address, ignoreCase = true) }?.adapter
+            if (preferences.forcedAdapterId != null || active?.let(preferences::canChooseShape) == true) {
+                item(key = "display-shape") {
+                    style.Group {
+                        ShapeChoice(style, preferences.shapeOverride, allowAutomatic = true) {
+                            onSettingsChanged(settings.withShape(address, it))
+                        }
+                    }
+                }
             }
             item(key = "search") { ProbeSearch(style, query) { query = it } }
             item(key = "automatic") {

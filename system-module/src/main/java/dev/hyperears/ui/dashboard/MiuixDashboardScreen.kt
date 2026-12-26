@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hyperears.R
+import dev.hyperears.settings.HeadsetFinish
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.ui.components.InterfaceMotion
 import dev.hyperears.ui.components.MiuixDialog
@@ -54,6 +55,7 @@ fun MiuixDashboardScreen(
     onRefresh: () -> Unit,
     onSetNoiseMode: (address: String, sessionToken: String, mode: NoiseMode) -> Unit,
     onRequestSessionHistory: (address: String, sessionToken: String) -> Unit,
+    onFinish: (String, HeadsetFinish) -> Unit,
     bottomContentPadding: Dp = 0.dp,
 ) {
     MiuixHyperEarsPage(title = "HyperEars", bottom = bottomContentPadding) {
@@ -76,6 +78,7 @@ fun MiuixDashboardScreen(
                 session = session,
                 modifier = Modifier.motionItem(this, UiStyle.MIUIX),
                 onRequestHistory = { onRequestSessionHistory(session.address, session.sessionToken) },
+                onFinish = { onFinish(session.address, it) },
                 onSetNoiseMode = { mode -> onSetNoiseMode(session.address, session.sessionToken, mode) },
             )
         }
@@ -152,6 +155,7 @@ private fun MiuixDeviceCard(
     session: DeviceSessionUiModel,
     modifier: Modifier,
     onRequestHistory: () -> Unit,
+    onFinish: (HeadsetFinish) -> Unit,
     onSetNoiseMode: (NoiseMode) -> Unit,
 ) {
     val style = miuixDashboardStyle()
@@ -175,7 +179,7 @@ private fun MiuixDeviceCard(
     }
     MiuixDialog(show = showDetail, title = detail.title, onDismissRequest = { showDetail = false }) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            DashboardDetailContent(detail, session, style, onRequestHistory)
+            DashboardDetailContent(detail, session, style, onRequestHistory, onFinish)
             GlassDialogButton(onClick = { showDetail = false }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.close_dialog))
             }

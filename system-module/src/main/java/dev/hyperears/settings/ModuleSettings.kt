@@ -43,11 +43,15 @@ data class ModuleSettings(
     val modulePaused: Boolean = false,
     val diagnosticLogging: Boolean = false,
     val disabledAdapterIds: Set<String> = emptySet(),
-    val forcedAdapterIds: Map<String, String> = emptyMap(),
+    val devices: Map<String, DevicePreferences> = emptyMap(),
     val headsetConnectionPresentation: HeadsetConnectionPresentation = HeadsetConnectionPresentation.SMART,
     val headsetDetailNotification: Boolean = false,
     val batteryPresentation: BatteryPresentationSettings = BatteryPresentationSettings(),
-)
+) {
+    val forcedAdapterIds: Map<String, String> = buildMap {
+        devices.forEach { (key, device) -> device.forcedAdapterId?.let { put(key, it) } }
+    }
+}
 
 enum class BatteryReminderThreshold(val percent: Int?) {
     OFF(null),
@@ -87,6 +91,8 @@ object ModuleSettingsStore {
     private const val MODULE_PAUSED = "module_paused"
     private const val DIAGNOSTIC_LOGGING = "diagnostic_logging"
     private const val DISABLED_ADAPTER_IDS = "disabled_adapter_ids"
+    private const val HEADSET_SHAPES = "headset_shapes"
+    private const val HEADSET_FINISHES = "headset_finishes"
     private const val FORCED_ADAPTER_IDS = "forced_adapter_ids"
     private const val HEADSET_CONNECTION_PRESENTATION = "headset_connection_presentation"
     private const val HEADSET_DETAIL_NOTIFICATION = "headset_detail_notification"
@@ -114,8 +120,10 @@ object ModuleSettingsStore {
             .getStringSet(DISABLED_ADAPTER_IDS, emptySet())
             .orEmpty()
             .toSet(),
-        forcedAdapterIds = ForcedAdapterSettings.decode(
+        devices = DevicePreferenceEntries.read(
             preferences.getStringSet(FORCED_ADAPTER_IDS, emptySet()).orEmpty(),
+            preferences.getStringSet(HEADSET_SHAPES, emptySet()).orEmpty(),
+            preferences.getStringSet(HEADSET_FINISHES, emptySet()).orEmpty(),
         ),
     )
 
@@ -137,8 +145,13 @@ object ModuleSettingsStore {
             .putInt(HEADSET_LOW_BATTERY, settings.batteryPresentation.headsetLow.percent ?: 0)
             .putInt(CASE_LOW_BATTERY, settings.batteryPresentation.caseLow.percent ?: 0)
             .putStringSet(DISABLED_ADAPTER_IDS, settings.disabledAdapterIds.toRemotePreferencesSet())
-            .putStringSet(FORCED_ADAPTER_IDS,
-                ForcedAdapterSettings.encode(settings.forcedAdapterIds).toRemotePreferencesSet())
+            .putStringSet(FORCED_ADAPTER_IDS, DevicePreferenceEntries.write(settings.devices) {
+                it.forcedAdapterId?.takeIf(DevicePreferenceEntries::isAdapterId)
+            })
+            .putStringSet(HEADSET_SHAPES, DevicePreferenceEntries.write(settings.devices) { it.shapeOverride?.name })
+            .putStringSet(HEADSET_FINISHES, DevicePreferenceEntries.write(settings.devices) {
+                it.finish.takeUnless { color -> color == HeadsetFinish.Preset.PEARL }?.storageKey
+            })
 
     fun readLocal(context: Context): ModuleSettings = read(localPreferences(context))
 
@@ -202,6 +215,8 @@ object ModuleSettingsStore {
         DIAGNOSTIC_LOGGING,
         DISABLED_ADAPTER_IDS,
         FORCED_ADAPTER_IDS,
+        HEADSET_SHAPES,
+        HEADSET_FINISHES,
         HEADSET_CONNECTION_PRESENTATION,
         HEADSET_DETAIL_NOTIFICATION,
         RETAIN_CASE_BATTERY,

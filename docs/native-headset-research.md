@@ -259,11 +259,11 @@ MiLink 仍观察自身 `checkIsMiTWS` 的原始结果并保留系统接管上报
 不能只见左右耳字段有值就输出两只耳机。私有协议的 `TWS_AGGREGATE` 也遵守该规则。
 当前单电量布局通过 `wearType=3` 选择，并使用宿主模型的左电量槽作为显示值；
 这是后端的模板参数，不改变 `EarbudBattery` 的领域语义。
-TWS 只有整机数据时，同样使用单值布局；在本次同步提示调用内，将原生
-`getResourceUri("single_battery_head", null)` 的资源请求定向为已有的 `earphone` 资源，
-显示耳机形态与一个百分比。其余设备和调用不变；入口不兼容时只停用该单值 TWS 提示，
-保留弹窗、通知及 MiLink 电量。此资源映射已依据原生参数构建代码核对；各设备的短提示外观
-继续按对应宿主复核。
+TWS 只有整机数据时同样使用单值布局。新版宿主在本次同步提示中查询
+`getResourceUri("single_battery_head", null)`。模块按外观为 TWS 选 `earphone`，
+为颈挂或后挂选 `single_battery_earphone`，头戴保留 `single_battery_head`。
+替代资源缺失时保留宿主请求。旧版只有单电量运动款资源，可按需换成耳塞图。
+多电量路径保留原生左右耳佩戴状态。具体选图条件与版本见[各界面的耳机图](host-headset-artwork.md)。
 
 原生参数中的未知值、佩戴“不支持”值和充电位由版本后端转换，并用该版本证据验证。
 不得把 `null` 转成 0%，也不得借用其他型号的全部能力来获得图片或布局。

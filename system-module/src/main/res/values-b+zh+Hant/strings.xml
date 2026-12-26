@@ -369,4 +369,29 @@
     <plurals name="this_connection_records">
         <item quantity="other">本次連線 · %1$d 條記錄</item>
     </plurals>
+    <string name="headset_appearance">耳機顏色</string>
+    <string name="headset_appearance_summary">變更耳機顏色</string>
+    <string name="headset_art_preview">耳機外觀預覽</string>
+    <string name="headset_art_preview_summary">試試不同的款式和顏色，不會變更裝置設定。</string>
+    <string name="headset_shape_override">顯示款式</string>
+    <string name="headset_preview_tip">電量彈出視窗使用此圖示，超級島使用系統內建圖示。</string>
+    <string name="headset_shape">款式</string>
+    <string name="headset_shape_auto">依型號自動選擇</string>
+    <string name="headset_shape_in_ear">入耳式</string>
+    <string name="headset_shape_open_stem">半入耳式</string>
+    <string name="headset_shape_bud">豆式耳塞</string>
+    <string name="headset_shape_bean">開放式豆形</string>
+    <string name="headset_shape_clip">耳夾式</string>
+    <string name="headset_shape_ring">開放式環形</string>
+    <string name="headset_shape_hook">耳掛式</string>
+    <string name="headset_shape_over_ear">頭戴式</string>
+    <string name="headset_shape_neckband">頸掛式</string>
+    <string name="headset_finish_pearl">珍珠銀</string>
+    <string name="headset_finish_graphite">石墨黑</string>
+    <string name="headset_finish_sand">香檳金</string>
+    <string name="headset_finish_blue">霧藍</string>
+    <string name="headset_finish_lilac">淺藤紫</string>
+    <string name="headset_finish_custom">自訂</string>
+    <string name="headset_finish_apply">套用</string>
+    <string name="headset_finish_hex">十六進位色碼</string>
 </resources>

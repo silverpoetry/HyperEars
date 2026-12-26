@@ -369,4 +369,29 @@
     <plurals name="this_connection_records">
         <item quantity="other">今回の接続 · 履歴 %1$d 件</item>
     </plurals>
+    <string name="headset_appearance">イヤホンの色</string>
+    <string name="headset_appearance_summary">イヤホンの色を変更</string>
+    <string name="headset_art_preview">イヤホンのプレビュー</string>
+    <string name="headset_art_preview_summary">機器の設定を変えずに形や色を試せます。</string>
+    <string name="headset_shape_override">表示する形状</string>
+    <string name="headset_preview_tip">バッテリーのポップアップではこの画像、スーパーアイランドではシステムの画像が使われます。</string>
+    <string name="headset_shape">形状</string>
+    <string name="headset_shape_auto">自動</string>
+    <string name="headset_shape_in_ear">カナル型</string>
+    <string name="headset_shape_open_stem">インナーイヤー型</string>
+    <string name="headset_shape_bud">スティックなし</string>
+    <string name="headset_shape_bean">ビーンズ型</string>
+    <string name="headset_shape_clip">イヤーカフ型</string>
+    <string name="headset_shape_ring">リング型</string>
+    <string name="headset_shape_hook">耳掛け型</string>
+    <string name="headset_shape_over_ear">ヘッドホン</string>
+    <string name="headset_shape_neckband">ネックバンド型</string>
+    <string name="headset_finish_pearl">パールシルバー</string>
+    <string name="headset_finish_graphite">グラファイト</string>
+    <string name="headset_finish_sand">シャンパンゴールド</string>
+    <string name="headset_finish_blue">ミストブルー</string>
+    <string name="headset_finish_lilac">ライラック</string>
+    <string name="headset_finish_custom">カスタム</string>
+    <string name="headset_finish_apply">適用</string>
+    <string name="headset_finish_hex">カラーコード</string>
 </resources>

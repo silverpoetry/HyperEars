@@ -18,6 +18,36 @@ class HeadsetArtworkTest {
     }
 
     @Test
+    fun eachModelHasAnExplicitShapeAndAllDeclarationsReferToTheCatalog() {
+        val catalog = EarbudAdapterRegistry.groups.flatMap { it.adapters }
+        val models = catalog.filter { it.kind == EarbudAdapterKind.MODEL }.map { it.id }
+        val declared = HeadsetShape.byModel.keys
+        assertEquals(emptySet<String>(), models.toSet() - declared)
+        assertEquals(emptySet<String>(), declared - EarbudAdapterRegistry.adapterIds)
+        assertEquals(HeadsetShape.entries.size, HeadsetShape.entries.map { it.artwork.headset }.distinct().size)
+        HeadsetShape.entries.forEach { assertEquals(it, HeadsetShape.fromArtwork(it.artwork.headset)) }
+    }
+
+    @Test
+    fun matchingDoesNotUseNamesAndVisualShapeCannotChangeBatteryTopology() {
+        val models = EarbudAdapterRegistry.adapters.associateBy { it.id }
+        fun checkShape(id: String, shape: HeadsetShape) {
+            val model = models.getValue(id)
+            assertEquals(id, shape.artwork, model.snapshot().artwork)
+            assertEquals(id, model.formFactor, model.snapshot().formFactor)
+        }
+        checkShape("samsung-galaxy-buds3", HeadsetShape.OPEN_STEM)
+        checkShape("samsung-galaxy-buds3-pro", HeadsetShape.IN_EAR)
+        checkShape("sony-linkbuds", HeadsetShape.RING)
+        checkShape("sony-linkbuds-s", HeadsetShape.BUD)
+        checkShape("bose-quietcontrol-30-4014", HeadsetShape.NECKBAND)
+        checkShape("bose-ultra-open-earbuds-4068", HeadsetShape.CLIP)
+        checkShape("bose-sport-open-earbuds-403a", HeadsetShape.HOOK)
+        assertEquals(HeadsetShape.IN_EAR, HeadsetShape.forModel(HeadsetFormFactor.TWS, "unknown"))
+        assertEquals(HeadsetShape.OVER_EAR, HeadsetShape.forModel(HeadsetFormFactor.HEADPHONES, null))
+    }
+
+    @Test
     fun modelOverridesOnlyItsArtworkAndTransportPreservesIt() {
         val custom = HeadsetArtwork(HeadsetArtworkId("headset_example_model"),
             HeadsetArtworkId("headset_example_case"))

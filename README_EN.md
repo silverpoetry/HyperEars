@@ -40,6 +40,7 @@ Use a rooted HyperOS device running Android 15 or later with LSPosed API 101 or 
 ## Everyday settings
 
 - **Smart** shows a popup on the home screen and a Super Island hint inside apps. You can choose one or turn both off. The battery notification has its own switch.
+- **Headset color** is saved per device. With your headset connected, tap its icon on the home screen to choose a preset or a custom color for the app and supported connection popups. Try other styles under Settings → Debug → Headset preview. [How system surfaces choose artwork](docs/host-headset-artwork.md) (Chinese).
 - **Retain charging case battery** keeps the last reading for the current connection and marks it as cached. Earbud and case reminders use fresh readings and have separate thresholds.
 - **More settings** opens Android settings, the vendor app or HyperEars. Launching the vendor app alone requires no additional scope.
 - HyperEars supports Simplified Chinese, Traditional Chinese, English, Korean and Japanese. Use Android’s app language settings where available. Device Center cards follow MiLink’s language. English is the fallback. You can search for the original retail name in any language.

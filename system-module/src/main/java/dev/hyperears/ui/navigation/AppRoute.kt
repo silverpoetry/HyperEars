@@ -8,6 +8,7 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
 internal sealed interface AppRoute : NavKey {
     @Serializable data object Home : AppRoute
     @Serializable data object Appearance : AppRoute
+    @Serializable data object HeadsetPreview : AppRoute
     @Serializable data object Debug : AppRoute
     @Serializable data object Adapters : AppRoute
     @Serializable data class Forced(val address: String? = null) : AppRoute

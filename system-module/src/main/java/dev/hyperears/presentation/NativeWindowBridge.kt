@@ -20,8 +20,10 @@ import dev.hyperears.bridge.NativePresentationContract
 import dev.hyperears.hook.HookContext
 import dev.hyperears.hook.ModuleLog
 import dev.hyperears.hook.maskBluetoothAddress
-import dev.hyperears.integration.HeadsetArtwork
 import dev.hyperears.integration.EarbudState
+import dev.hyperears.integration.HeadsetArtwork
+import dev.hyperears.settings.HeadsetAppearance
+import dev.hyperears.settings.ModuleSettingsRuntime
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import java.util.IdentityHashMap
@@ -58,6 +60,7 @@ internal abstract class NativeWindowBridge(
         var bound = false
         var callback: Any? = null
         var navigation: ContentNavigation? = null
+        var displayedAppearance: HeadsetAppearance? = null
         lateinit var binder: Binder
         lateinit var death: IBinder.DeathRecipient
     }
@@ -86,7 +89,7 @@ internal abstract class NativeWindowBridge(
 
     protected open fun installInitializationHooks(init: Method) {
         hookBefore(init) { bindingFor(instance)?.let(::synchronizeModel) }
-        hookAfter(init) { bindingFor(instance)?.let(::updateArtwork) }
+        hookAfter(init) { bindingFor(instance)?.let { updateArtwork(it) } }
     }
 
     protected fun bindingFor(controller: Any?): Binding? = controllers[controller]
@@ -274,13 +277,18 @@ internal abstract class NativeWindowBridge(
             if (updated == null) {
                 close(binding, "session ended or ownership changed")
             } else if (state.revision > binding.state.revision) {
-                val previous = projection(binding)
+                val previousForm = binding.state.adapter?.formFactor
                 binding.request = updated
                 val p = projection(binding)
                 // Keep the existing View, Dialog, animation state and close/navigation listeners.
                 synchronizeModel(binding)
-                if (previous.artwork != p.artwork || previous.form != p.form) updateArtwork(binding)
-                runCatching { publishBattery(binding) }.onFailure { close(binding, "native update failed") }
+                runCatching {
+                    val displayed = binding.displayedAppearance
+                    if (displayed?.artwork != p.artwork || displayed.finish != p.finish || previousForm != p.form) {
+                        updateArtwork(binding, p)
+                    }
+                    publishBattery(binding)
+                }.onFailure { close(binding, "native update failed") }
                 ModuleLog.debug(TAG, "updated address=${maskBluetoothAddress(p.address)} revision=${state.revision}")
             }
         }
@@ -325,7 +333,7 @@ internal abstract class NativeWindowBridge(
         return binder
     }
 
-    protected fun projection(binding: Binding) = requireNotNull(NativeHeadsetProjection.from(binding.state))
+    protected fun projection(binding: Binding) = requireNotNull(NativeHeadsetProjection.from(binding.state, ModuleSettingsRuntime.current))
 
     protected fun initializeStaticResources(binding: Binding) {
         val owner = binding.controller
@@ -341,15 +349,17 @@ internal abstract class NativeWindowBridge(
             "", "", false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 800, false, false)
     }
 
-    protected fun updateArtwork(binding: Binding) {
-        val p = projection(binding)
+    protected fun updateArtwork(binding: Binding, p: NativeHeadsetProjection = projection(binding)) {
+        val chosen = p.artwork
         val defaults = HeadsetArtwork.defaultFor(p.form)
         @Suppress("UNCHECKED_CAST")
         val icons = NativeMembers.get(binding.controller, "mHeadsetIconDrawable") as Array<Drawable?>
-        icons.indices.forEach { icons[it] = artwork.load(p.artwork.headset, defaults.headset) }
-        NativeMembers.set(binding.controller, "mHeadsetBoxIconDrawable",
-            artwork.load(p.artwork.chargingCase ?: HeadsetArtwork.EARBUDS.chargingCase!!,
-                HeadsetArtwork.EARBUDS.chargingCase!!))
+        // The controller owns separate bounds for each icon. Only the pixel buffer is shared.
+        icons.indices.forEach { icons[it] = artwork.load(chosen.headset, defaults.headset, p.finish) }
+        // Some controllers validate this slot even when the box view is hidden.
+        val box = artwork.load(chosen.chargingCase ?: HeadsetArtwork.CASE, HeadsetArtwork.CASE, p.finish)
+        NativeMembers.set(binding.controller, "mHeadsetBoxIconDrawable", box)
+        binding.displayedAppearance = HeadsetAppearance(chosen, p.finish)
     }
 
     protected fun charging(p: NativeHeadsetProjection): Int =

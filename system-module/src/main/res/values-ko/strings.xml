@@ -369,4 +369,29 @@
     <plurals name="this_connection_records">
         <item quantity="other">이번 연결 · 기록 %1$d개</item>
     </plurals>
+    <string name="headset_appearance">이어폰 색상</string>
+    <string name="headset_appearance_summary">이어폰 색상 변경</string>
+    <string name="headset_art_preview">이어폰 미리보기</string>
+    <string name="headset_art_preview_summary">기기 설정을 바꾸지 않고 모양과 색상을 확인하세요.</string>
+    <string name="headset_shape_override">표시할 모양</string>
+    <string name="headset_preview_tip">배터리 팝업에는 이 이미지가, 슈퍼 아일랜드에는 시스템 이미지가 표시됩니다.</string>
+    <string name="headset_shape">모양</string>
+    <string name="headset_shape_auto">자동</string>
+    <string name="headset_shape_in_ear">커널형</string>
+    <string name="headset_shape_open_stem">오픈형</string>
+    <string name="headset_shape_bud">스템리스</string>
+    <string name="headset_shape_bean">오픈 빈형</string>
+    <string name="headset_shape_clip">이어커프형</string>
+    <string name="headset_shape_ring">링형</string>
+    <string name="headset_shape_hook">귀걸이형</string>
+    <string name="headset_shape_over_ear">헤드폰</string>
+    <string name="headset_shape_neckband">넥밴드형</string>
+    <string name="headset_finish_pearl">펄 실버</string>
+    <string name="headset_finish_graphite">그래파이트</string>
+    <string name="headset_finish_sand">샴페인 골드</string>
+    <string name="headset_finish_blue">미스트 블루</string>
+    <string name="headset_finish_lilac">라일락</string>
+    <string name="headset_finish_custom">사용자 지정</string>
+    <string name="headset_finish_apply">적용</string>
+    <string name="headset_finish_hex">16진수 색상 코드</string>
 </resources>

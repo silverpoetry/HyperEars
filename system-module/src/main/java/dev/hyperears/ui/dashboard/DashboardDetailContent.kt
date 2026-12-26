@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
+import dev.hyperears.settings.HeadsetFinish
+import dev.hyperears.ui.components.HeadsetColorPicker
 import dev.hyperears.diagnostics.SessionEvent
 import dev.hyperears.diagnostics.SessionEventKind
 import dev.hyperears.integration.NoiseMode
@@ -45,7 +47,16 @@ internal fun DashboardDetailContent(
     session: DeviceSessionUiModel,
     style: DashboardCardStyle,
     onRefreshHistory: () -> Unit,
+    onFinish: (HeadsetFinish) -> Unit,
 ) {
+    if (detail == DashboardDetail.FINISH) {
+        session.appearance?.let { appearance ->
+            Column(Modifier.heightIn(max = 464.dp).verticalScroll(rememberScrollState())) {
+                HeadsetColorPicker(style.uiStyle, appearance, onFinish)
+            }
+        }
+        return
+    }
     if (detail == DashboardDetail.DEVICE) {
         SelectionContainer {
             Column(

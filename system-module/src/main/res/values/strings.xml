@@ -374,4 +374,29 @@
         <item quantity="one">This connection · %1$d record</item>
         <item quantity="other">This connection · %1$d records</item>
     </plurals>
+    <string name="headset_appearance">Headset color</string>
+    <string name="headset_appearance_summary">Change headset color</string>
+    <string name="headset_art_preview">Headset preview</string>
+    <string name="headset_art_preview_summary">Try different styles and colors without changing your headset.</string>
+    <string name="headset_shape_override">Display style</string>
+    <string name="headset_preview_tip">The popup uses this artwork. Super Island uses system images.</string>
+    <string name="headset_shape">Style</string>
+    <string name="headset_shape_auto">Automatic</string>
+    <string name="headset_shape_in_ear">In-ear</string>
+    <string name="headset_shape_open_stem">Semi-in-ear</string>
+    <string name="headset_shape_bud">Stemless</string>
+    <string name="headset_shape_bean">Open bean</string>
+    <string name="headset_shape_clip">Ear clip</string>
+    <string name="headset_shape_ring">Open ring</string>
+    <string name="headset_shape_hook">Ear hook</string>
+    <string name="headset_shape_over_ear">Over-ear</string>
+    <string name="headset_shape_neckband">Neckband</string>
+    <string name="headset_finish_pearl">Pearl silver</string>
+    <string name="headset_finish_graphite">Graphite</string>
+    <string name="headset_finish_sand">Champagne</string>
+    <string name="headset_finish_blue">Mist blue</string>
+    <string name="headset_finish_lilac">Lilac</string>
+    <string name="headset_finish_custom">Custom</string>
+    <string name="headset_finish_apply">Apply</string>
+    <string name="headset_finish_hex">Hex color</string>
 </resources>

@@ -27,6 +27,8 @@
       keep this PR in Draft and the original PR open until that feedback arrives
 - [ ] Logs, screenshots and Bluetooth addresses are redacted
 - [ ] Documentation and compatibility status are updated
+- [ ] For device changes, declare each model’s display style in `HeadsetShape`, link its source
+      in `docs/headset-artwork.md`, and test the preview and fallback. Label provisional choices.
 - [ ] If controller apps changed: catalog, Adapter declarations, `scope.list`, tests and
       `docs/control-apps.md` are synchronized
 

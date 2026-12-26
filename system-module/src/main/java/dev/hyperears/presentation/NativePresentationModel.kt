@@ -5,7 +5,11 @@ import dev.hyperears.integration.BatterySource
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.HeadsetArtwork
 import dev.hyperears.integration.HeadsetFormFactor
+import dev.hyperears.integration.HeadsetShape
 import dev.hyperears.settings.HeadsetConnectionPresentation
+import dev.hyperears.settings.HeadsetFinish
+import dev.hyperears.settings.ModuleSettings
+import dev.hyperears.settings.device
 
 /** Physical connection provenance is separate from a replaceable protocol session. */
 data class HeadsetConnection(
@@ -32,6 +36,7 @@ data class NativeHeadsetProjection(
     val right: BatteryReading,
     val chargingCase: BatteryReading,
     val hasLiveBattery: Boolean = left.available || right.available || chargingCase.available,
+    val finish: HeadsetFinish = HeadsetFinish.Preset.PEARL,
 ) {
     val hasBattery: Boolean get() = left.available || right.available || chargingCase.available
 
@@ -42,15 +47,20 @@ data class NativeHeadsetProjection(
     // becomes an invalid icon-only model before a reading exists; a case reading cannot fill it.
     val canShowConnectionHint: Boolean get() = left.available || right.available
 
-    /** The native one-value island may use either its headphone or generic earbud artwork. */
+    /** Only the single-value template has swappable artwork. Multi-value icons track wear state. */
     val singleBatteryHintArtwork: String
-        get() = if (form == HeadsetFormFactor.TWS) "earphone" else "single_battery_head"
+        get() = when (HeadsetShape.fromArtwork(artwork.headset) ?: HeadsetShape.forModel(form, null)) {
+            HeadsetShape.NECKBAND -> "single_battery_earphone"
+            HeadsetShape.OVER_EAR -> "single_battery_head"
+            else -> "earphone"
+        }
 
     companion object {
-        fun from(state: EarbudState): NativeHeadsetProjection? {
+        fun from(state: EarbudState, settings: ModuleSettings? = null): NativeHeadsetProjection? {
             val adapter = state.adapter ?: return null
             val address = state.address ?: return null
             if (!state.sessionActive) return null
+            val appearance = settings?.device(address)?.appearance(adapter)
             val live = state.battery
             val battery = state.batteryForDisplay
             val single = adapter.batterySource == BatterySource.SYSTEM_AGGREGATE ||
@@ -60,7 +70,8 @@ data class NativeHeadsetProjection(
                 address = address,
                 name = state.deviceName?.takeIf(String::isNotBlank) ?: adapter.displayName,
                 form = adapter.formFactor,
-                artwork = adapter.artwork,
+                artwork = appearance?.artwork ?: adapter.artwork,
+                finish = appearance?.finish ?: HeadsetFinish.Preset.PEARL,
                 singleBattery = single,
                 left = if (single) battery.overall else battery.left,
                 right = if (single) unknown else battery.right,
