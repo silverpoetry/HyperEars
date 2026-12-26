@@ -18,6 +18,7 @@ object SamsungBudsCodec {
     const val EXTENDED_STATUS_UPDATED = 0x61
     const val NOISE_CONTROLS_UPDATE = 0x77
     const val NOISE_CONTROLS = 0x78
+    const val SET_ANC_WITH_ONE_EARBUD = 0x6F
     const val SET_DETECT_CONVERSATIONS = 0x7A
     const val MANAGER_INFO = 0x88
     const val LOCK_TOUCHPAD = 0x90
@@ -113,6 +114,33 @@ object SamsungBudsCodec {
         val expected = bytes[bytes.lastIndex - 2].u() or (bytes[bytes.lastIndex - 1].u() shl 8)
         if (crc16Xmodem(body) != expected) return null
         return Frame(body[0].u(), body.copyOfRange(1, body.size))
+    }
+
+    /** 在 0x60 和 0x61 状态包中，高 4 位表示左耳位置，低 4 位表示右耳位置。 */
+    fun wornCount(frame: Frame, battery: BatteryState): Int? {
+        val placement = when (frame.id) {
+            STATUS_UPDATED -> frame.payload.getOrNull(5)
+            EXTENDED_STATUS_UPDATED -> frame.payload.getOrNull(6)
+            else -> null
+        }?.u() ?: return null
+        val left = placement shr 4
+        val right = placement and 15
+        // 0 表示未连接，1 表示已佩戴，2 表示闲置，3 表示在盒内，4 表示盒盖已关闭。
+        if (left > 4 || right > 4) return null
+        return (if (left == 1 && !battery.leftCharging) 1 else 0) +
+            (if (right == 1 && !battery.rightCharging) 1 else 0)
+    }
+
+    fun singleEarNoiseEnabled(frame: Frame, model: Model): Boolean {
+        if (frame.id != EXTENDED_STATUS_UPDATED) return false
+        val revision = frame.payload.firstOrNull()?.u() ?: return false
+        val index = when (model) {
+            Model.BUDS_LIVE, Model.UNKNOWN -> return false
+            Model.BUDS_PRO -> if (revision >= 8) 32 else return false
+            Model.BUDS2 -> if (revision >= 3) 28 else return false
+            else -> 28
+        }
+        return frame.payload.getOrNull(index)?.u() == 1
     }
 
     fun parseBattery(frame: Frame, model: Model = Model.BUDS2_PRO): BatteryState? = when (frame.id) {

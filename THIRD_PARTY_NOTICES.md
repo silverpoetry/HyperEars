@@ -268,6 +268,7 @@ HyperEars 端到端实机验证复核。Channel 16、短模式帧和模式值的
 
 ## GalaxyBudsClient / Samsung Galaxy Buds protocol research
 
+- 佩戴状态及单耳控制字段参考 [GalaxyBudsClient 9896f5e](https://github.com/timschneeb/GalaxyBudsClient/tree/9896f5eac3bee0a45e4e29f1fceb265dce0935f7)。
 - timschneeb/GalaxyBudsClient: <https://github.com/timschneeb/GalaxyBudsClient>
 - Reviewed release: `5.1.2`（用户提供的源码归档，修订标识 `b39e90c`）
 - Family expansion review: `754b6fdfb1c151b022cece775c8aaad4eb185afa`（2026-10-03）

@@ -73,7 +73,7 @@ Air3 Pro、3e 和其他 TWS 家族候选使用 GAIA RFCOMM 服务 `0837`，3e �
 
 - [Sony](sony-headphones-protocol.md) 的 WH 与 WF 代表不同产品。型号决定 RFCOMM v1/v2 优先级、整机或组件电量及环境声命令。查同代产品时加上完整前缀。
 - [Technics](technics-race-protocol.md) 先尝试 Airoha 厂商服务，再尝试标准 SPP。通道由 SDP 解析。AZ80 实机验证了组件电量与三态，模式以 `0x000A` 回读为准。其他型号的参考实现测试单独记录。
-- [Galaxy Buds](samsung-buds2-pro-protocol.md) 按官方名称或 SM-R 编号选型。Live 和 Pro 使用标准 SPP，其余已配置机型使用三星专属服务。自定义名称的型号提示还需专属服务佐证。仅命中专属服务时，先读取基础状态。触控总开关和语音检测按耳机回报显示，手势设置在 Galaxy Wearable 中调整。Buds2 Pro 的实测范围见[维护记录](maintenance-history.md)。
+- [Galaxy Buds](samsung-buds2-pro-protocol.md) 按官方名称或 SM-R 编号选型。Live 和 Pro 使用标准 SPP，其余已配置机型使用三星专属服务。自定义名称的型号提示还需专属服务佐证。仅命中专属服务时，先读取基础状态。摘下耳机时保留当前模式。触控总开关和语音检测按耳机回报显示，手势设置在 Galaxy Wearable 中调整。Buds2 Pro 的实测范围见[维护记录](maintenance-history.md)。
 
 ### 其他控制方式
 

@@ -49,6 +49,9 @@ class SamsungBuds2ProAdapter(
             }
         }
 
+    override val noiseControlAvailable: Boolean
+        get() = (protocolSession as SamsungBuds2ProProtocolSession).canAdjustNoise
+
     override val miLinkCardPresentationId: MiLinkCardPresentationId?
         get() = SamsungMiLinkPresentationIds.BUDS2_PRO.takeIf {
             effectiveCapabilities().noiseControl &&
@@ -169,6 +172,11 @@ internal class SamsungBuds2ProProtocolSession(
     private val model: SamsungBudsCodec.Model = SamsungBudsCodec.Model.BUDS2_PRO,
 ) : ProtocolSession {
     private val decoder = SamsungBudsCodec.Decoder()
+    private var worn = 0
+    private var singleEarEnabled = false
+    val canAdjustNoise: Boolean
+        get() = model == SamsungBudsCodec.Model.UNKNOWN || worn == 2 || (worn == 1 && singleEarEnabled)
+
     private var handshakePublished = false
     private var managerInfoSent = false
     private var settings: SamsungBudsCodec.SettingsState? = null
@@ -177,8 +185,9 @@ internal class SamsungBuds2ProProtocolSession(
 
     override fun encode(request: ControlRequest): List<ByteArray> = when (request) {
         StandardControlRequest.Refresh -> listOf(SamsungBudsCodec.managerInfoCommand())
-        is StandardControlRequest.SetNoiseMode ->
+        is StandardControlRequest.SetNoiseMode -> if (canAdjustNoise) {
             request.mode.toSamsungMode()?.let { listOf(SamsungBudsCodec.noiseModeCommand(it, model)) }.orEmpty()
+        } else emptyList()
         is SamsungControlRequest.SetTouchpadLock -> settings?.let {
             listOf(SamsungBudsCodec.touchpadLockCommand(request.enabled, it, model))
         }.orEmpty()
@@ -193,6 +202,10 @@ internal class SamsungBuds2ProProtocolSession(
             val frame = SamsungBudsCodec.parseFrame(raw) ?: return@forEach
             var accepted = false
             SamsungBudsCodec.parseBattery(frame, model)?.let { battery ->
+                worn = SamsungBudsCodec.wornCount(frame, battery) ?: 0
+                if (frame.id == SamsungBudsCodec.EXTENDED_STATUS_UPDATED) {
+                    singleEarEnabled = SamsungBudsCodec.singleEarNoiseEnabled(frame, model)
+                }
                 accepted = true
                 add(ProtocolEvent.CapabilitiesIdentified(battery = true))
                 add(ProtocolEvent.FeatureStateChanged(BatteryFeatureState(battery.toDomain())))
@@ -207,10 +220,21 @@ internal class SamsungBuds2ProProtocolSession(
                 add(ProtocolEvent.FeatureStateChanged(reported.toDomain()))
             }
             SamsungBudsCodec.parseAcknowledgement(frame)?.let { ack ->
-                settings?.let { current ->
-                    SamsungBudsCodec.applySettingsAck(current, ack, model)?.let { reported ->
-                        settings = reported
-                        add(ProtocolEvent.FeatureStateChanged(reported.toDomain()))
+                when (ack.commandId) {
+                    SamsungBudsCodec.SET_ANC_WITH_ONE_EARBUD -> {
+                        val value = ack.parameters.singleOrNull()?.toInt()
+                        if (model != SamsungBudsCodec.Model.UNKNOWN && model != SamsungBudsCodec.Model.BUDS_LIVE &&
+                            (value == 0 || value == 1) && settings != null
+                        ) {
+                            singleEarEnabled = value == 1
+                            add(ProtocolEvent.FeatureStateChanged(requireNotNull(settings).toDomain()))
+                        }
+                    }
+                    else -> settings?.let { current ->
+                        SamsungBudsCodec.applySettingsAck(current, ack, model)?.let { reported ->
+                            settings = reported
+                            add(ProtocolEvent.FeatureStateChanged(reported.toDomain()))
+                        }
                     }
                 }
             }
@@ -229,6 +253,8 @@ internal class SamsungBuds2ProProtocolSession(
 
     override fun reset() {
         decoder.reset()
+        worn = 0
+        singleEarEnabled = false
         handshakePublished = false
         managerInfoSent = false
         settings = null
