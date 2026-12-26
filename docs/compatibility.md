@@ -49,6 +49,9 @@ Air3 Pro、3e 和其他 TWS 家族候选使用 GAIA RFCOMM 服务 `0837`，3e �
 
 ### ROSESELSA 弱水时砂
 
+[ROSE CAMBRIAN 寒武纪](rose-cambrian-protocol.md) 单独识别头戴式版本，保留系统整机电量。
+验证包用两种只读回复确认帧格式，字段含义仍待与 ROSELINK 对照。
+
 **琉璃 X** 通过 `CERAMICS X BLE` 或与音频共用地址的端点控制。部分批次上报 `0x8418`，模块会核对载荷中的地址后缀。模式由 `0x27/0x28` 响应确认，写入后再读一次。已有记录中的 100% 来自 Android，左右耳和盒电量字段仍待确认。扫描、连接和模式查询的区分方法见[琉璃 X 协议](rose-ceramics-x-protocol.md)。
 
 **EARFREE / EARFEEL** 使用 GATT 服务 `011bf5da` 和特征 `7777/8888`。**BudsFeel** 使用 `0cf12d31` 开头的 RFCOMM 服务。名称或专用服务可以触发家族探测，重试结束仍未确认时回到标准蓝牙能力。

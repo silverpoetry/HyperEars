@@ -93,6 +93,7 @@
 | --- | --- | --- | --- |
 | EARFREE i5 | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [公开实现](compatibility.md) |
 | Furina Endless Solo of Solitude | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](compatibility.md) |
+| ROSE CAMBRIAN | 系统电量 | 无 | [参考协议](rose-cambrian-protocol.md) |
 | ROSE Ceramics X（琉璃 X） | 系统电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](rose-ceramics-x-protocol.md) |
 | ROSE Ceramics Ultra（琉璃 Ultra） | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](compatibility.md) |
 | ROSE BudsFeel MK2 | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [公开实现](compatibility.md) |
@@ -219,6 +220,7 @@
 | Bose | Noise Cancelling Headphones 700 | NC700 |
 | Bose | 其他 Bose BMAP 耳机 | Bose Hearphones、Bose ProFlight、Bose Hearphones II、Bose SoundSport、Bose SoundSport Pulse、Bose QuietControl 30、Bose SoundSport Free、Bose Sport Earbuds、Bose Sport Open Earbuds、Bose Ultra Open Earbuds |
 | Edifier / 漫步者 | W820 / W830 / W860 系列 | W820NB、W830NB、W860NB |
+| ROSESELSA / 弱水时砂 | ROSE CAMBRIAN | 寒武纪 |
 | NiceHCK / YuanDao | NiceHCK YuanDao OriG in | 原道 |
 | QCY | QCY MeloBuds N20 | QCY HT20 |
 | Dreame / TheAstro | Dreame Flo S2 | FloS2 |
@@ -277,3 +279,4 @@
 | WH-1000XM4 | 握手重试、重连、整机电量、降噪 / 关闭 / 环境声 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | WF-1000XM6 | 左右耳与盒电量、三态切换与耳机按键回读 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | QCY MeloBuds N20 | 重连、双耳电量与单耳入盒、三态控制及回读、QCY Audio 跳转与退避恢复 | 维护版实测 | REDMI K80 Pro / HyperOS 4.0.4.0 / QCY Audio 1.2.3 | [5ed61dfe](https://github.com/silverpoetry/HyperEars/commit/5ed61dfe) | [详情](https://github.com/silverpoetry/HyperEars/pull/171#issuecomment-8027013945) |
+| ROSE CAMBRIAN | 只读帧格式 | 两次日志，字段对照待补 | ROSELINK | [459b00e](https://github.com/silverpoetry/HyperEars/commit/459b00e) | [详情](rose-cambrian-protocol.md) |

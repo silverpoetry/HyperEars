@@ -37,6 +37,7 @@ edifier-fitbuds-turbo	@edifier	FitBuds Turbo	-	edifier-fitbuds-turbo	TWS	ORIGINA
 edifier-family	@edifier	@other_edifier_headsets	-	edifier-family	TWS	FAMILY_PROBE	DEVICE_OR_AGGREGATE	modes_wind	edifier-bes-protocol.md
 roseselsa-earfree-i5	@roseselsa	EARFREE i5	-	roseselsa-earfree-i5	TWS	PUBLIC_IMPLEMENTATION	COMPONENT	modes_wind	compatibility.md
 furina-endless-budsfeel	@roseselsa	Furina Endless Solo of Solitude	-	furina-endless-budsfeel	TWS	VERIFIED	COMPONENT	modes_wind	compatibility.md
+rose-cambrian	@roseselsa	ROSE CAMBRIAN	寒武纪	rose-cambrian	HEADPHONES	REFERENCE_PROTOCOL	SYSTEM	none	rose-cambrian-protocol.md
 rose-luli-x-gatt	@roseselsa	@rose_ceramics_x	-	rose-luli-x-gatt	TWS	VERIFIED	SYSTEM	modes_wind	rose-ceramics-x-protocol.md
 rose-luli-ultra-budsfeel	@roseselsa	@rose_ceramics_ultra	-	rose-luli-ultra-budsfeel	TWS	VERIFIED	COMPONENT	modes_wind	compatibility.md
 rose-budsfeel-mk2	@roseselsa	ROSE BudsFeel MK2	-	rose-budsfeel-mk2	TWS	PUBLIC_IMPLEMENTATION	COMPONENT	modes_wind	compatibility.md
