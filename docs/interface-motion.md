@@ -14,6 +14,7 @@
 | 打开子页面、返回或取消返回 | [HyperEarsApp](../system-module/src/main/java/dev/hyperears/ui/navigation/HyperEarsApp.kt) | 两种界面共用 `NavDisplay`。由 miuix-nav 处理进退场和遮罩。新页面注册独立的可序列化路由，参数只传重建页面所需的标识。 |
 | 展开分组、增删设备、显示权限入口 | [InterfaceMotion](../system-module/src/main/java/dev/hyperears/ui/components/InterfaceMotion.kt) | 列表行使用稳定键和局部位移动画。短内容按高度展开。切换箭头只改图层旋转，状态点只在绘制时读取进度。 |
 | 模式、连接与电量变化 | [DashboardCardContent](../system-module/src/main/java/dev/hyperears/ui/dashboard/DashboardCardContent.kt) | 模式文字淡入淡出，操作可用性跟随最新状态。电量直接显示设备读数，保留未知值和缓存标记。 |
+| 耳机选色 | [FinishImage](../system-module/src/main/java/dev/hyperears/ui/components/FinishImage.kt) | 耳机和盒子共用一条 210 毫秒的颜色过渡。连点从当前色继续，停下 240 毫秒或关闭面板时保存最后一次选择。自定义颜色跟随拖动，点应用后保存。图像位置和透明度保持不变。 |
 | 弹窗与菜单 | 当前页面的主题组件 | 使用组件自己的进退场。关闭时保留退场内容，避免先清空标题或正文。 |
 
 切换页面只改变导航状态。蓝牙指令、权限申请、历史读取和更新检查由交互或明确的生命周期事件触发。

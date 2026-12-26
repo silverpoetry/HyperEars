@@ -20,7 +20,13 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -31,13 +37,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
-import dev.hyperears.settings.HeadsetFinish
-import dev.hyperears.ui.components.HeadsetColorPicker
 import dev.hyperears.diagnostics.SessionEvent
 import dev.hyperears.diagnostics.SessionEventKind
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.localization.localizedText
+import dev.hyperears.settings.HeadsetFinish
+import dev.hyperears.ui.components.HeadsetColorPicker
 import dev.hyperears.ui.components.motionItem
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -51,8 +58,24 @@ internal fun DashboardDetailContent(
 ) {
     if (detail == DashboardDetail.FINISH) {
         session.appearance?.let { appearance ->
+            // Preview each tap, but only persist and encode the last choice in a burst.
+            var pending by remember { mutableStateOf<HeadsetFinish?>(null) }
+            val save by rememberUpdatedState(onFinish)
+            LaunchedEffect(pending) {
+                val target = pending ?: return@LaunchedEffect
+                delay(240)
+                if (pending == target) {
+                    save(target)
+                    pending = null
+                }
+            }
+            DisposableEffect(Unit) {
+                onDispose { pending?.let(save) }
+            }
             Column(Modifier.heightIn(max = 464.dp).verticalScroll(rememberScrollState())) {
-                HeadsetColorPicker(style.uiStyle, appearance, onFinish)
+                HeadsetColorPicker(style.uiStyle, appearance.copy(finish = pending ?: appearance.finish)) { selected ->
+                    pending = selected.takeUnless { it == appearance.finish }
+                }
             }
         }
         return

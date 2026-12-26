@@ -177,7 +177,12 @@ private fun MiuixDeviceCard(
             }
         }
     }
-    MiuixDialog(show = showDetail, title = detail.title, onDismissRequest = { showDetail = false }) {
+    MiuixDialog(
+        show = showDetail,
+        title = detail.title,
+        dimBackground = detail == DashboardDetail.FINISH,
+        onDismissRequest = { showDetail = false },
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             DashboardDetailContent(detail, session, style, onRequestHistory, onFinish)
             GlassDialogButton(onClick = { showDetail = false }, modifier = Modifier.fillMaxWidth()) {

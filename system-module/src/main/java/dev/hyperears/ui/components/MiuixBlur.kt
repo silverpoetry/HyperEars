@@ -57,6 +57,7 @@ internal fun MiuixDialog(
     onDismissRequest: () -> Unit,
     title: String,
     summary: String? = null,
+    dimBackground: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     GlassDialog(
@@ -65,7 +66,7 @@ internal fun MiuixDialog(
         title = title,
         summary = summary,
         backdrop = LocalMiuixBackdrop.current,
-        enableWindowDim = false,
+        enableWindowDim = dimBackground,
         content = content,
     )
 }

@@ -1,9 +1,8 @@
 package dev.hyperears.ui.components
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Image
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,22 +14,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -44,9 +42,6 @@ import dev.hyperears.presentation.NativeArtworkLoader
 import dev.hyperears.settings.HeadsetAppearance
 import dev.hyperears.settings.HeadsetFinish
 import dev.hyperears.ui.theme.UiStyle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -58,23 +53,35 @@ internal fun HeadsetIcon(
 ) {
     val context = LocalContext.current.applicationContext
     val loader = remember(context) { NativeArtworkLoader(context) }
-    val image by produceState<ImageBitmap?>(null, appearance, loader) {
-        value = withContext(Dispatchers.Default) {
-            val artwork = appearance.artwork
-            val fallback = if (artwork.chargingCase == null) HeadsetArtwork.HEADPHONES else HeadsetArtwork.EARBUDS
-            loader.bitmap(artwork.headset, fallback.headset, appearance.finish, thumbnail = true).asImageBitmap()
-        }
-    }
     val label = stringResource(R.string.headset_appearance_summary)
-    Crossfade(
-        targetState = image,
-        modifier = Modifier.size(52.dp).clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        animationSpec = InterfaceMotion.effects(style),
-        label = "Device thumbnail",
-    ) { bitmap ->
-        if (bitmap != null) Image(bitmap, null, Modifier.size(52.dp))
+    val color = appearance.finish
+    val fallback = if (appearance.artwork.chargingCase == null) HeadsetArtwork.HEADPHONES else HeadsetArtwork.EARBUDS
+    val rim = if (style == UiStyle.MIUIX) MiuixTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
+    val wheel = rememberColorWheel()
+    Box(Modifier.size(52.dp)) {
+        Box(
+            Modifier.matchParentSize().clip(CircleShape)
+                .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) {
+            FinishImage(
+                loader, appearance.artwork.headset, fallback.headset, color,
+                rememberFinishRamp(color), Modifier.size(50.dp), thumbnail = true,
+            )
+        }
+        Box(Modifier.align(Alignment.BottomEnd).padding(2.dp).size(16.dp).drawBehind {
+            drawCircle(rim)
+            drawCircle(wheel, 6.5.dp.toPx())
+            drawCircle(rim, 4.dp.toPx())
+            drawCircle(Color(color.swatch), 3.dp.toPx())
+        })
     }
+}
+
+@Composable
+private fun rememberColorWheel() = remember {
+    Brush.sweepGradient((0..6).map { Color.hsv(it * 60f, .68f, .94f) })
 }
 
 @Composable
@@ -88,7 +95,7 @@ internal fun HeadsetColorPicker(
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         var draft by rememberSaveable { mutableStateOf<Int?>(null) }
         val finish = draft?.let { HeadsetFinish.Custom(it) } ?: appearance.finish
-        ArtworkPreview(style, loader, appearance.artwork, finish, editing = draft != null)
+        ArtworkPreview(loader, appearance.artwork, finish, editing = draft != null)
         FinishSelector(style, finish) { preset ->
             if (preset == null) {
                 draft = finish.swatch and 0xffffff
@@ -97,6 +104,12 @@ internal fun HeadsetColorPicker(
                 if (preset != appearance.finish) onSelect(preset)
             }
         }
+        val label = when (finish) {
+            is HeadsetFinish.Preset -> stringResource(finish.label)
+            is HeadsetFinish.Custom -> if (draft != null) stringResource(R.string.headset_finish_custom)
+                else stringResource(R.string.headset_finish_custom) + "  " + finish.storageKey
+        }
+        Caption(style, label, Modifier.padding(top = 2.dp, bottom = 10.dp))
         PreferenceReveal(draft != null, style) {
             CustomFinishEditor(
                 style = style,
@@ -108,56 +121,29 @@ internal fun HeadsetColorPicker(
                 },
             )
         }
-        if (draft == null) {
-            val label = when (finish) {
-                is HeadsetFinish.Preset -> stringResource(finish.label)
-                is HeadsetFinish.Custom -> stringResource(R.string.headset_finish_custom) + "  " + finish.storageKey
-            }
-            Caption(style, label, Modifier.padding(top = 2.dp, bottom = 10.dp))
-        }
     }
 }
 
-private data class ArtworkPreviewImages(val headset: ImageBitmap, val case: ImageBitmap?)
-
 @Composable
 private fun ArtworkPreview(
-    style: UiStyle,
     loader: NativeArtworkLoader,
     artwork: HeadsetArtwork,
     finish: HeadsetFinish,
     editing: Boolean,
 ) {
-    val images by produceState<ArtworkPreviewImages?>(null, artwork, finish, loader, editing) {
-        // Keep the controls synchronous, coalesce intermediate colors before decoding artwork.
-        if (editing) delay(64)
-        value = withContext(Dispatchers.Default) {
-            val fallback = if (artwork.chargingCase == null) HeadsetArtwork.HEADPHONES else HeadsetArtwork.EARBUDS
-            ArtworkPreviewImages(
-                loader.bitmap(artwork.headset, fallback.headset, finish).asImageBitmap(),
-                artwork.chargingCase?.let { loader.bitmap(it, HeadsetArtwork.CASE, finish).asImageBitmap() },
-            )
-        }
-    }
-    Crossfade(
-        targetState = images,
-        modifier = Modifier.fillMaxWidth().height(182.dp),
-        animationSpec = InterfaceMotion.effects(style),
-        label = "Headset appearance",
-    ) { image ->
-        if (image != null) {
-            Row(
-                Modifier.fillMaxWidth().height(182.dp).padding(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (image.case != null) {
-                    Image(image.headset, null, Modifier.weight(1.35f).height(174.dp))
-                    Image(image.case, null, Modifier.weight(1f).height(142.dp))
-                } else {
-                    Image(image.headset, null, Modifier.size(164.dp))
-                }
-            }
+    val colors = rememberFinishRamp(finish, editing)
+    val case = artwork.chargingCase
+    Row(
+        Modifier.fillMaxWidth().height(182.dp).padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (case != null) {
+            FinishImage(loader, artwork.headset, HeadsetArtwork.EARBUDS.headset, finish, colors,
+                Modifier.weight(1.35f).height(174.dp))
+            FinishImage(loader, case, HeadsetArtwork.CASE, finish, colors, Modifier.weight(1f).height(142.dp))
+        } else {
+            FinishImage(loader, artwork.headset, HeadsetArtwork.HEADPHONES.headset, finish, colors, Modifier.size(164.dp))
         }
     }
 }
@@ -166,17 +152,17 @@ private fun ArtworkPreview(
 private fun FinishSelector(style: UiStyle, selected: HeadsetFinish, onSelect: (HeadsetFinish.Preset?) -> Unit) {
     val accent = if (style == UiStyle.MIUIX) MiuixTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
     val choices = remember { HeadsetFinish.Preset.entries + listOf(null) }
-    val rainbow = remember { Brush.sweepGradient((0..6).map { Color.hsv(it * 60f, .68f, .94f) }) }
+    val rainbow = rememberColorWheel()
     Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.SpaceEvenly) {
         choices.forEach { preset ->
             val custom = preset == null
             val checked = if (custom) selected is HeadsetFinish.Custom else selected == preset
             val label = stringResource(preset?.label ?: R.string.headset_finish_custom)
             val progress = animateFloatAsState(
-                if (checked) 1f else 0f, InterfaceMotion.effects(style), label = "Finish selection",
+                if (checked) 1f else 0f, tween(160), label = "Finish selection",
             )
             Box(
-                Modifier.weight(1f, fill = false).size(48.dp)
+                Modifier.weight(1f, fill = false).size(48.dp).clip(CircleShape)
                     .semantics { contentDescription = label }
                     .selectable(checked, role = Role.RadioButton) { onSelect(preset) }
                     .drawBehind {
