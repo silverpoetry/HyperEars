@@ -30,4 +30,4 @@ technics-eah-az80	组件电量、三态切换与回读	贡献者实测	-	-	techn
 samsung-galaxy-buds2-pro	电量和模式	原版实测，维护版待复核	-	-	samsung-buds2-pro-protocol.md
 sony-wh-1000xm4	握手重试、重连、整机电量、降噪 / 关闭 / 环境声	维护版实测	小米 25098PN5AC / Android 17	-	https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921
 sony-wf-1000xm6	左右耳与盒电量、三态切换与耳机按键回读	维护版实测	小米 25098PN5AC / Android 17	-	https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921
-simgot-eh500	私有整机 60% 电量、设备信息、降噪/关闭写入与设备回读、原生面板同步	实机复核（仅当前版 pid 5，提交 2047680，合并上游 5.0.0 前）	小米 25102RKBEC / Android 17	-	simgot-eh500-protocol.md
+simgot-eh500	私有整机 60% 电量、设备信息、降噪/关闭/通透写入与设备回读、原生面板同步、更多设置与退避恢复	实机复核（仅当前版 pid 5，合并提交 8190d85）	小米 25102RKBEC / Android 17	-	simgot-eh500-protocol.md

@@ -57,8 +57,7 @@ For interface changes, see the [dashboard](docs/dashboard-ui-architecture.md), [
 The [release guide](docs/release-signing.md) explains how to verify the APK signature.
 EH500 and FLD200 protocol evidence and verification scope are documented in
 [EH500 protocol](docs/simgot-eh500-protocol.md) and [FLD200 protocol](docs/simgot-fld200-protocol.md);
-only the current EH500 revision was hardware-verified before merging upstream 5.0.0, and the
-merged package still awaits revalidation.
+only the current EH500 revision was hardware-verified on the merged package.
 
 HyperEars is licensed under [GNU GPL-3.0-only](LICENSE). Protocol research references and
 attributions are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

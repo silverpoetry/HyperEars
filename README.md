@@ -56,8 +56,8 @@ HyperEars 支持以下品牌的部分型号。点击品牌，查看对应耳机�
 
 协议和实测记录按型号列在[兼容性文档](docs/compatibility.md)。
 EH500 与 FLD200 的协议依据和复核范围见 [EH500 协议](docs/simgot-eh500-protocol.md) 与
-[FLD200 协议](docs/simgot-fld200-protocol.md)；目前仅 EH500 当前版在合并上游 5.0.0 前
-完成直连实机复核，合并后的包待复核。
+[FLD200 协议](docs/simgot-fld200-protocol.md)；目前仅 EH500 当前版在合并包上完成直连实机
+复核。
 
 ## 品牌与商标声明
 

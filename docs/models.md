@@ -204,7 +204,7 @@
 
 | 型号 | 电量 | 模式 | 证据 |
 | --- | --- | --- | --- |
-| EH500 | 整机电量 | 降噪 / 关闭 / 通透 | [原版实测](simgot-eh500-protocol.md) |
+| EH500 | 整机电量 | 降噪 / 关闭 / 通透 | [实机验证](simgot-eh500-protocol.md) |
 | EH500 (旧版) | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [参考协议](simgot-eh500-protocol.md) |
 | FLD200（空岚） | 左右耳电量 | 无；支持游戏模式 | [参考协议](simgot-fld200-protocol.md) |
 | 其他 SIMGOT 耳机 | 系统电量 | 无 | [标准回退](simgot-eh500-protocol.md) |
@@ -285,4 +285,4 @@
 | Galaxy Buds2 Pro | 电量和模式 | 原版实测，维护版待复核 | — | — | [详情](samsung-buds2-pro-protocol.md) |
 | WH-1000XM4 | 握手重试、重连、整机电量、降噪 / 关闭 / 环境声 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | WF-1000XM6 | 左右耳与盒电量、三态切换与耳机按键回读 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
-| EH500 | 私有整机 60% 电量、设备信息、降噪/关闭写入与设备回读、原生面板同步 | 实机复核（仅当前版 pid 5，提交 2047680，合并上游 5.0.0 前） | 小米 25102RKBEC / Android 17 | — | [详情](simgot-eh500-protocol.md) |
+| EH500 | 私有整机 60% 电量、设备信息、降噪/关闭/通透写入与设备回读、原生面板同步、更多设置与退避恢复 | 实机复核（仅当前版 pid 5，合并提交 8190d85） | 小米 25102RKBEC / Android 17 | — | [详情](simgot-eh500-protocol.md) |

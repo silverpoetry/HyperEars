@@ -98,7 +98,7 @@ sony-wi-c100	Sony	WI-C100	-	sony-wi-c100	HEADPHONES	PUBLIC_IMPLEMENTATION	DEVICE
 sony-headphones-noise-protocol-family	Sony	@other_sony_noise_canceling_products	-	sony-headphones-noise-protocol-family,sony-tws-noise-protocol-family	MIXED	FAMILY_PROBE	DEVICE_OR_COMPONENT	noise_cancellation_off_ambient	sony-headphones-protocol.md
 sony-headphones-protocol-family	Sony	@sony_protocol_family	-	sony-headphones-protocol-family,sony-tws-protocol-family	MIXED	FAMILY_PROBE	DEVICE_OR_COMPONENT	none	sony-headphones-protocol.md
 sony-family	Sony	@other_sony_standard_headsets	-	sony-family	MIXED	STANDARD_FALLBACK	SYSTEM	none	sony-headphones-protocol.md
-simgot-eh500	SIMGOT / 兴戈	EH500	SIMGOT EH500|EH500	simgot-eh500	HEADPHONES	ORIGINAL	DEVICE	noise_cancellation_off_ambient	simgot-eh500-protocol.md
+simgot-eh500	SIMGOT / 兴戈	EH500	SIMGOT EH500|EH500	simgot-eh500	HEADPHONES	VERIFIED	DEVICE	noise_cancellation_off_ambient	simgot-eh500-protocol.md
 simgot-eh500-old	SIMGOT / 兴戈	EH500 (旧版)	EH500_OLD	simgot-eh500-old	HEADPHONES	REFERENCE_PROTOCOL	DEVICE	modes_wind	simgot-eh500-protocol.md
 simgot-fld200	SIMGOT / 兴戈	FLD200（空岚）	FLD200|空岚	simgot-fld200	TWS	REFERENCE_PROTOCOL	LEFT_RIGHT	none_game_mode_supported	simgot-fld200-protocol.md
 simgot-family	SIMGOT / 兴戈	其他 SIMGOT 耳机	-	simgot-family	MIXED	STANDARD_FALLBACK	SYSTEM	none	simgot-eh500-protocol.md
