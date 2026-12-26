@@ -194,6 +194,7 @@
     <string name="noise_cancellation_off">Noise cancellation / Off</string>
     <string name="noise_cancellation_off_ambient">Noise cancellation / Off / Ambient</string>
     <string name="noise_cancellation_off_ambient_game_mode">Noise cancellation / Off / Ambient, game mode</string>
+    <string name="noise_cancellation_off_ambient_spatial_audio">Noise cancellation / Off / Ambient, spatial audio</string>
     <string name="noise_control_modes">Noise control modes</string>
     <string name="none">None</string>
     <string name="none_four_sound_effect_levels">None (four sound effect levels)</string>

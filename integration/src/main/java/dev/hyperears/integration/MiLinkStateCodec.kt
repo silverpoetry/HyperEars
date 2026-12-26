@@ -4,6 +4,13 @@ object MiLinkStateCodec {
     /** MiLink's native sentinel for hiding the ANC section when no state is available. */
     const val ANC_STATE_UNAVAILABLE = -1
 
+    /** MiLink's native sentinel for hiding the spatial-audio card when unavailable. */
+    const val SPATIAL_AUDIO_UNAVAILABLE = -1
+
+    /** MiLink's two-state spatial-audio values (hides head-tracking pill in HeadSetsDetail). */
+    const val SPATIAL_AUDIO_TWO_STATE_OFF = 20
+    const val SPATIAL_AUDIO_TWO_STATE_ON = 21
+
     /**
      * MiLink always transports six integers, but their presentation depends on HeadsetInfo.type.
      *
@@ -56,6 +63,20 @@ object MiLinkStateCodec {
         NoiseMode.TRANSPARENCY -> 2
         NoiseMode.OFF -> 0
         null -> ANC_STATE_UNAVAILABLE
+    }
+
+    /** ProfileContext click codes are distinct from display values and service dispatch results. */
+    fun spatialAudioRequest(code: Int): StandardControlRequest.SetSpatialAudio? = when (code) {
+        0 -> StandardControlRequest.SetSpatialAudio(false)
+        1 -> StandardControlRequest.SetSpatialAudio(true)
+        else -> null
+    }
+
+    /** Encodes spatial audio onto MiLink's two-option native card (20 = off, 21 = on). */
+    fun spatialAudioState(state: EarbudState): Int = when (state.spatialAudioEnabled) {
+        true -> SPATIAL_AUDIO_TWO_STATE_ON
+        false -> SPATIAL_AUDIO_TWO_STATE_OFF
+        null -> SPATIAL_AUDIO_UNAVAILABLE
     }
 
     private fun batteryPercent(reading: BatteryReading): Int = reading.percent ?: -1

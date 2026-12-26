@@ -672,6 +672,195 @@ class SennheiserEarbudAdapterTest {
         assertEquals(app, ControlAppCatalog.find(app.packageName))
         assertEquals(listOf(app), SennheiserEarbudAdapter().controlApps)
         assertEquals(listOf(app), resolve("MOMENTUM 4").controlApps)
+        assertEquals(listOf(app), resolve("MOMENTUM TW 5").controlApps)
+    }
+
+    @Test
+    fun momentumTw5NamesResolveExactlyAndStartLocked() {
+        listOf("MOMENTUM TW 5", "Sennheiser MOMENTUM TW 5", "MOMENTUM True Wireless 5").forEach { name ->
+            val adapter = resolve(name)
+            assertEquals(name, "sennheiser-momentum-tw-5", adapter.id)
+            assertEquals(name, HeadsetFormFactor.TWS, adapter.formFactor)
+            assertEquals(name, AdapterResolution.EXACT_MATCH, adapter.resolution)
+            assertEquals(name, BatterySource.SYSTEM_AGGREGATE, adapter.snapshot().batterySource)
+            assertFalse(name, adapter.snapshot().capabilities.noiseControl)
+            assertFalse(name, adapter.snapshot().capabilities.spatialAudio)
+            assertNull(name, adapter.snapshot().presentationId)
+            assertFalse(name, adapter.supportsControl(StandardControlRequest.SetSpatialAudio(true)))
+        }
+        assertFalse(resolve("LE_MOMENTUM TW 5") is SennheiserEarbudAdapter)
+    }
+
+    @Test
+    fun momentumTw5HandshakeQueriesChargingAndSpatialAudio() {
+        val adapter = resolve("MOMENTUM TW 5")
+
+        val result = adapter.receive(gaiaResponse(0x0100, 0x03, 0x01))
+
+        assertEquals(HandshakeResult.Ready, result.handshake)
+        val commands = result.commands.map(ByteArray::toList)
+        assertTrue(commands.contains(SennheiserGaiaWireCodec.queryBatteryCharging.toList()))
+        assertTrue(
+            commands.contains(
+                SennheiserGaiaWireCodec.registerNotification(
+                    SennheiserGaiaWireCodec.FEATURE_SPATIAL_AUDIO,
+                ).toList(),
+            ),
+        )
+        assertTrue(commands.contains(SennheiserGaiaWireCodec.initSpatialAudio.toList()))
+        assertTrue(commands.contains(SennheiserGaiaWireCodec.querySpatialAudioState.toList()))
+    }
+
+    @Test
+    fun momentumTw5ParsesThreeWayBatteryAndChargingWithoutOverallOverride() {
+        val adapter = resolve("MOMENTUM TW 5")
+
+        val batteryResult = adapter.receive(gaiaResponse(0x0703, 0x64, 0x64, 0x64))
+        assertEquals(HandshakeResult.Ready, batteryResult.handshake)
+        assertEquals(BatterySource.PRIVATE_PROTOCOL, adapter.snapshot().batterySource)
+        assertNull(adapter.runtimeState().battery.overall.percent)
+        assertEquals(100, adapter.runtimeState().battery.left.percent)
+        assertEquals(100, adapter.runtimeState().battery.right.percent)
+        assertEquals(100, adapter.runtimeState().battery.case.percent)
+        assertFalse(adapter.runtimeState().battery.left.charging)
+        assertFalse(adapter.runtimeState().battery.right.charging)
+
+        // Left bud placed in case: reports 0xFF and charging=1.
+        adapter.receive(gaiaNotification(0x0682, 0x01, 0x00))
+        adapter.receive(gaiaNotification(0x0683, 0xFF, 0x64, 0x64))
+        assertNull(adapter.runtimeState().battery.left.percent)
+        assertFalse(adapter.runtimeState().battery.left.charging)
+        assertEquals(100, adapter.runtimeState().battery.right.percent)
+        assertFalse(adapter.runtimeState().battery.right.charging)
+        assertEquals(100, adapter.runtimeState().battery.case.percent)
+
+        // Both buds report percent with both charging flags set.
+        adapter.receive(gaiaNotification(0x0682, 0x01, 0x01))
+        adapter.receive(gaiaNotification(0x0683, 0x55, 0x50, 0x64))
+        assertEquals(85, adapter.runtimeState().battery.left.percent)
+        assertTrue(adapter.runtimeState().battery.left.charging)
+        assertEquals(80, adapter.runtimeState().battery.right.percent)
+        assertTrue(adapter.runtimeState().battery.right.charging)
+        assertEquals(100, adapter.runtimeState().battery.case.percent)
+    }
+
+    @Test
+    fun momentumTw5NoiseDialectAvoidsAncOffWhenEnteringTransparency() {
+        val adapter = resolve("MOMENTUM TW 5")
+        adapter.receive(gaiaResponse(0x1B05, 1))
+        adapter.receive(gaiaResponse(0x1905, 0))
+        assertEquals(NoiseMode.ANC, adapter.runtimeState().noiseMode)
+        assertFalse(adapter.snapshot().capabilities.windNoiseControl)
+
+        val transparency = adapter.executeControl(
+            StandardControlRequest.SetNoiseMode(NoiseMode.TRANSPARENCY),
+        )
+        assertTrue(transparency.accepted)
+        assertEquals(
+            listOf(SennheiserGaiaWireCodec.setTransparencyToggle(true)).map(ByteArray::toList),
+            transparency.commands.map(ByteArray::toList),
+        )
+
+        adapter.receive(gaiaNotification(0x1885, 1))
+        val anc = adapter.executeControl(StandardControlRequest.SetNoiseMode(NoiseMode.ANC))
+        assertTrue(anc.accepted)
+        assertEquals(
+            listOf(SennheiserGaiaWireCodec.setTransparencyToggle(false)).map(ByteArray::toList),
+            anc.commands.map(ByteArray::toList),
+        )
+
+        // From Off -> ANC writes transparency=0 then anc=1.
+        adapter.receive(gaiaNotification(0x1A85, 0))
+        adapter.receive(gaiaNotification(0x1885, 1))
+        val ancFromOff = adapter.executeControl(StandardControlRequest.SetNoiseMode(NoiseMode.ANC))
+        assertEquals(
+            listOf(
+                SennheiserGaiaWireCodec.setTransparencyToggle(false),
+                SennheiserGaiaWireCodec.setAncToggle(true),
+            ).map(ByteArray::toList),
+            ancFromOff.commands.map(ByteArray::toList),
+        )
+
+        // From Transparency -> Off writes anc=0 and transparency=0.
+        adapter.receive(gaiaNotification(0x1A85, 1))
+        adapter.receive(gaiaNotification(0x1885, 1))
+        val off = adapter.executeControl(StandardControlRequest.SetNoiseMode(NoiseMode.OFF))
+        assertEquals(
+            listOf(
+                SennheiserGaiaWireCodec.setAncToggle(false),
+                SennheiserGaiaWireCodec.setTransparencyToggle(false),
+            ).map(ByteArray::toList),
+            off.commands.map(ByteArray::toList),
+        )
+    }
+
+    @Test
+    fun momentumTw5SpatialAudioUnlocksAndResistsIdleZeroNotification() {
+        val adapter = resolve("MOMENTUM TW 5")
+        adapter.receive(gaiaResponse(0x0100, 0x03, 0x01))
+
+        val spatialState = adapter.receive(gaiaResponse(0x3705, 0))
+        assertTrue(spatialState.unknownFrames.isEmpty())
+        assertTrue(adapter.snapshot().capabilities.spatialAudio)
+        assertEquals(false, adapter.runtimeState().spatialAudioEnabled)
+
+        val turnOn = adapter.executeControl(StandardControlRequest.SetSpatialAudio(true))
+        assertTrue(turnOn.accepted)
+        assertEquals(SennheiserGaiaWireCodec.querySpatialAudioState.toList(), turnOn.readback.single().toList())
+        assertEquals(SennheiserGaiaWireCodec.setSpatialAudio(true).toList(), turnOn.commands.single().toList())
+        assertEquals(false, adapter.runtimeState().spatialAudioEnabled)
+        adapter.receive(gaiaResponse(0x3705, 1))
+        assertEquals(true, adapter.runtimeState().spatialAudioEnabled)
+        adapter.receive(gaiaNotification(0x3685, 0))
+        assertEquals(true, adapter.runtimeState().spatialAudioEnabled)
+        val turnOff = adapter.executeControl(StandardControlRequest.SetSpatialAudio(false))
+        assertTrue(turnOff.accepted)
+        assertEquals(SennheiserGaiaWireCodec.setSpatialAudio(false).toList(), turnOff.commands.single().toList())
+        assertEquals(true, adapter.runtimeState().spatialAudioEnabled)
+        adapter.receive(gaiaResponse(0x3705, 0))
+        assertEquals(false, adapter.runtimeState().spatialAudioEnabled)
+
+        // Known no-op acks/notifications should not be reported as unknown frames.
+        val extra = adapter.receive(
+            gaiaResponse(0x0107) +
+                gaiaResponse(0x3704) +
+                gaiaResponse(0x3706) +
+                gaiaNotification(0x3681, 0x01, 0x11) +
+                gaiaNotification(0x3683, 0x00) +
+                gaiaNotification(0x368E, 0x00) +
+                gaiaNotification(0x1A81, 0x01, 0x01, 0x03, 0x00, 0x02, 0x00),
+        )
+        assertTrue(extra.unknownFrames.isEmpty())
+
+        adapter.resetProtocolSession()
+        assertFalse(adapter.snapshot().capabilities.spatialAudio)
+        assertNull(adapter.runtimeState().spatialAudioEnabled)
+        assertFalse(adapter.supportsControl(StandardControlRequest.SetSpatialAudio(true)))
+    }
+
+    @Test
+    fun momentumTw5StandardProjectionStripsSpatialAudioDuringBackoff() {
+        val adapter = resolve("MOMENTUM TW 5")
+        adapter.receive(gaiaResponse(0x3705, 0))
+        adapter.receive(gaiaResponse(0x1B05, 1))
+        adapter.receive(gaiaResponse(0x1905, 0))
+        assertTrue(adapter.snapshot().capabilities.spatialAudio)
+        assertTrue(adapter.snapshot().capabilities.noiseControl)
+
+        val projected = adapter.snapshot().standardIntegrationProjection()
+        assertFalse(projected.capabilities.spatialAudio)
+        assertFalse(projected.capabilities.noiseControl)
+        assertNull(projected.presentationId)
+    }
+
+    @Test
+    fun momentumTw5KeepsNativeVolumeAndNeedsSpatialEvidence() {
+        val adapter = resolve("MOMENTUM TW 5")
+        adapter.receive(gaiaNotification(0x3685, 0))
+        assertFalse(adapter.snapshot().capabilities.spatialAudio)
+        adapter.receive(gaiaResponse(0x3705, 1))
+        assertTrue(adapter.snapshot().capabilities.spatialAudio)
+        assertNull(adapter.snapshot().presentationId)
     }
 
     private fun resolve(name: String): EarbudAdapter =

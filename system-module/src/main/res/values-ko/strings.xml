@@ -192,6 +192,7 @@
     <string name="noise_cancellation_off">노이즈 캔슬링 / 끄기</string>
     <string name="noise_cancellation_off_ambient">노이즈 캔슬링 / 끄기 / 주변 소리</string>
     <string name="noise_cancellation_off_ambient_game_mode">노이즈 캔슬링 / 끄기 / 주변 소리, 게임 모드</string>
+    <string name="noise_cancellation_off_ambient_spatial_audio">노이즈 캔슬링 / 끄기 / 주변 소리, 공간 음향</string>
     <string name="noise_control_modes">노이즈 제어 모드</string>
     <string name="none">없음</string>
     <string name="none_four_sound_effect_levels">없음 (음향 효과 4단계)</string>

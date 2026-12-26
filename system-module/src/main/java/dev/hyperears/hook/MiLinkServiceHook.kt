@@ -330,6 +330,7 @@ internal class MiLinkServiceHook : HookContext() {
             batteryLevelsFor(stateFor(device)) ?: UNKNOWN_COMPONENT_BATTERY_LEVELS
         }
         hookHeadsetPropertyRefresh()
+        val spatialControl = hookSpatialAudioRuntime()
         hookAddressResult(
             "com.miui.headset.runtime.AncBatteryController",
             "getSwitchState",
@@ -389,6 +390,51 @@ internal class MiLinkServiceHook : HookContext() {
         hookHeadsetInfo(HeadsetProperty.SWITCH) { info ->
             adapterForHeadsetInfo(info)?.let { if (supportsNativeAncSurface(it)) 1 else 0 }
         }
+        if (spatialControl) hookHeadsetInfo(HeadsetProperty.AUDIO_EFFECT) { info ->
+            val state = activeStateForHeadsetInfo(info) ?: return@hookHeadsetInfo null
+            adapterIdentity(state)
+                ?.takeIf { it.capabilities.spatialAudio }
+                ?.let { MiLinkStateCodec.spatialAudioState(state) }
+        }
+    }
+
+    /** MiLink presents the native audio-effect section. Only handle the ProfileContext contract. */
+    private fun hookSpatialAudioRuntime(): Boolean = runCatching {
+        val owner = "com.miui.headset.runtime.ProfileContext"
+        val getter = findMethod(owner, "getAudioSpatialEffectState", BluetoothDevice::class.java)
+        val setter = findMethod(
+            owner, "setAudioEffectState", BluetoothDevice::class.java, String::class.java, Integer.TYPE,
+        )
+        if (getter.returnType != Integer.TYPE || setter.returnType != Void.TYPE) return false
+        hookBefore(setter) {
+            if (ModuleRuntimeGate.paused) return@hookBefore
+            val device = args[0] as? BluetoothDevice ?: return@hookBefore
+            val carrier = args[1] as? String ?: return@hookBefore
+            val code = args[2] as? Int ?: return@hookBefore
+            val adapter = adapterFor(device) ?: return@hookBefore
+            if (!adapter.capabilities.spatialAudio || carrier != MiLinkCarrierIdentity.deviceId(adapter)) {
+                return@hookBefore
+            }
+            val request = MiLinkStateCodec.spatialAudioRequest(code) ?: return@hookBefore
+            rememberRuntimeOwner(owner, instance)
+            captureContext(instance)
+            sendControl(request, device)
+            result = null
+        }
+        hookBefore(getter) {
+            if (ModuleRuntimeGate.paused) return@hookBefore
+            val device = args[0] as? BluetoothDevice ?: return@hookBefore
+            val adapter = adapterFor(device) ?: return@hookBefore
+            if (!adapter.capabilities.spatialAudio) return@hookBefore
+            receipts.recordBridgeStage(device, BridgeStage.CAPABILITIES_QUERIED)
+            rememberRuntimeOwner(owner, instance)
+            captureContext(instance)
+            result = MiLinkStateCodec.spatialAudioState(stateFor(device))
+        }
+        true
+    }.getOrElse {
+        ModuleLog.debug("MiLink", "native spatial audio contract unavailable")
+        false
     }
 
     /**
@@ -918,7 +964,27 @@ internal class MiLinkServiceHook : HookContext() {
                         previousAncSurface != currentAncSurface ||
                         previousAncState != currentAncState
                 )
-        if (!adapterChanged && !connectionChanged && !batteryChanged && !ancChanged) return
+        val previousSpatialSupported = previousAdapter?.capabilities?.spatialAudio == true
+        val currentSpatialSupported = capabilities.spatialAudio
+        val previousSpatialState = if (previousSpatialSupported) {
+            MiLinkStateCodec.spatialAudioState(previous)
+        } else {
+            NO_SPATIAL_STATE
+        }
+        val currentSpatialState = if (currentSpatialSupported) {
+            MiLinkStateCodec.spatialAudioState(snapshot)
+        } else {
+            NO_SPATIAL_STATE
+        }
+        val spatialChanged =
+            (previousSpatialSupported || currentSpatialSupported) &&
+                (
+                    identityChanged ||
+                        adapterChanged ||
+                        previousSpatialSupported != currentSpatialSupported ||
+                        previousSpatialState != currentSpatialState
+                )
+        if (!adapterChanged && !connectionChanged && !batteryChanged && !ancChanged && !spatialChanged) return
 
         val address = snapshot.address ?: return
         val device = runCatching {
@@ -929,10 +995,13 @@ internal class MiLinkServiceHook : HookContext() {
         }.getOrNull() ?: return
 
         val updateTypes = buildSet {
-            if (adapterChanged || identityChanged || batteryChanged || connectionChanged) {
+            if (adapterChanged || identityChanged || batteryChanged || connectionChanged ||
+                previousSpatialSupported != currentSpatialSupported
+            ) {
                 add(HEADSET_PROPERTY_CHANGED)
             }
             if (identityChanged || ancChanged) add(8)
+            if (spatialChanged) add(HEADSET_AUDIO_EFFECT_CHANGED)
         }
         val notified = MiLinkCallbacks.notifyProperties(
             device = device,
@@ -1086,12 +1155,14 @@ internal class MiLinkServiceHook : HookContext() {
         const val MILINK_RAW_ANC_ALL_MODES = 7
         const val NO_ANC_CAPABILITY = 0
         const val NO_ANC_STATE = MiLinkStateCodec.ANC_STATE_UNAVAILABLE
+        const val NO_SPATIAL_STATE = MiLinkStateCodec.SPATIAL_AUDIO_UNAVAILABLE
         const val NATIVE_HEADSET_SUPPORTED = 1
         const val UNKNOWN_BATTERY_LEVEL = -1
         const val HEADSET_OPERATION_UNSUPPORTED = 0
         val UNKNOWN_COMPONENT_BATTERY_LEVELS = listOf(-1, -1, -1, 0, 0, 0)
         const val HEADSET_OPERATION_SUCCESS = 100
         const val HEADSET_PROPERTY_CHANGED = 4
+        const val HEADSET_AUDIO_EFFECT_CHANGED = 9
         val BLUETOOTH_ADDRESS_PATTERN =
             Regex("^(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
     }
