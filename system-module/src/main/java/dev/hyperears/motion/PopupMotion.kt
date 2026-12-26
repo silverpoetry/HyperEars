@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit
  */
 internal class PopupMotion(
     private val model: HeadsetModel,
+    private val artwork: Bitmap,
     private val invalidate: () -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
@@ -32,7 +33,7 @@ internal class PopupMotion(
         Thread(::render, "HyperEars-popup").start()
     }
 
-    /** Coalesce late frames. The last pose is always requested, even on a slow GPU. */
+    /** Coalesce late frames. The window shows the original bitmap once the turn ends. */
     @MainThread
     fun requestFrame(progress: Float) {
         if (closed) return
@@ -46,7 +47,7 @@ internal class PopupMotion(
     private fun render() {
         try {
             val pixels = ByteBuffer.allocateDirect(EDGE * EDGE * 4)
-            HeadsetRenderer.render(model, EDGE) {
+            HeadsetRenderer.render(model, EDGE, artwork = artwork) {
                 while (!closed) {
                     val progress = requests.poll(10, TimeUnit.SECONDS) ?: break
                     if (closed) break

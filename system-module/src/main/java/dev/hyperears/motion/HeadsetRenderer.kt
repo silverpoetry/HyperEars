@@ -1,20 +1,24 @@
 package dev.hyperears.motion
 
+import android.graphics.Bitmap
 import android.opengl.EGL14
 import android.opengl.EGLExt
 import android.opengl.GLES30 as GL
+import android.opengl.GLUtils
 import android.view.Surface
+import dev.hyperears.artwork.HeadsetPalette
 import dev.hyperears.integration.HeadsetShape
 import dev.hyperears.settings.HeadsetAppearance
+import dev.hyperears.settings.HeadsetFinish
 import java.nio.ByteBuffer
 
-internal data class HeadsetModel(val shape: HeadsetShape, val rgb: Int) {
+internal data class HeadsetModel(val shape: HeadsetShape, val finish: HeadsetFinish) {
     val hasBand get() = shape == HeadsetShape.OVER_EAR || shape == HeadsetShape.NECKBAND
 
     companion object {
         fun from(appearance: HeadsetAppearance): HeadsetModel? {
             val shape = HeadsetShape.fromArtwork(appearance.artwork.headset) ?: return null
-            return HeadsetModel(shape, appearance.finish.swatch and 0xffffff)
+            return HeadsetModel(shape, appearance.finish)
         }
     }
 }
@@ -26,28 +30,52 @@ internal object HeadsetRenderer {
         edge: Int,
         slot: ClipSlot = ClipSlot.PAIR,
         surface: Surface? = null,
+        artwork: Bitmap? = null,
         draw: Frames.() -> Unit,
     ) {
         withEgl(surface, edge) { swap ->
             val program = program(model.shape, surface == null)
+            val textures = IntArray(if (surface == null) 2 else 1)
+            GL.glGenTextures(textures.size, textures, 0)
             try {
                 GL.glUseProgram(program)
                 GL.glViewport(0, 0, edge, edge)
                 GL.glUniform1f(GL.glGetUniformLocation(program, "edge"), edge.toFloat())
                 GL.glUniform1f(GL.glGetUniformLocation(program, "ear"), slot.side)
-                val rgb = model.rgb
-                GL.glUniform3f(GL.glGetUniformLocation(program, "finish"),
-                    (rgb shr 16 and 255) / 255f, (rgb shr 8 and 255) / 255f, (rgb and 255) / 255f)
-                Frames(program, model.hasBand, edge, swap).draw()
+                bindTexture(program, "palette", textures[0], 0)
+                val ramp = ByteBuffer.allocateDirect(256 * 4)
+                for (color in HeadsetPalette.colors(model.finish)) {
+                    ramp.put((color shr 16).toByte()).put((color shr 8).toByte()).put(color.toByte()).put(0xff.toByte())
+                }
+                ramp.rewind()
+                GL.glTexImage2D(GL.GL_TEXTURE_2D, 0, GL.GL_RGBA, 256, 1, 0, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE, ramp)
+                if (surface == null) {
+                    bindTexture(program, "artwork", textures[1], 1)
+                    GLUtils.texImage2D(GL.GL_TEXTURE_2D, 0, requireNotNull(artwork), 0)
+                    val rest = ConnectionMotion.pose(1f, model.shape)
+                    GL.glUniform3f(GL.glGetUniformLocation(program, "rest"), rest.yaw, rest.roll, rest.pitch)
+                }
+                Frames(program, model.shape, edge, swap).draw()
             } finally {
+                GL.glDeleteTextures(textures.size, textures, 0)
                 GL.glDeleteProgram(program)
             }
         }
     }
 
+    private fun bindTexture(program: Int, name: String, texture: Int, unit: Int) {
+        GL.glActiveTexture(GL.GL_TEXTURE0 + unit)
+        GL.glBindTexture(GL.GL_TEXTURE_2D, texture)
+        GL.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MIN_FILTER, GL.GL_LINEAR)
+        GL.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MAG_FILTER, GL.GL_LINEAR)
+        GL.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_WRAP_S, GL.GL_CLAMP_TO_EDGE)
+        GL.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_WRAP_T, GL.GL_CLAMP_TO_EDGE)
+        GL.glUniform1i(GL.glGetUniformLocation(program, name), unit)
+    }
+
     class Frames internal constructor(
         program: Int,
-        private val band: Boolean,
+        private val shape: HeadsetShape,
         private val edge: Int,
         private val swap: (Long) -> Unit,
     ) {
@@ -55,7 +83,7 @@ internal object HeadsetRenderer {
         private val zoom = GL.glGetUniformLocation(program, "zoom")
 
         private fun drawPose(progress: Float) {
-            val view = ConnectionMotion.pose(progress, band)
+            val view = ConnectionMotion.pose(progress, shape)
             GL.glUniform3f(angles, view.yaw, view.roll, view.pitch)
             GL.glUniform1f(zoom, view.scale)
             GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)

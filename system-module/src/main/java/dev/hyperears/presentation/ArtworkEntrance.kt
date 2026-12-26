@@ -1,6 +1,7 @@
 package dev.hyperears.presentation
 
 import android.animation.ValueAnimator
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
@@ -9,8 +10,8 @@ import android.graphics.drawable.DrawableWrapper
 import android.view.animation.LinearInterpolator
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.withTranslation
-import dev.hyperears.motion.HeadsetModel
 import dev.hyperears.motion.ConnectionMotion
+import dev.hyperears.motion.HeadsetModel
 import dev.hyperears.motion.PopupMotion
 import dev.hyperears.settings.HeadsetAppearance
 
@@ -22,28 +23,28 @@ internal class ArtworkEntrance {
     private var motion: PopupMotion? = null
     private var progress = 0f
 
-    fun prepare(appearance: HeadsetAppearance) {
+    fun prepare(appearance: HeadsetAppearance, artwork: Bitmap) {
         motion?.release()
         motion = null
         if (progress >= 1f || !ValueAnimator.areAnimatorsEnabled()) return
         val model = HeadsetModel.from(appearance) ?: return
-        motion = PopupMotion(model, ::invalidate).also { it.start(progress) }
+        motion = PopupMotion(model, artwork, ::invalidate).also { it.start(progress) }
     }
 
     fun wrap(image: BitmapDrawable, chargingCase: Boolean = false): Drawable {
         if (progress >= 1f || !ValueAnimator.areAnimatorsEnabled()) return image
         return object : DrawableWrapper(image) {
             override fun draw(canvas: Canvas) {
-                if (callback == null || bounds.isEmpty) return super.draw(canvas)
+                if (progress >= 1f || callback == null || bounds.isEmpty) return super.draw(canvas)
                 visible.add(this)
-                if (animator == null && progress < 1f) start()
+                if (animator == null) start()
                 val model = if (chargingCase) null else motion
                 val frame = model?.image
                 if (frame != null) {
                     paint.alpha = image.alpha
                     canvas.drawBitmap(frame, null, bounds, paint)
                 } else if (model == null || progress > 0f) {
-                    val scale = ConnectionMotion.pose(progress, band = false).scale
+                    val scale = ConnectionMotion.accessoryScale(progress)
                     canvas.withTranslation(y = bounds.height() * .45f * (1f - scale)) {
                         scale(scale, scale, bounds.exactCenterX(), bounds.exactCenterY())
                         super.draw(canvas)
@@ -67,12 +68,21 @@ internal class ArtworkEntrance {
             val next = ConnectionMotion.popupProgress(it.animatedFraction)
             if (next != progress) {
                 progress = next
+                if (next >= 1f) return@addUpdateListener
                 val player = motion
                 if (player == null || player.image == null) invalidate()
                 player?.requestFrame(progress)
             }
         }
-        animation.doOnEnd { animator = null }
+        animation.doOnEnd {
+            // The final drawable is the same full-resolution bitmap used in the device card.
+            animator = null
+            motion?.release()
+            motion = null
+            progress = 1f
+            invalidate()
+            visible.clear()
+        }
         animation.start()
     }
 

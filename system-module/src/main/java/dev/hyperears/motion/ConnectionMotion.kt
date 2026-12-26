@@ -1,5 +1,7 @@
 package dev.hyperears.motion
 
+import dev.hyperears.integration.HeadsetShape
+
 /** The popup clock includes the native fade. Island media starts when SystemUI expands the pill. */
 internal object ConnectionMotion {
     const val WINDOW_MS = 1_800L
@@ -11,16 +13,20 @@ internal object ConnectionMotion {
         val scale: Float,
     )
 
-    fun pose(progress: Float, band: Boolean): Pose {
+    fun pose(progress: Float, shape: HeadsetShape): Pose {
         val turn = ease(progress, .02f, .97f)
         val open = ease(progress, .14f, .90f)
-        // The cups start nearly overlapping, then separate as the band turns towards the viewer.
-        return if (band) {
-            Pose(2.40f - 2.26f * turn, .025f * (1f - turn), .08f + .18f * (1f - turn), .74f + .26f * open)
-        } else {
-            Pose(3.21f - 3.04f * turn, -.14f + .22f * open, .24f - .19f * open, .83f + .17f * open)
+        // The resting view is registered to the corresponding neutral artwork.
+        return when (shape) {
+            HeadsetShape.OVER_EAR -> Pose(
+                2.67f - 2.128f * turn, -.042f * turn, .049f + .18f * (1f - turn), .74f + .26f * open,
+            )
+            HeadsetShape.NECKBAND -> Pose(2.40f * (1f - turn), 0f, .22f * (1f - turn), .74f + .26f * open)
+            else -> Pose(3.04f * (1f - turn), -.14f * (1f - open), .20f * (1f - open), accessoryScale(progress))
         }
     }
+
+    fun accessoryScale(progress: Float): Float = .83f + .17f * ease(progress, .14f, .90f)
 
     fun popupProgress(progress: Float): Float = ((progress - .20f) / .80f).coerceIn(0f, 1f)
 

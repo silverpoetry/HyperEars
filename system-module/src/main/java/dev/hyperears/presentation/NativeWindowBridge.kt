@@ -15,6 +15,7 @@ import android.os.IInterface
 import android.os.Looper
 import android.os.RemoteException
 import android.view.View
+import androidx.core.graphics.drawable.toDrawable
 import dev.hyperears.bridge.ModuleContract
 import dev.hyperears.bridge.NativePresentationContract
 import dev.hyperears.hook.HookContext
@@ -354,12 +355,13 @@ internal abstract class NativeWindowBridge(
         val chosen = p.artwork
         val defaults = HeadsetArtwork.defaultFor(p.form)
         val appearance = HeadsetAppearance(chosen, p.finish)
-        binding.entrance.prepare(appearance)
+        val master = artwork.bitmap(chosen.headset, defaults.headset, p.finish)
+        binding.entrance.prepare(appearance, master)
         @Suppress("UNCHECKED_CAST")
         val icons = NativeMembers.get(binding.controller, "mHeadsetIconDrawable") as Array<Drawable?>
         // The controller owns separate bounds for each icon. Only the pixel buffer is shared.
         icons.indices.forEach {
-            icons[it] = binding.entrance.wrap(artwork.load(chosen.headset, defaults.headset, p.finish))
+            icons[it] = binding.entrance.wrap(master.toDrawable(binding.activity.resources))
         }
         // Some controllers validate this slot even when the box view is hidden.
         val box = artwork.load(chosen.chargingCase ?: HeadsetArtwork.CASE, HeadsetArtwork.CASE, p.finish)

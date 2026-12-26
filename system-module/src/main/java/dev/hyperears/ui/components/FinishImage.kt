@@ -18,10 +18,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalView
 import androidx.core.graphics.withTranslation
+import dev.hyperears.artwork.HeadsetPalette
 import dev.hyperears.integration.HeadsetArtwork
 import dev.hyperears.integration.HeadsetArtworkId
 import dev.hyperears.integration.HeadsetShape
-import dev.hyperears.presentation.HeadsetMaterial
 import dev.hyperears.presentation.NativeArtworkLoader
 import dev.hyperears.settings.HeadsetFinish
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +30,7 @@ import kotlinx.coroutines.withContext
 /** Premultiplied ramp. A zero weight leaves the original pearl highlights untouched. */
 private fun ramp(finish: HeadsetFinish): FloatArray {
     if (finish == HeadsetFinish.Preset.PEARL) return FloatArray(32)
-    val stops = HeadsetMaterial.shades(finish)
+    val stops = HeadsetPalette.shades(finish)
     return FloatArray(32) { index ->
         val channel = index % 4
         if (channel == 3) 1f else ((stops[index / 4] shr (16 - 8 * channel)) and 255) / 255f
@@ -101,7 +101,7 @@ internal fun FinishImage(
     }
 }
 
-// Same luminance stops as HeadsetMaterial. Only RGB changes. Coverage never fades or doubles.
+// Same luminance stops as HeadsetPalette. Only RGB changes. Coverage never fades or doubles.
 private const val FINISH_SHADER = """
 uniform shader source;
 uniform float4 tones[8];

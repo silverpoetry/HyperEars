@@ -18,7 +18,7 @@ internal data class ClipRequest private constructor(
     val model: HeadsetModel,
     val singleBattery: Boolean,
 ) {
-    val key get() = "clip-v6-${model.shape.name.lowercase()}-${model.rgb.toString(16).padStart(6, '0')}"
+    val key get() = "clip-v7-${model.shape.name.lowercase()}-${model.finish.storageKey.removePrefix("#").lowercase()}"
     val fps get() = if (model.hasBand) 60 else 30
     val frameCount get() = if (model.hasBand) 61 else 45
     val slots get() = if (singleBattery) combined else split
