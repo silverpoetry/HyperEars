@@ -71,7 +71,9 @@ jobs:
           verification="$("$apksigner" verify --verbose --print-certs "$source_apk")"
           printf '%s\n' "$verification"
           expected="3ced7c0ee4d30f2b125c06ce51c275b79639b4ab995c4f0fe3b168847c350aad"
-          grep -Fxq "Signer #1 certificate SHA-256 digest: $expected" <<< "$verification"
+          grep -Fxq 'Number of signers: 1' <<< "$verification"
+          digests="$(awk '/^(Signer #[0-9]+|V[0-9.]+ Signer:) certificate SHA-256 digest: / {print $NF}' <<< "$verification" | sort -u)"
+          test "$digests" = "$expected"
 
           version_name="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' system-module/build.gradle.kts | head -n 1)"
           test -n "$version_name"
