@@ -134,6 +134,12 @@
 | HUAWEI FreeClip 2 | 组件电量 | 无 | [实机验证](huawei-freebuds-protocol.md) |
 | 其他 FreeBuds / FreeClip / FreeLace | 组件电量 | 降噪 / 关闭 / 通透 | [家族探测](huawei-freebuds-protocol.md) |
 
+## Nothing
+
+| 型号 | 电量 | 模式 | 证据 |
+| --- | --- | --- | --- |
+| Ear (2) | 组件电量 | 无 | [公开实现](nothing-ear2-protocol.md) |
+
 ## QCY
 
 | 型号 | 电量 | 模式 | 证据 |
@@ -220,6 +226,7 @@
 | Bose | 其他 Bose BMAP 耳机 | Bose Hearphones、Bose ProFlight、Bose Hearphones II、Bose SoundSport、Bose SoundSport Pulse、Bose QuietControl 30、Bose SoundSport Free、Bose Sport Earbuds、Bose Sport Open Earbuds、Bose Ultra Open Earbuds |
 | Edifier / 漫步者 | W820 / W830 / W860 系列 | W820NB、W830NB、W860NB |
 | NiceHCK / YuanDao | NiceHCK YuanDao OriG in | 原道 |
+| Nothing | Ear (2) | Nothing Ear (2) |
 | QCY | QCY MeloBuds N20 | QCY HT20 |
 | Dreame / TheAstro | Dreame Flo S2 | FloS2 |
 | Technics | 其他 EAH-AZ 系列 | EAH-AZ60、EAH-AZ60M2、EAH-AZ70、EAH-AZ100 |
@@ -277,3 +284,4 @@
 | WH-1000XM4 | 握手重试、重连、整机电量、降噪 / 关闭 / 环境声 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | WF-1000XM6 | 左右耳与盒电量、三态切换与耳机按键回读 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | QCY MeloBuds N20 | 重连、双耳电量与单耳入盒、三态控制及回读、QCY Audio 跳转与退避恢复 | 维护版实测 | REDMI K80 Pro / HyperOS 4.0.4.0 / QCY Audio 1.2.3 | [5ed61dfe](https://github.com/silverpoetry/HyperEars/commit/5ed61dfe) | [详情](https://github.com/silverpoetry/HyperEars/pull/171#issuecomment-8027013945) |
+| Ear (2) | 原始名称与固件 | 用户反馈，电量协议待验证 | Nothing X / 1.0.1.102 | — | [详情](https://github.com/silverpoetry/HyperEars/issues/134) |

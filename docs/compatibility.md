@@ -75,6 +75,10 @@ Air3 Pro、3e 和其他 TWS 家族候选使用 GAIA RFCOMM 服务 `0837`，3e �
 - [Technics](technics-race-protocol.md) 先尝试 Airoha 厂商服务，再尝试标准 SPP。通道由 SDP 解析。AZ80 实机验证了组件电量与三态，模式以 `0x000A` 回读为准。其他型号的参考实现测试单独记录。
 - [Galaxy Buds](samsung-buds2-pro-protocol.md) 按官方名称或 SM-R 编号选型。Live 和 Pro 使用标准 SPP，其余已配置机型使用三星专属服务。自定义名称的型号提示还需专属服务佐证。仅命中专属服务时，先读取基础状态。Buds2 Pro 的原版反馈和维护版复核见[维护记录](maintenance-history.md)。
 
+### Nothing
+
+[Ear (2)](nothing-ear2-protocol.md) 按设备名称和专用蓝牙服务接入，读取左右耳与充电盒电量。模式设置使用 Nothing X。
+
 ### 其他控制方式
 
 | 设备 | 识别与回读 |

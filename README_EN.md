@@ -19,7 +19,7 @@ HyperEars supports selected models from the following brands. Choose a brand to 
 - [Huawei](docs/models.md#华为) · [Honor](docs/models.md#荣耀) · [vivo / iQOO](docs/models.md#vivo--iqoo) · [OPPO Enco](docs/models.md#oppo-enco) · [OnePlus](docs/models.md#oneplus--一加) · [Samsung Galaxy Buds](docs/models.md#samsung)
 - [Sony](docs/models.md#sony) · [Bose](docs/models.md#bose) · [Sennheiser](docs/models.md#sennheiser--森海塞尔) · [Technics](docs/models.md#technics) · [Edifier](docs/models.md#edifier--漫步者)
 - [MOONDROP](docs/models.md#moondrop--水月雨) · [ROSESELSA](docs/models.md#roseselsa--弱水时砂) · [NiceHCK / YuanDao](docs/models.md#nicehck--yuandao) · [StarRing](docs/models.md#starring--籁特易耳)
-- [QCY](docs/models.md#qcy) · [DAILING](docs/models.md#戴灵--dailing) · [SWARMOO](docs/models.md#swarmoo--贝壳王子) · [Dreame / TheAstro](docs/models.md#dreame--theastro)
+- [Nothing](docs/models.md#nothing) · [QCY](docs/models.md#qcy) · [DAILING](docs/models.md#戴灵--dailing) · [SWARMOO](docs/models.md#swarmoo--贝壳王子) · [Dreame / TheAstro](docs/models.md#dreame--theastro)
 
 For example, Huawei FreeClip reports separate battery levels for each earbud and the case. Sony WH-1000XM4 reports a single battery level and lets you switch between noise cancellation and ambient sound. See [test results by feature](docs/models.md#分项复核记录) for more examples.
 
@@ -61,6 +61,6 @@ attributions are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Brand and trademark notice
 
-HyperEars is an independent open-source project. It is not affiliated with Xiaomi, Panasonic, Huawei, Honor, vivo, iQOO, OPPO, OnePlus, Samsung, Sony, Bose, Sennheiser, Technics, Edifier, MOONDROP, ROSESELSA, NiceHCK, YuanDao, StarRing, QCY, DAILING, SWARMOO, Dreame, TheAstro or any other brand owner mentioned here.
+HyperEars is an independent open-source project. It is not affiliated with Xiaomi, Panasonic, Huawei, Honor, vivo, iQOO, OPPO, OnePlus, Samsung, Sony, Bose, Sennheiser, Technics, Edifier, MOONDROP, ROSESELSA, NiceHCK, YuanDao, StarRing, Nothing, QCY, DAILING, SWARMOO, Dreame, TheAstro or any other brand owner mentioned here.
 
 All trademarks, brand names and product names belong to their respective owners. They are used solely to describe compatibility. Their inclusion does not imply authorization, sponsorship or endorsement of HyperEars by any vendor.

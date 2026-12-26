@@ -113,6 +113,11 @@ object ControlAppCatalog {
         displayName = "MOONDROP",
     )
 
+    val nothingX = ControlAppSpec(
+        packageName = "com.nothing.smartcenter",
+        displayName = "Nothing X",
+    )
+
     val dailing = ControlAppSpec(
         packageName = "com.dailing.audio",
         displayName = "戴灵耳机",
@@ -199,6 +204,7 @@ object ControlAppCatalog {
         huaweiSmartAudio,
         huaweiAiLife,
         moondrop,
+        nothingX,
         dailing,
         theAstro,
         tigerListening,
