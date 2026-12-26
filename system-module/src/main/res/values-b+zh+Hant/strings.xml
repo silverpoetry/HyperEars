@@ -374,7 +374,7 @@
     <string name="headset_art_preview">耳機外觀預覽</string>
     <string name="headset_art_preview_summary">試試不同的款式和顏色，不會變更裝置設定。</string>
     <string name="headset_shape_override">顯示款式</string>
-    <string name="headset_preview_tip">電量彈出視窗使用此圖示，超級島使用系統內建圖示。</string>
+    <string name="headset_preview_tip">在首頁點耳機圖示可儲存配色。想看連線動畫，請回到「偵錯」點「預覽超級島」。</string>
     <string name="headset_shape">款式</string>
     <string name="headset_shape_auto">依型號自動選擇</string>
     <string name="headset_shape_in_ear">入耳式</string>

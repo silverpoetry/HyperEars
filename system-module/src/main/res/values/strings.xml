@@ -379,7 +379,7 @@
     <string name="headset_art_preview">Headset preview</string>
     <string name="headset_art_preview_summary">Try different styles and colors without changing your headset.</string>
     <string name="headset_shape_override">Display style</string>
-    <string name="headset_preview_tip">The popup uses this artwork. Super Island uses system images.</string>
+    <string name="headset_preview_tip">To save a color for your headset, tap its icon on the home screen. Then go to Debug to preview the Super Island animation.</string>
     <string name="headset_shape">Style</string>
     <string name="headset_shape_auto">Automatic</string>
     <string name="headset_shape_in_ear">In-ear</string>

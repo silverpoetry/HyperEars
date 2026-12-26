@@ -374,7 +374,7 @@
     <string name="headset_art_preview">イヤホンのプレビュー</string>
     <string name="headset_art_preview_summary">機器の設定を変えずに形や色を試せます。</string>
     <string name="headset_shape_override">表示する形状</string>
-    <string name="headset_preview_tip">バッテリーのポップアップではこの画像、スーパーアイランドではシステムの画像が使われます。</string>
+    <string name="headset_preview_tip">ホームでイヤホンのアイコンをタップして色を保存できます。接続時のアニメーションは「デバッグ」の「スーパーアイランドをプレビュー」で確認できます。</string>
     <string name="headset_shape">形状</string>
     <string name="headset_shape_auto">自動</string>
     <string name="headset_shape_in_ear">カナル型</string>

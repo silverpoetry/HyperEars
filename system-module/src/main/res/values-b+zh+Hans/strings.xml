@@ -374,7 +374,7 @@
     <string name="headset_art_preview">耳机外观预览</string>
     <string name="headset_art_preview_summary">试试不同的款式和颜色，不会改动设备设置。</string>
     <string name="headset_shape_override">显示款式</string>
-    <string name="headset_preview_tip">电量弹窗使用这套图案，超级岛使用系统自带的图案。</string>
+    <string name="headset_preview_tip">在首页点耳机图标可以保存配色。想看连接动画，回到“调试”点“预览超级岛”。</string>
     <string name="headset_shape">款式</string>
     <string name="headset_shape_auto">跟随型号</string>
     <string name="headset_shape_in_ear">入耳式</string>
