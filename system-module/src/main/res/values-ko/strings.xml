@@ -367,4 +367,5 @@
     <plurals name="this_connection_records">
         <item quantity="other">이번 연결 · 기록 %1$d개</item>
     </plurals>
+    <string name="close_dialog">닫기</string>
 </resources>
