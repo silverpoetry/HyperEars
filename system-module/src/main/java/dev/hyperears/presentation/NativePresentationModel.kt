@@ -72,6 +72,12 @@ data class NativeHeadsetProjection(
     }
 }
 
+/** Native FastConnect uses independent bits for left, right, and charging-case state. */
+internal fun NativeHeadsetProjection.chargingMask(): Int =
+    (if (left.charging) 1 else 0) or
+        (if (right.charging) 2 else 0) or
+        (if (chargingCase.charging) 4 else 0)
+
 internal enum class NativePresentationTarget { POPUP, ISLAND }
 
 /** Unknown native scene information cannot authorize an automatic popup. */

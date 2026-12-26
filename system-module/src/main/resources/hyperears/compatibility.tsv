@@ -11,6 +11,7 @@ oneplus-buds-4	@oneplus	OnePlus Buds 4	-	oneplus-buds-4	TWS	VERIFIED	COMPONENT	n
 oneplus-buds-opo-family	@oneplus	@oneplus_buds_family	OnePlus Buds Pro 2|OnePlus Buds Pro 3|OnePlus Buds 3|OnePlus Buds Pro|一加 Buds Pro 2	oneplus-buds-opo-family	TWS	FAMILY_PROBE	COMPONENT	noise_cancellation_off_ambient	oneplus-opo-protocol.md
 starring-ultra	@starring	StarRing Ultra	-	starring-ultra	TWS	VERIFIED	COMPONENT	modes_wind	starring-ultra-protocol.md
 starring-family	@starring	@other_starring_headsets	-	starring-family	MIXED	STANDARD_FALLBACK	SYSTEM	none	starring-ultra-protocol.md
+simgot-onclip-one	SIMGOT / 兴戈	OnClip ONE	SIMGOT OneClip One	simgot-onclip-one	TWS	ORIGINAL	COMPONENT	none	simgot-onclip-one-protocol.md
 dailing-t3	@dailing	T3	-	dailing-t3	TWS	VERIFIED	LEFT_RIGHT	noise_cancellation_off_ambient_game_mode	dailing-t3-protocol.md
 swarmoo-mo3-pro	@swarmoo	MO3 PRO	-	swarmoo-mo3-pro	TWS	VERIFIED	COMPONENT	modes_wind	swarmoo-mo3-protocol.md
 swarmoo-family	@swarmoo	@other_swarmoo_headsets	-	swarmoo-family	MIXED	STANDARD_FALLBACK	SYSTEM	none	swarmoo-mo3-protocol.md
@@ -99,4 +100,8 @@ sony-wi-c100	Sony	WI-C100	-	sony-wi-c100	HEADPHONES	PUBLIC_IMPLEMENTATION	DEVICE
 sony-headphones-noise-protocol-family	Sony	@other_sony_noise_canceling_products	-	sony-headphones-noise-protocol-family,sony-tws-noise-protocol-family	MIXED	FAMILY_PROBE	DEVICE_OR_COMPONENT	noise_cancellation_off_ambient	sony-headphones-protocol.md
 sony-headphones-protocol-family	Sony	@sony_protocol_family	-	sony-headphones-protocol-family,sony-tws-protocol-family	MIXED	FAMILY_PROBE	DEVICE_OR_COMPONENT	none	sony-headphones-protocol.md
 sony-family	Sony	@other_sony_standard_headsets	-	sony-family	MIXED	STANDARD_FALLBACK	SYSTEM	none	sony-headphones-protocol.md
+simgot-eh500	SIMGOT / 兴戈	EH500	SIMGOT EH500|EH500	simgot-eh500	HEADPHONES	ORIGINAL	DEVICE	noise_cancellation_off_ambient	simgot-eh500-protocol.md
+simgot-eh500-old	SIMGOT / 兴戈	EH500 (旧版)	EH500_OLD	simgot-eh500-old	HEADPHONES	REFERENCE_PROTOCOL	DEVICE	modes_wind	simgot-eh500-protocol.md
+simgot-fld200	SIMGOT / 兴戈	FLD200（空岚）	FLD200|空岚	simgot-fld200	TWS	REFERENCE_PROTOCOL	COMPONENT	none_game_mode_supported	simgot-fld200-protocol.md
+simgot-family	SIMGOT / 兴戈	其他 SIMGOT 耳机	-	simgot-family	MIXED	STANDARD_FALLBACK	SYSTEM	none	simgot-eh500-protocol.md
 standard-bluetooth-headset	@generic_bluetooth_headset	@standard_a2dp_hfp_headset	-	standard-bluetooth-headset	MIXED	STANDARD_FALLBACK	SYSTEM	none	system-module-architecture.md

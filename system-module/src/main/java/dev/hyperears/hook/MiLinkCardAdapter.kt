@@ -81,6 +81,8 @@ internal object MiLinkCardAdapterRegistry {
         EdifierFourModeMiLinkCardAdapter,
         EdifierFitBudsTurboMiLinkCardAdapter,
         FitClipUltraGameModeMiLinkCardAdapter,
+        SimgotFld200CardAdapter,
+        SimgotEh500CardAdapter,
         FloS2SoundEffectMiLinkCardAdapter,
         SwarmooMo3MiLinkCardAdapter,
         SonyAmbientOnlyMiLinkCardAdapter,

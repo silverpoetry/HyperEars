@@ -1,5 +1,28 @@
 # Third-party notices and research sources
 
+## SIMGOT EH500 device research
+
+EH500 的 JieLi RCSP 协议事实同样来自对官方 `SIMGOT Control`（`com.simgotcontrol.audio`）APK
+及其内置 `com.jieli.bluetooth` SDK 的静态反编译分析。HyperEars 独立实现 RCSP 帧封装、设备
+信息 TLV、电量/工作模式字段与自定义 ANC 命令；不复制厂商 App 或杰理 SDK 代码，不分发 APK、
+反编译产物或厂商资源。详细来源、行号与未确认清单见
+[EH500 协议说明](docs/simgot-eh500-protocol.md)。协议字节事实来自静态分析；2026-12-26 已在
+原版 `8190d85` 上完成 EH500 当前版（pid 5）直连实机复核，EH500_OLD 与 FLD200 仍
+未实机验证。
+
+EH500 的 `SimgotEh500E1.kt` 移植自
+[ebadge-e87 的 Python 实现](https://github.com/HachebeDLC/ebadge-e87/blob/bfbc9c7ab77730669ff01c758cc1631e54eb015b/tools/e1_e87.py)。
+原作者为 ebadge-e87 contributors，[MIT 许可与版权声明](protocol/src/main/resources/META-INF/licenses/ebadge-e87-MIT.txt) 随协议模块打包。
+维护版保留贡献者的 Kotlin 移植和协议向量测试。
+
+## SIMGOT FLD200 device research
+
+协议事实来自对官方 `SIMGOT Control`（`com.simgotcontrol.audio`）APK 的静态反编译分析。
+HyperEars 根据其中的芯片分支、SPP 帧格式、设备信息 TLV、电量与工作模式字段独立实现互操作
+协议；不复制厂商 App、杰理/Bluetrum SDK 源码，不分发 APK、反编译产物或厂商资源。
+详细来源、行号和未确认清单见 [协议说明](docs/simgot-fld200-protocol.md)。全部内容仍为静态
+分析结论，没有实机复核；HyperEars 原创代码按 GNU GPL-3.0-only 发布。
+
 ## SWARMOO MO3 PRO device research
 
 [Issue #97](https://github.com/silverpoetry/HyperEars/issues/97) 的 ZaneZhang111 提供模式与电量
@@ -316,6 +339,17 @@ fingerprint when stable symbols and the exact-version table are unavailable.
   unsupported MiLink build; it is not used by Bluetooth protocol sessions or card interactions.
 
 各依赖的二进制和许可证信息由 Gradle 依赖元数据及其上游项目提供。
+
+## SIMGOT OnClip ONE interoperability research
+
+The user-provided SIMGOT Control Android application (`com.simgotcontrol.audio`, version 1.1.4) was
+analyzed only to identify Bluetooth interoperability facts for the SIMGOT OnClip ONE, including
+Bluetrum SPP command/type identifiers and battery-field semantics. The application, APK, decompiled
+output, original source and vendor resources are not included or redistributed. HyperEars records
+only the minimum protocol facts needed for its independent WireCodec implementation; component
+battery percentages and left/right charging states were verified on a real device, while case
+charging-state support was confirmed unavailable through a side-by-side comparison with the
+vendor application. SIMGOT names and marks belong to their respective owners.
 
 ## Honor X5s Pro community contribution
 

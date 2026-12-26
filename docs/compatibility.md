@@ -75,6 +75,13 @@ Air3 Pro、3e 和其他 TWS 家族候选使用 GAIA RFCOMM 服务 `0837`，3e �
 - [Technics](technics-race-protocol.md) 先尝试 Airoha 厂商服务，再尝试标准 SPP。通道由 SDP 解析。AZ80 实机验证了组件电量与三态，模式以 `0x000A` 回读为准。其他型号的参考实现测试单独记录。
 - [Galaxy Buds](samsung-buds2-pro-protocol.md) 按官方名称或 SM-R 编号选型。Live 和 Pro 使用标准 SPP，其余已配置机型使用三星专属服务。自定义名称的型号提示还需专属服务佐证。仅命中专属服务时，先读取基础状态。Buds2 Pro 的原版反馈和维护版复核见[维护记录](maintenance-history.md)。
 
+### SIMGOT / 兴戈
+
+- [OnClip ONE](simgot-onclip-one-protocol.md) 提供左耳、右耳和充电盒电量，以及左右耳充电状态。接电、拔电对照中，耳机与官方应用均未显示充电盒充电状态。
+- [EH500](simgot-eh500-protocol.md) 通过设备信息区分两个版本。原作者在当前版（PID 5）实测整机电量、降噪、关闭、通透、卡片同步和厂商应用退避。旧版（PID 15986）依据协议适配。
+- [FLD200](simgot-fld200-protocol.md) 依据协议适配电量与游戏模式，收到对应回包后才显示。
+- 其他兴戈耳机使用系统电量。更多设置可打开 SIMGOT Control。
+
 ### 其他控制方式
 
 | 设备 | 识别与回读 |

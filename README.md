@@ -19,7 +19,7 @@ HyperEars 支持以下品牌的部分型号。点击品牌，查看对应耳机�
 - [华为](docs/models.md#华为) · [荣耀](docs/models.md#荣耀) · [vivo / iQOO](docs/models.md#vivo--iqoo) · [OPPO Enco](docs/models.md#oppo-enco) · [一加 OnePlus](docs/models.md#oneplus--一加) · [三星 Galaxy Buds](docs/models.md#samsung)
 - [索尼 Sony](docs/models.md#sony) · [Bose](docs/models.md#bose) · [森海塞尔 Sennheiser](docs/models.md#sennheiser--森海塞尔) · [Technics](docs/models.md#technics) · [漫步者 Edifier](docs/models.md#edifier--漫步者)
 - [水月雨 MOONDROP](docs/models.md#moondrop--水月雨) · [弱水时砂 ROSESELSA](docs/models.md#roseselsa--弱水时砂) · [NiceHCK / YuanDao](docs/models.md#nicehck--yuandao) · [籁特易耳 StarRing](docs/models.md#starring--籁特易耳)
-- [QCY](docs/models.md#qcy) · [戴灵 DAILING](docs/models.md#戴灵--dailing) · [贝壳王子 SWARMOO](docs/models.md#swarmoo--贝壳王子) · [Dreame / TheAstro](docs/models.md#dreame--theastro)
+- [QCY](docs/models.md#qcy) · [戴灵 DAILING](docs/models.md#戴灵--dailing) · [贝壳王子 SWARMOO](docs/models.md#swarmoo--贝壳王子) · [Dreame / TheAstro](docs/models.md#dreame--theastro) · [SIMGOT](docs/models.md#simgot--兴戈)
 
 连接华为 FreeClip 后，可分别查看左右耳和充电盒电量。使用索尼 WH-1000XM4 时，可查看整机电量，切换降噪和环境声。更多机型见[分项实测记录](docs/models.md#分项复核记录)。
 
@@ -58,7 +58,7 @@ HyperEars 支持以下品牌的部分型号。点击品牌，查看对应耳机�
 
 ## 品牌与商标声明
 
-HyperEars 是独立开源项目，与小米（Xiaomi）、松下（Panasonic）、华为、荣耀、vivo、iQOO、OPPO、一加（OnePlus）、三星（Samsung）、索尼（Sony）、Bose、森海塞尔（Sennheiser）、Technics、漫步者（Edifier）、水月雨（MOONDROP）、弱水时砂（ROSESELSA）、NiceHCK、YuanDao、籁特易耳（StarRing）、QCY、戴灵（DAILING）、贝壳王子（SWARMOO）、Dreame、TheAstro 及其他相关品牌的权利人无隶属关系。
+HyperEars 是独立开源项目，与小米（Xiaomi）、松下（Panasonic）、华为、荣耀、vivo、iQOO、OPPO、一加（OnePlus）、三星（Samsung）、索尼（Sony）、Bose、森海塞尔（Sennheiser）、Technics、漫步者（Edifier）、水月雨（MOONDROP）、弱水时砂（ROSESELSA）、NiceHCK、YuanDao、籁特易耳（StarRing）、QCY、戴灵（DAILING）、贝壳王子（SWARMOO）、Dreame、TheAstro、SIMGOT 及其他相关品牌的权利人无隶属关系。
 
 文中商标、品牌名和产品名均归各自权利人所有。列出这些名称仅为说明兼容性，不代表相关厂商授权、赞助或认可本项目。
 
