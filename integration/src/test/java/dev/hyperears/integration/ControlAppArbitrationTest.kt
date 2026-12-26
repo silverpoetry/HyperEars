@@ -110,6 +110,7 @@ class ControlAppArbitrationTest {
             BoseHeadphonesAdapter().controlApps to ControlAppCatalog.boseChina,
             EdifierEarbudAdapter().controlApps to ControlAppCatalog.edifierConnex,
             QcyStandardGattAdapter().controlApps to ControlAppCatalog.qcyChina,
+            QcyMelobudsN20Adapter().controlApps to ControlAppCatalog.qcyAudio,
             HuaweiFreebudsPro3Adapter().controlApps to ControlAppCatalog.huaweiAiLife,
         )
         cases.forEach { (candidates, alternate) ->
