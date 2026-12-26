@@ -6,7 +6,7 @@ import org.junit.Test
 class NativeHostAvailabilityTest {
     @Test
     fun stableHostOperationsNeverLoadDexKit() {
-        NativeHostScan("unused").use { scan ->
+        NativeHostScan("unused", javaClass.classLoader!!) { error("Opened cache for stable symbol") }.use { scan ->
             val result = scan.resolve("ownership", { 42 }) { error("Unexpected DEX fallback") }
             assertEquals(42, result.getOrThrow())
             assertFalse(scan.opened)

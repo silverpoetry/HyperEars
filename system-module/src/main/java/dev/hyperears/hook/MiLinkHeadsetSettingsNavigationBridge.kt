@@ -4,10 +4,11 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import kotlin.concurrent.thread
 import dev.hyperears.bridge.ModuleRuntimeGate
+import dev.hyperears.presentation.NativeHostScan
 import java.lang.reflect.Method
 import java.util.concurrent.CompletableFuture
+import kotlin.concurrent.thread
 
 /**
  * Installs the semantic MiLink "more settings" bridge for the host version in use.
@@ -70,17 +71,19 @@ internal class MiLinkHeadsetSettingsNavigationBridge(
         // The native click remains installed until a unique candidate is ready.
         thread(name = "HyperEars-settings-dex") {
             val start = SystemClock.elapsedRealtime()
-            val found = runCatching { MiLinkHeadsetSettingsDexResolver.resolve(path, loader, serviceInfoClass) }
+            val found = runCatching {
+                NativeHostScan(host, loader).use { scan ->
+                    MiLinkHeadsetSettingsDexResolver.resolve(scan, serviceInfoClass)
+                }
+            }
             val elapsed = SystemClock.elapsedRealtime() - start
             main.post {
                 if (contextProvider() !== host || appClassLoader !== loader ||
                     host.applicationInfo.sourceDir != path || packageVersionCode() != packageVersion) return@post
                 found.onSuccess { resolution ->
                     ModuleLog.debug(COMPONENT) { "settings navigation DEX result=${resolution.detail} ms=$elapsed" }
-                    val method = resolution.method ?: return@onSuccess
                     runCatching {
-                        method.isAccessible = true
-                        installResolved(NavigationMethod(DEX_FINGERPRINT_BRIDGE, method), packageVersion)
+                        installResolved(NavigationMethod(DEX_FINGERPRINT_BRIDGE, resolution.method), packageVersion)
                     }.onFailure { ModuleLog.warn(COMPONENT, "settings fallback install failed", it) }
                 }.onFailure { ModuleLog.warn(COMPONENT, "settings fallback resolution failed", it) }
             }
@@ -119,14 +122,11 @@ internal class MiLinkHeadsetSettingsNavigationBridge(
         className: String,
         methodName: String,
         serviceInfoClass: Class<*>,
-    ): Method? = findClassOrNull(className)
-        ?.declaredMethods
-        ?.singleOrNull { candidate ->
-            candidate.name == methodName &&
-                candidate.parameterTypes.contentEquals(arrayOf(serviceInfoClass)) &&
-                CompletableFuture::class.java.isAssignableFrom(candidate.returnType)
-        }
-        ?.apply { isAccessible = true }
+    ): Method? = runCatching {
+        findClassOrNull(className)?.getDeclaredMethod(methodName, serviceInfoClass)
+            ?.takeIf { MiLinkHeadsetSettingsDexResolver.isController(it, serviceInfoClass) }
+            ?.apply { isAccessible = true }
+    }.getOrNull()
 
     private data class NavigationMethod(
         val name: String,

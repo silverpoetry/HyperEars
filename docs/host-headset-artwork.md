@@ -67,7 +67,8 @@ SystemUI `17.03.260226.r`、系统界面插件 `18.3.2.57.0` 和系统设置 `17
 ### 模块如何提供图片
 
 `MiLinkArtwork` 在 MiLink 的 UI 进程中按连接地址读取 `HeadsetAppearance`。
-同一个缩略图用于以下两个位置。
+`MiLinkArtworkTargets` 在安装时分别定位查询入口、列表绑定和展开卡片。滚动列表时复用已解析的字段，
+不会为图片扫描 DEX。单个入口失配时，该位置继续使用宿主图。两种路径共用同一张缩略图。
 
 - 控制中心通过原设备查询获得图标。模块在缓存目录写入透明 PNG，经 MiLink 的
   `com.milink.service.media.fileprovider` 授予 SystemUI 单个文件的只读权限。

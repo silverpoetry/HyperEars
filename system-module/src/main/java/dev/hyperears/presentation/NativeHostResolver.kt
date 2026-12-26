@@ -20,98 +20,136 @@ internal object NativeHostResolver {
     )
 
     fun resolve(context: Context, scan: NativeHostScan, onOwnershipChanged: (String?) -> Unit): Core {
-        val loader = context.classLoader
+        val loader = scan.loader
         val legacy = runCatching { LegacyNativeHostContract.inspect(context) }
             .getOrElse { LegacyNativeHostContract.Verification(false) }
         val legacyVerified = legacy.verified
         return Core(
-            ownership = scan.resolve("ownership", { stableOwnership(context, onOwnershipChanged) }) { dex ->
-                verifyOwnershipReaders(dex, legacyVerified)
-                NativeOwnershipStore.openVerified(context, onOwnershipChanged)
-            },
+            ownership = scan.resolve("ownership", { stableOwnership(loader) }) {
+                verifyOwnershipReaders(scan, legacyVerified)
+            }.mapCatching { NativeOwnershipStore.openVerified(context, onOwnershipChanged) },
             connectionHint = scan.resolve<NativeHintSource>("connection-hint", {
                 NativeMembers.method(Class.forName(OFFLINE_PROVIDER, false, loader),
                     "getAirPodsState", String::class.java, Context::class.java).also {
-                    require(Modifier.isStatic(it.modifiers) && it.returnType == Array<String>::class.java)
+                    require(isStateReader(it))
                 }.let(NativeHintSource::AirPods)
-            }) { dex ->
-                if (legacyVerified) legacyHint(dex, loader)
-                else NativeHintSource.AirPods(airPodsState(dex, loader))
+            }) {
+                if (legacyVerified) legacyHint(scan)
+                else NativeHintSource.AirPods(airPodsState(scan))
             },
             flow = scan.resolve("circulation", {
                 val record = Class.forName("$NOTIFICATION\$ConnectManager", false, loader)
-                val getter = NativeMembers.method(record, "getRequestFlag")
-                require(getter.returnType == Int::class.javaPrimitiveType && !Modifier.isStatic(getter.modifiers))
-                NativePresentationFlow(loader, getter)
-            }) { dex -> resolveFlow(dex, loader) },
+                NativeMembers.method(record, "getRequestFlag").also { require(isFlag(it)) }
+            }) { requestFlag(scan) }.mapCatching { NativePresentationFlow(loader, it) },
             legacyVerified = legacyVerified,
             legacyFingerprint = legacy.digest,
         )
     }
 
-    private fun legacyHint(dex: DexKitBridge, loader: ClassLoader): NativeHintSource.LegacyXiaomi {
-        val predicate = dex.findMethod {
-            matcher {
-                declaredClass = NOTIFICATION
-                name = "isSupportShowNotificationForSpecialHeadsets"
-                returnType = "boolean"
-                paramTypes("java.lang.String", "android.content.Context")
-                usingEqStrings("singlebatteryheadset")
+    internal fun legacyHint(scan: NativeHostScan): NativeHintSource.LegacyXiaomi {
+        val group = scan.methods(HostOperation.LEGACY_HINT, ::isLegacyGroup) { dex ->
+            val predicate = dex.findMethod {
+                matcher {
+                    declaredClass = NOTIFICATION
+                    name = "isSupportShowNotificationForSpecialHeadsets"
+                    returnType = "boolean"
+                    paramTypes("java.lang.String", "android.content.Context")
+                    usingEqStrings("singlebatteryheadset")
+                }
+            }.singleNativeContract("native single-battery renderer predicate")
+            val accessors = predicate.callers.filter {
+                it.declaredClassName == NOTIFICATION && it.returnTypeName == "boolean" &&
+                    it.paramTypeNames == listOf(NOTIFICATION, "java.lang.String", "android.content.Context")
             }
-        }.singleNativeContract("native single-battery renderer predicate")
-        // R8's direct access bridge can contain an inlined predicate. Resolve this exact call
-        // relation, never an obfuscated name or an unrelated signature scan.
-        val accessors = predicate.callers.filter {
-            it.declaredClassName == NOTIFICATION && it.returnTypeName == "boolean" &&
-                it.paramTypeNames == listOf(NOTIFICATION, "java.lang.String", "android.content.Context")
+            (listOf(NativeDetailNotificationResolver.notificationType(dex), predicate) + accessors)
+                .distinctBy(MethodData::descriptor).map { it.reflected(scan.loader) }
         }
-        return NativeHintSource.LegacyXiaomi(NativeDetailNotificationResolver.notificationType(dex, loader),
-            (listOf(predicate) + accessors).distinctBy(MethodData::descriptor).map { it.reflected(loader) })
+        return NativeHintSource.LegacyXiaomi(group.first(), group.drop(1))
     }
 
-    private fun verifyOwnershipReaders(dex: DexKitBridge, legacyVerified: Boolean) {
-        // Validate actual identity readers, not a permission-filtered Binder call. Both formats
-        // read the same stores; absence only authorizes display after this proof succeeds.
-        dex.findMethod {
-            matcher {
-                declaredClass = HEADSET_SERVICE
-                returnType = "boolean"
-                paramTypes("java.lang.String")
-                usingEqStrings("BluetoothHeadsetService", "isMiTWS: deviceId = ",
-                    "DeviceIdCached", "HEADSET_DEVICE_ID_INFO", "saved")
-            }
-        }.singleNativeContract("Xiaomi registration reader")
-        // This audited host has only the Xiaomi registration schema. A missing Apple reader in
-        // any other build remains a failure; it can never silently authorize a device.
-        if (legacyVerified) return
-        dex.findMethod {
-            matcher {
-                returnType = "boolean"
-                paramTypes("java.lang.String", "android.content.Context")
-                usingEqStrings("OfflineFindProvider", "isAirPods: model = ", "AirpodsModel", "-type")
-            }
-        }.singleNativeContract("Apple registration reader")
+    private fun isLegacyGroup(group: List<Method>): Boolean {
+        if (group.size < 2 || !NativeDetailNotificationResolver.isNotificationType(group.first())) return false
+        val predicate = group[1]
+        val owner = predicate.declaringClass
+        return owner.name == NOTIFICATION && predicate.name == "isSupportShowNotificationForSpecialHeadsets" &&
+            predicate.returnType == Boolean::class.java &&
+            predicate.parameterTypes.contentEquals(arrayOf(String::class.java, Context::class.java)) &&
+            group.drop(2).all { it.declaringClass == owner &&
+                it.staticSignature(Boolean::class.java, owner, String::class.java, Context::class.java) }
     }
 
-    private fun airPodsState(dex: DexKitBridge, loader: ClassLoader): Method = dex.findMethod {
-        matcher {
-            returnType = "java.lang.String[]"
-            paramTypes("java.lang.String", "android.content.Context")
-            usingEqStrings("OfflineFindProvider", "getAirPodsState: state = ", "AirpodsModel", "-state", "\\|")
+    internal fun verifyOwnershipReaders(scan: NativeHostScan, legacyVerified: Boolean) {
+        // Only the audited legacy build has no Apple registration store.
+        scan.methods(HostOperation.OWNERSHIP, { readers ->
+            readers.size == (if (legacyVerified) 1 else 2) &&
+                readers[0].declaringClass.name == HEADSET_SERVICE &&
+                readers[0].returnType == Boolean::class.java &&
+                readers[0].parameterTypes.contentEquals(arrayOf(String::class.java)) &&
+                (legacyVerified || readers[1].staticSignature(Boolean::class.java, String::class.java, Context::class.java))
+        }) { dex ->
+            val readers = dex.findMethod {
+                matcher {
+                    declaredClass = HEADSET_SERVICE
+                    returnType = "boolean"
+                    paramTypes("java.lang.String")
+                    usingEqStrings("DeviceIdCached", "HEADSET_DEVICE_ID_INFO", "saved")
+                }
+            }
+            // checkIsMiTWS also filters by the catalog. Only isMiTWS reports all registrations.
+            val xiaomi = readers.filter { reader ->
+                reader.callers.any { it.declaredClassName == "$HEADSET_SERVICE\$HeadsetBinder" && it.name == "isMiTWS" }
+            }.ifEmpty {
+                readers.filter { "isMiTWS: deviceId = " in it.usingStrings }
+            }.singleNativeContract("Xiaomi registration reader").reflected(scan.loader)
+            if (legacyVerified) return@methods listOf(xiaomi)
+            val apple = dex.findMethod {
+                matcher {
+                    returnType = "boolean"
+                    paramTypes("java.lang.String", "android.content.Context")
+                    usingEqStrings("AirpodsModel", "-type")
+                }
+            }.singleNativeContract("Apple registration reader").reflected(scan.loader)
+            listOf(xiaomi, apple)
         }
-    }.singleNativeContract("AirPods state reader").reflected(loader).also { require(Modifier.isStatic(it.modifiers)) }
+    }
 
-    private fun stableOwnership(context: Context, onChanged: (String?) -> Unit): NativeOwnershipStore {
-        val binder = Class.forName("$HEADSET_SERVICE\$HeadsetBinder", false, context.classLoader)
+    private fun isStateReader(method: Method) =
+        method.staticSignature(Array<String>::class.java, String::class.java, Context::class.java)
+
+    internal fun airPodsState(scan: NativeHostScan): Method =
+        scan.method(HostOperation.AIRPODS_STATE, ::isStateReader) { dex ->
+            dex.findMethod {
+                matcher {
+                    returnType = "java.lang.String[]"
+                    paramTypes("java.lang.String", "android.content.Context")
+                    usingEqStrings("AirpodsModel", "-state")
+                }
+            }.singleNativeContract("AirPods state reader").reflected(scan.loader)
+        }
+
+    private fun stableOwnership(loader: ClassLoader) {
+        val binder = Class.forName("$HEADSET_SERVICE\$HeadsetBinder", false, loader)
         listOf("isMiTWS", "checkIsMiTWS", "checkIsAirPods", "checkIsThirdPartyHeadset").forEach { name ->
             require(NativeMembers.method(binder, name, String::class.java).returnType == Boolean::class.javaPrimitiveType)
         }
-        val handler = Class.forName("com.android.bluetooth.ble.app.headset.FragmentHandler", false, context.classLoader)
+        val handler = Class.forName("com.android.bluetooth.ble.app.headset.FragmentHandler", false, loader)
         require(NativeMembers.field(handler, "HEADSET_DEVICE_INFO").get(null) == "DeviceIdCached")
-        return NativeOwnershipStore.openVerified(context, onChanged)
     }
 
-    private fun resolveFlow(dex: DexKitBridge, loader: ClassLoader): NativePresentationFlow {
+    private fun isFlag(method: Method) = method.returnType == Int::class.java &&
+        method.parameterCount == 0 && !Modifier.isStatic(method.modifiers)
+
+    internal fun requestFlag(scan: NativeHostScan): Method {
+        val group = scan.methods(HostOperation.REQUEST_FLAG, { methods ->
+            methods.size == 2 && methods[0].declaringClass.name == NOTIFICATION &&
+                methods[0].name == "addConnectManagerList" && methods[0].returnType == Void.TYPE &&
+                methods[0].parameterTypes.contentEquals(arrayOf(BluetoothDevice::class.java, methods[1].declaringClass)) &&
+                isFlag(methods[1])
+        }) { discoverFlow(it, scan.loader) }
+        return group[1]
+    }
+
+    private fun discoverFlow(dex: DexKitBridge, loader: ClassLoader): List<Method> {
         val insertion = dex.findMethod {
             matcher {
                 declaredClass = NOTIFICATION
@@ -127,8 +165,7 @@ internal object NativeHostResolver {
                 name = "handleMessage"
                 returnType = "void"
                 paramTypes("android.os.Message")
-                usingEqStrings("MiuiBluetoothNotification", "addConnectManager : connectManager is exist.",
-                    "com.xiaomi.bluetooth.headset.autoswitch.connect")
+                usingEqStrings("com.xiaomi.bluetooth.headset.autoswitch.connect")
             }
         }.singleNativeContract("circulation message handler")
         // In the verified handler this is the only zero-argument int read from the exact record
@@ -136,12 +173,8 @@ internal object NativeHostResolver {
         val requestFlag = handler.invokes.filter {
             it.declaredClassName == recordType && it.paramCount == 0 && it.returnTypeName == "int"
         }.distinctBy(MethodData::descriptor).singleNativeContract("circulation request flag").reflected(loader)
-        require(!Modifier.isStatic(requestFlag.modifiers))
-        return NativePresentationFlow(loader, requestFlag)
+        return listOf(insertion.reflected(loader), requestFlag)
     }
-
-    private fun MethodData.reflected(loader: ClassLoader): Method =
-        getMethodInstance(loader).apply { isAccessible = true }
 
     private const val HEADSET_SERVICE = "com.android.bluetooth.ble.app.headset.BluetoothHeadsetService"
     private const val OFFLINE_PROVIDER = "com.android.bluetooth.ble.app.offlinefind.OfflineFindProvider"

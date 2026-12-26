@@ -1,64 +1,38 @@
 package dev.hyperears.hook
 
+import dev.hyperears.presentation.HostOperation
 import dev.hyperears.presentation.NativeHostScan
+import dev.hyperears.presentation.singleNativeContract
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import java.util.concurrent.CompletableFuture
 
-/**
- * Resolves MiLink's semantic headset-settings operation when an unknown build has obfuscated
- * its controller and method names.
- *
- * This is deliberately a last-resort resolver. Callers must try stable symbols and the verified
- * version table first. The fingerprint uses exact DEX semantics shared by the verified 17.2.0
- * and 17.2.4 implementations; a missing or non-unique result is never hooked.
- */
+/** Last resort after the named controller and verified legacy symbols. */
 internal object MiLinkHeadsetSettingsDexResolver {
-    data class Resolution(
-        val method: Method?,
-        val detail: String,
-    )
+    data class Resolution(val method: Method, val detail: String)
 
-    fun resolve(
-        apkPath: String,
-        appClassLoader: ClassLoader,
-        serviceInfoClass: Class<*>,
-    ): Resolution = runCatching {
-        val candidates = NativeHostScan(apkPath).use { scan ->
-            scan.dex.findMethod {
+    fun isController(method: Method, serviceInfo: Class<*>): Boolean =
+        method.declaringClass.name.startsWith("$HEADSET_PACKAGE.") &&
+            !Modifier.isStatic(method.modifiers) &&
+            method.parameterTypes.contentEquals(arrayOf(serviceInfo)) &&
+            CompletableFuture::class.java.isAssignableFrom(method.returnType)
+
+    fun resolve(scan: NativeHostScan, serviceInfo: Class<*>): Resolution {
+        val hits = scan.cacheHits
+        val method = scan.method(HostOperation.MILINK_SETTINGS, { isController(it, serviceInfo) }) { dex ->
+            // The operation is specific. A logger tag or executor implementation can change independently.
+            dex.findMethod {
                 searchPackages(HEADSET_PACKAGE)
                 matcher {
                     returnType = CompletableFuture::class.java.name
-                    paramTypes(SERVICE_INFO_CLASS)
-                    usingEqStrings(CONTROLLER_LOG_TAG, OPERATION_LOG_MESSAGE)
-                    addInvoke(COMPLETABLE_FUTURE_SUPPLY_ASYNC)
+                    paramTypes(serviceInfo.name)
+                    usingEqStrings("switch to headset activity")
                 }
-            }.mapNotNull { candidate ->
-                runCatching { candidate.getMethodInstance(appClassLoader) }.getOrNull()
-            }.filter { candidate ->
-                candidate.parameterTypes.contentEquals(arrayOf(serviceInfoClass)) &&
-                    CompletableFuture::class.java.isAssignableFrom(candidate.returnType) &&
-                    candidate.declaringClass.name.startsWith("$HEADSET_PACKAGE.")
-            }.distinctBy { candidate ->
-                "${candidate.declaringClass.name}#${candidate.name}"
-            }
+            }.singleNativeContract("headset settings navigation")
+                .getMethodInstance(scan.loader).apply { isAccessible = true }
         }
-
-        when (candidates.size) {
-            1 -> Resolution(candidates.single(), "unique")
-            0 -> Resolution(null, "no-match")
-            else -> Resolution(null, "ambiguous:${candidates.size}")
-        }
-    }.getOrElse { error ->
-        Resolution(null, "error:${error.javaClass.simpleName}")
+        return Resolution(method, if (scan.cacheHits > hits) "cached" else "unique")
     }
 
     private const val HEADSET_PACKAGE = "com.miui.circulate.api.protocol.headset"
-    private const val SERVICE_INFO_CLASS =
-        "com.miui.circulate.api.service.CirculateServiceInfo"
-    private const val CONTROLLER_LOG_TAG = "HeadsetServiceController"
-    private const val OPERATION_LOG_MESSAGE = "switch to headset activity"
-    private const val COMPLETABLE_FUTURE_SUPPLY_ASYNC =
-        "Ljava/util/concurrent/CompletableFuture;->supplyAsync(" +
-            "Ljava/util/function/Supplier;Ljava/util/concurrent/Executor;)" +
-            "Ljava/util/concurrent/CompletableFuture;"
 }

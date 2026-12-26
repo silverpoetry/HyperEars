@@ -25,10 +25,7 @@ internal object MiLinkDeviceIcon {
     private val address = Regex("[0-9A-F]{2}(:[0-9A-F]{2}){5}")
 
     fun install(hooks: HookContext, icons: () -> Map<String, String>) {
-        val query = hooks.findMethod(
-            "com.miui.circulate.device.service.DeviceControlProvider", "query",
-            Uri::class.java, Array<String>::class.java, String::class.java, Array<String>::class.java, String::class.java,
-        )
+        val query = MiLinkArtworkTargets.query(hooks.appClassLoader)
         hooks.hookAfter(query) {
             val cursor = result as? MatrixCursor ?: return@hookAfter
             val snapshot = icons()
@@ -52,7 +49,7 @@ internal object MiLinkDeviceIcon {
         val type = cursor.getColumnIndex("deviceType")
         val id = cursor.getColumnIndex("id")
         val mac = cursor.getColumnIndex("mac")
-        if (icon < 0 || type < 0 || id < 0) return cursor
+        if (icon < 0 || type < 0 || (id < 0 && mac < 0)) return cursor
 
         // CursorWindow reads this wrapper, including across Binder. No database or host object is mutated.
         return object : CursorWrapper(cursor) {
@@ -63,7 +60,7 @@ internal object MiLinkDeviceIcon {
                 if (index != icon) return null
                 if (cursor.position != lastRow) {
                     lastIcon = select(
-                        cursor.getString(type), cursor.getString(id),
+                        cursor.getString(type), if (id >= 0) cursor.getString(id) else null,
                         if (mac >= 0) cursor.getString(mac) else null, snapshot,
                     )
                     lastRow = cursor.position

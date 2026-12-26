@@ -139,7 +139,7 @@ internal class NativePresentationRuntime(
         val withDetails = settings.headsetDetailNotification && !settings.modulePaused
         detailResolutionStarted = withDetails
         thread(name = "HyperEars-native-host") {
-            NativeHostScan(context.applicationInfo.sourceDir).use { scan ->
+            NativeHostScan(context).use { scan ->
                 resolveHost(scan)
                 if (withDetails) resolveDetails(scan)
             }
@@ -156,6 +156,7 @@ internal class NativePresentationRuntime(
         val resolved = SystemClock.elapsedRealtime() - started
         val timings = scan.timingsMs()
         val opened = scan.opened
+        val cacheHits = scan.cacheHits
         handler.post {
             result.onSuccess { symbols ->
                 symbols.ownership.onSuccess { ownershipStore = it }
@@ -170,7 +171,7 @@ internal class NativePresentationRuntime(
                     bridge.install()
                     hint = bridge as NativeConnectionPresenter
                 }
-                hostAvailability.complete(environment + " resolveMs=$resolved hostDex=$opened legacyFingerprint=${symbols.legacyFingerprint}", linkedMapOf(
+                hostAvailability.complete(environment + " resolveMs=$resolved hostDex=$opened cacheHits=$cacheHits legacyFingerprint=${symbols.legacyFingerprint}", linkedMapOf(
                     "ownership" to symbols.ownership.map { Unit },
                     "circulation" to symbols.flow.map { Unit },
                     "connection-hint" to hintResult.map { Unit },
@@ -372,15 +373,16 @@ internal class NativePresentationRuntime(
         if (uiProcess || settings.modulePaused || !settings.headsetDetailNotification || detailResolutionStarted) return
         detailResolutionStarted = true
         thread(name = "HyperEars-notification") {
-            NativeHostScan(context.applicationInfo.sourceDir).use(::resolveDetails)
+            NativeHostScan(context).use(::resolveDetails)
         }
     }
 
     private fun resolveDetails(scan: NativeHostScan) {
         val started = SystemClock.elapsedRealtime()
         val reused = scan.opened
-        val result = runCatching { NativeDetailNotificationResolver.resolve(scan.dex, context.classLoader) }
-        ModuleLog.debug(TAG) { "notification DEX reused=$reused opened=${scan.opened}" }
+        val hits = scan.cacheHits
+        val result = runCatching { NativeDetailNotificationResolver.resolve(scan) }
+        ModuleLog.debug(TAG) { "notification cacheHit=${scan.cacheHits > hits} reused=$reused opened=${scan.opened}" }
         handler.post {
             val installed = result.mapCatching { methods ->
                 NativeDetailNotification(context, methods, ::openNotificationSettings).also {

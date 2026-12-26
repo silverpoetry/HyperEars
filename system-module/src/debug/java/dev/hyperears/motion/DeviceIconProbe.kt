@@ -36,6 +36,11 @@ object DeviceIconProbe {
             }
         }
         check(cursor.isClosed)
+        MatrixCursor(arrayOf("deviceType", "mac", "icon")).use {
+            it.addRow(arrayOf("headset", first, stock))
+            val projected = MiLinkDeviceIcon.withIcons(it, mapOf(first to icon))
+            check(projected.moveToFirst() && projected.getString(2) == icon)
+        }
         MatrixCursor(arrayOf("id")).use { check(MiLinkDeviceIcon.withIcons(it, mapOf(first to icon)) === it) }
         println("DeviceIconProbe: mixed rows, null icon, original cursor, partial projections OK")
     }

@@ -1,9 +1,11 @@
 package dev.hyperears.presentation
 
+import android.bluetooth.BluetoothDevice
+import android.content.Context
 import java.lang.reflect.Method
 import org.luckypray.dexkit.DexKitBridge
+import org.luckypray.dexkit.result.MethodData
 
-/** Unique operation fingerprints; no obfuscated class/method names are stored in the module. */
 internal object NativeDetailNotificationResolver {
     data class Methods(
         val create: Method,
@@ -13,49 +15,82 @@ internal object NativeDetailNotificationResolver {
         val publish: Method,
     )
 
-    fun resolve(dex: DexKitBridge, loader: ClassLoader): Methods {
-        fun unique(result: List<org.luckypray.dexkit.result.MethodData>): Method =
-            result.single().getMethodInstance(loader).apply { isAccessible = true }
-        val createData = dex.findMethod {
-            searchPackages("com.android.bluetooth.ble.app.headset")
+    fun resolve(scan: NativeHostScan): Methods {
+        val group = scan.methods(HostOperation.DETAIL_NOTIFICATION, ::valid) { discover(it, scan.loader) }
+        return Methods(group[0], group[1], group[2], group[3], group[4])
+    }
+
+    private fun valid(methods: List<Method>): Boolean {
+        if (methods.size != 5) return false
+        val (create, cancel, support, type, publish) = methods
+        val owner = create.declaringClass
+        return owner.name.startsWith("$HEADSET_PACKAGE.") &&
+            create.staticSignature(Void.TYPE, Context::class.java, BluetoothDevice::class.java,
+                IntArray::class.java, Boolean::class.java, Boolean::class.java) &&
+            cancel.declaringClass == owner &&
+            cancel.staticSignature(Void.TYPE, Context::class.java, BluetoothDevice::class.java) &&
+            support.declaringClass == owner &&
+            support.staticSignature(Boolean::class.java, Context::class.java, String::class.java) &&
+            isNotificationType(type) && isNativeDetailPublication(
+                publish.declaringClass.name, publish.name, publish.parameterTypes.map { it.name },
+            )
+    }
+
+    private fun discover(dex: DexKitBridge, loader: ClassLoader): List<Method> {
+        val create = dex.findMethod {
+            searchPackages(HEADSET_PACKAGE)
             matcher {
                 returnType = "void"
                 paramTypes("android.content.Context", "android.bluetooth.BluetoothDevice", "int[]", "boolean", "boolean")
-                usingEqStrings("create HeadsetNotification", "notification is not permit open",
-                    "com.android.bluetooth.headset.click.detail_notification")
+                usingEqStrings("com.android.bluetooth.headset.click.detail_notification")
             }
-        }.single()
-        val publication = createData.invokes.filter {
+        }.singleNativeContract("native detail creation")
+        val calls = create.invokes
+        val publication = calls.filter {
             isNativeDetailPublication(it.declaredClassName, it.name, it.paramTypeNames)
         }.distinctBy { it.descriptor }.singleNativeContract("native detail publication")
-        val create = createData.getMethodInstance(loader).apply { isAccessible = true }
-        val owner = create.declaringClass.name
-        val cancel = unique(dex.findMethod {
+        val owner = create.declaredClassName
+        val cancel = dex.findMethod {
             matcher {
                 declaredClass = owner
                 returnType = "void"
                 paramTypes("android.content.Context", "android.bluetooth.BluetoothDevice")
-                usingEqStrings("cancle headset detail notification")
             }
-        })
-        val support = unique(dex.findMethod {
+        }.filter { candidate ->
+            candidate.invokes.any { it.declaredClassName == "android.app.NotificationManager" &&
+                (it.name == "cancel" || it.name == "cancelAsUser") }
+        }.singleNativeContract("native detail cancellation")
+        val support = dex.findMethod {
             matcher {
                 declaredClass = owner
                 returnType = "boolean"
                 paramTypes("android.content.Context", "java.lang.String")
                 usingEqStrings("feature")
             }
-        })
-        return Methods(create, cancel, support, notificationType(dex, loader),
-            publication.getMethodInstance(loader).apply { isAccessible = true })
+        }.singleNativeContract("native detail support")
+        val type = notificationType(dex, calls)
+        return listOf(create, cancel, support, type, publication).map { it.reflected(loader) }
     }
 
-    fun notificationType(dex: DexKitBridge, loader: ClassLoader): Method = dex.findMethod {
-        searchPackages("com.android.bluetooth.ble.app")
-        matcher {
-            returnType = "java.lang.String"
-            paramTypes("java.lang.String", "android.content.Context")
-            usingEqStrings("getNotifyType deviceId=", "show_new_notification_type")
+    fun isNotificationType(method: Method) = method.declaringClass.name.startsWith("$APP_PACKAGE.") &&
+        method.staticSignature(String::class.java, String::class.java, Context::class.java)
+
+    fun notificationType(dex: DexKitBridge, calls: List<MethodData> = emptyList()): MethodData {
+        // Both the XML reader and a separate plugin reader know this key. Prefer the
+        // actual call site. Older inlined builds can still be identified by the XML file.
+        val readers = dex.findMethod {
+            searchPackages(APP_PACKAGE)
+            matcher {
+                returnType = "java.lang.String"
+                paramTypes("java.lang.String", "android.content.Context")
+                usingEqStrings("show_new_notification_type")
+            }
         }
-    }.singleNativeContract("notification type reader").getMethodInstance(loader).apply { isAccessible = true }
+        val direct = readers.filter { reader -> calls.any { it.descriptor == reader.descriptor } }
+        return direct.ifEmpty { readers.filter { "resource_record.xml" in it.usingStrings } }
+            .singleNativeContract("notification type reader")
+    }
+
+    private const val APP_PACKAGE = "com.android.bluetooth.ble.app"
+    private const val HEADSET_PACKAGE = "$APP_PACKAGE.headset"
 }

@@ -52,10 +52,18 @@ internal class MiLinkArtwork(
                 ModuleLog.debug(TAG, "device icon query connected")
             }
             .onFailure { ModuleLog.debug(TAG, "device icon query unavailable") }
-        runCatching { hookDetailRefresh(hooks) }
-            .onFailure { ModuleLog.debug(TAG, "detail image refresh unavailable") }
-        runCatching { hookDeviceList(hooks) }
-            .onFailure { ModuleLog.debug(TAG, "local headset list unavailable") }
+        // The provider can be queried during startup. Load the optional view hierarchies
+        // off the package-loading thread, before this worker starts serving thumbnails.
+        worker.launch {
+            val detail = runCatching { MiLinkArtworkTargets.detail(hooks.appClassLoader) }
+            val list = runCatching { MiLinkArtworkTargets.list(hooks.appClassLoader) }
+            main.post {
+                detail.mapCatching { hookDetailRefresh(hooks, it) }
+                    .onFailure { ModuleLog.debug(TAG, "detail image refresh unavailable") }
+                list.mapCatching { hookDeviceList(hooks, it) }
+                    .onFailure { ModuleLog.debug(TAG, "local headset list unavailable") }
+            }
+        }
     }
 
     fun refreshAll() = onMain {
@@ -91,7 +99,13 @@ internal class MiLinkArtwork(
             }.onFailure { ModuleLog.warn(TAG, "device icon URI unavailable", it) }.getOrNull() else null
             main.post {
                 if (requests[address] !== appearance || current(address) != appearance) return@post
-                if (bitmap == null) thumbnails.remove(address) else thumbnails[address] = bitmap
+                if (bitmap == null) {
+                    // A temporarily unavailable module resource must not suppress the next refresh.
+                    requests.remove(address)
+                    thumbnails.remove(address)
+                } else {
+                    thumbnails[address] = bitmap
+                }
                 applyToViews(address, bitmap)
                 publish(app, address, icon)
             }
@@ -126,8 +140,8 @@ internal class MiLinkArtwork(
 
     @android.annotation.SuppressLint("DiscouragedApi")
     fun bind(root: View, address: String?, viewId: String = "device_item") {
-        val id = viewIds.getOrPut(viewId) { root.resources.getIdentifier(viewId, "id", "com.milink.service") }
-        if (id == 0) return
+        val id = viewIds[viewId] ?: root.resources.getIdentifier(viewId, "id", "com.milink.service")
+            .takeIf { it != 0 }?.also { viewIds[viewId] = it } ?: return
         val image = root.findViewById<View>(id) as? ImageView ?: return
         val key = address?.takeUnless { ModuleRuntimeGate.paused }?.uppercase()
         val previous = bindings[image]
@@ -142,38 +156,19 @@ internal class MiLinkArtwork(
 
     // The host reselects an integer drawable on every service refresh. Read the bound device
     // again after that setter runs, so a recycled detail never inherits a previous device's tint.
-    private fun hookDetailRefresh(hooks: HookContext) {
-        val detail = hooks.findClass("com.miui.circulateplus.world.headset.HeadSetsDetail")
-        val info = detail.getMethod("getHeadsetInfo")
-        val selector = detail.declaredMethods.single {
-            it.returnType == Int::class.javaPrimitiveType && it.parameterTypes.singleOrNull()?.name == HEADSET_INFO
-        }
+    private fun hookDetailRefresh(hooks: HookContext, target: MiLinkArtworkTargets.Detail) {
+        val (selector, info, deviceId) = target
         hooks.hookAfter(selector) {
             val root = instance as? View ?: return@hookAfter
             main.post {
-                val address = runCatching { getObjectField(info.invoke(root), "deviceId") as? String }.getOrNull()
+                val address = runCatching { info.invoke(root)?.let { deviceId.get(it) as? String } }.getOrNull()
                 bind(root, address)
             }
         }
     }
 
-    private fun hookDeviceList(hooks: HookContext) {
-        val root = hooks.findClass("com.miui.circulate.world.view.ball.RootLayout")
-        val binder = root.declaredFields.asSequence().map { it.type }.distinct()
-            .filter { it.name.startsWith("com.miui.circulate.world.view.ball.") }
-            .flatMap { it.declaredClasses.asSequence() }.flatMap { it.declaredMethods.asSequence() }
-            .single { method ->
-                val args = method.parameterTypes
-                method.returnType == Void.TYPE && args.size == 3 && args[0].name.startsWith(DEVICE_LIST) &&
-                    args[1] == String::class.java && args[2] == Set::class.java
-            }
-        val holder = binder.declaringClass
-        val item = holder.getField("itemView")
-        val service = holder.declaredMethods.asSequence().flatMap { it.parameterTypes.asSequence() }
-            .filter { it.name.startsWith(DEVICE_LIST) }.distinct()
-            .single { model -> model.declaredFields.any { it.type.name == HEADSET_INFO } }
-            .declaredFields.single { it.type.name == SERVICE_INFO }.apply { isAccessible = true }
-        val deviceId = service.type.getField("deviceId")
+    private fun hookDeviceList(hooks: HookContext, target: MiLinkArtworkTargets.DeviceList) {
+        val (binder, item, service, deviceId) = target
         hooks.hookAfter(binder) {
             val view = item.get(instance) as? View ?: return@hookAfter
             val row = args[0]
@@ -190,8 +185,5 @@ internal class MiLinkArtwork(
 
     private companion object {
         const val TAG = "MiLinkArtwork"
-        const val HEADSET_INFO = "com.miui.circulate.api.protocol.headset.HeadsetDeviceInfo"
-        const val SERVICE_INFO = "com.miui.circulate.api.service.CirculateServiceInfo"
-        const val DEVICE_LIST = "com.miui.circulate.world.ui.devicelist."
     }
 }
