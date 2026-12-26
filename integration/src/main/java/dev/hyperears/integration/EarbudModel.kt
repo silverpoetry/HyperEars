@@ -460,6 +460,8 @@ sealed interface GattPeerSelection {
          * companion association rule; the Adapter-owned matcher still decides.
          */
         val allowSessionAddress: Boolean = false,
+        /** Other advertised identities for hosts that require explicit OR filters. */
+        val alternativeFilters: List<GattScanFilterSpec> = emptyList(),
     ) : GattPeerSelection {
         init {
             require(scanTimeoutMs in 1_000L..30_000L)
