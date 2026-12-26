@@ -27,7 +27,7 @@ apksigner verify --verbose --print-certs .\HyperEars-vX.Y.Z.apk
 ## 签名密钥管理
 
 私钥不进入 Git 仓库。标签发布工作流从 GitHub Actions Secrets 恢复 keystore，完成
-Release 构建后用 Android `apksigner` 验证，再发布 APK 和 SHA-256。没有签名环境变量
+Release 构建后用 Android `apksigner` 验证，并核对签名证书摘要。正式发布和签名测试包都要求证书与上方记录一致。没有签名环境变量
 的普通本地/CI 构建只能得到未签名 APK，不能伪装成官方 Release。
 
 维护者也可以手动运行 `Signed build` 工作流。该流程使用相同证书完成测试、Lint、Release

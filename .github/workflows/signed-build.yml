@@ -68,8 +68,10 @@ jobs:
           test -f "$source_apk"
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -x "$apksigner"
-          verification="$($apksigner verify --verbose --print-certs "$source_apk")"
+          verification="$("$apksigner" verify --verbose --print-certs "$source_apk")"
           printf '%s\n' "$verification"
+          expected="3ced7c0ee4d30f2b125c06ce51c275b79639b4ab995c4f0fe3b168847c350aad"
+          grep -Fxq "Signer #1 certificate SHA-256 digest: $expected" <<< "$verification"
 
           version_name="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' system-module/build.gradle.kts | head -n 1)"
           test -n "$version_name"
