@@ -1,9 +1,11 @@
 package dev.hyperears.hook
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.text.TextUtils
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -333,6 +335,9 @@ internal open class NativeAncToggleMiLinkCardAdapter(
         environment: MiLinkCardEnvironment,
         fillWidth: Boolean,
     ): ToggleController {
+        val toggleContext = if (accessory is ModeToggleFooter) {
+            compatibleToggleContext(accessory.context)
+        } else accessory.context
         val entries = toggles.mapIndexed { index, spec ->
             val group = LinearLayout(accessory.context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -354,7 +359,7 @@ internal open class NativeAncToggleMiLinkCardAdapter(
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 setPadding(0, 0, context.dp(LABEL_END_PADDING_DP), 0)
             }
-            val toggle = createHostToggle(accessory.context, environment.hostClassLoader).apply {
+            val toggle = createHostToggle(toggleContext, environment.hostClassLoader).apply {
                 contentDescription = spec.label
                 isSaveEnabled = false
             }
@@ -443,6 +448,25 @@ internal open class NativeAncToggleMiLinkCardAdapter(
                 request,
             )
         }
+    }
+
+    // Use MiLink's own resources. Keep all defined MIUIX colors, dimensions and widget styles.
+    @SuppressLint("DiscouragedApi")
+    private fun compatibleToggleContext(context: Context): Context {
+        val resources = context.resources
+        for (pkg in listOf(context.packageName, "com.milink.service").distinct()) {
+            val marker = resources.getIdentifier("windowActionBar", "attr", pkg)
+            if (marker == 0) continue
+            if (context.theme.resolveAttribute(marker, TypedValue(), true)) return context
+            val style = resources.getIdentifier("Theme.AppCompat.DayNight", "style", pkg)
+            if (style == 0) continue
+            val theme = resources.newTheme().apply {
+                setTo(context.theme)
+                applyStyle(style, false)
+            }
+            if (theme.resolveAttribute(marker, TypedValue(), true)) return ContextThemeWrapper(context, theme)
+        }
+        return context
     }
 
     private fun createHostToggle(

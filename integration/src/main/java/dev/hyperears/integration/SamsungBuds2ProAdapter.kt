@@ -175,6 +175,30 @@ internal class SamsungBuds2ProProtocolSession(
     private val decoder = SamsungBudsCodec.Decoder()
     private var lastCasePercent: Int? = null
     private var caseZeroSince: Long? = null
+    private var sparseZeroPair = false
+
+    // Each command has its own acknowledgement stream. A null target marks a completed write.
+    private data class ToggleWrite(val enabled: Boolean, val deadline: Long)
+    private val toggleWrites = mutableMapOf<Int, ToggleWrite?>()
+
+    private fun expectToggle(command: Int, enabled: Boolean) {
+        if (model == SamsungBudsCodec.Model.BUDS2_PRO) {
+            toggleWrites[command] = ToggleWrite(enabled, elapsedMs() + TOGGLE_CONFIRM_MS)
+        }
+    }
+
+    private fun confirmToggle(command: Int, enabled: Boolean?): Boolean {
+        if (command !in toggleWrites) return true
+        val pending = toggleWrites[command] ?: return false
+        if (elapsedMs() >= pending.deadline) {
+            toggleWrites[command] = null
+            return false
+        }
+        if (pending.enabled != enabled) return false
+        toggleWrites[command] = null
+        return true
+    }
+
     private var worn = 0
     private var confirmedNoise: SamsungBudsCodec.NoiseMode? = null
     private var dualSync: SamsungBudsCodec.NoiseMode? = null
@@ -209,9 +233,11 @@ internal class SamsungBuds2ProProtocolSession(
             }.orEmpty()
         } else emptyList()
         is SamsungControlRequest.SetTouchpadLock -> settings?.let {
+            expectToggle(SamsungBudsCodec.LOCK_TOUCHPAD, !request.enabled)
             listOf(SamsungBudsCodec.touchpadLockCommand(request.enabled, it, model))
         }.orEmpty()
         is SamsungControlRequest.SetVoiceDetect -> if (settings?.voiceDetect != null) {
+            expectToggle(SamsungBudsCodec.SET_DETECT_CONVERSATIONS, request.enabled)
             listOf(SamsungBudsCodec.boolCommand(SamsungBudsCodec.SET_DETECT_CONVERSATIONS, request.enabled))
         } else emptyList()
         else -> emptyList()
@@ -257,6 +283,9 @@ internal class SamsungBuds2ProProtocolSession(
                 add(ProtocolEvent.FeatureStateChanged(NoiseModeFeatureState(mode.toDomain())))
             }
             SamsungBudsCodec.parseSettings(frame, model)?.let { reported ->
+                // Complete status reports remain authoritative, including changes from Galaxy Wearable.
+                confirmToggle(SamsungBudsCodec.LOCK_TOUCHPAD, !reported.touchpadLocked)
+                confirmToggle(SamsungBudsCodec.SET_DETECT_CONVERSATIONS, reported.voiceDetect)
                 settings = reported
                 add(ProtocolEvent.FeatureStateChanged(reported.toDomain()))
             }
@@ -272,7 +301,11 @@ internal class SamsungBuds2ProProtocolSession(
                         }
                     }
                     else -> settings?.let { current ->
-                        SamsungBudsCodec.applySettingsAck(current, ack, model)?.let { reported ->
+                        SamsungBudsCodec.applySettingsAck(current, ack, model)?.let acceptedAck@{ reported ->
+                            val enabled = if (ack.commandId == SamsungBudsCodec.LOCK_TOUCHPAD) {
+                                !reported.touchpadLocked
+                            } else reported.voiceDetect
+                            if (!confirmToggle(ack.commandId, enabled)) return@acceptedAck
                             settings = reported
                             add(ProtocolEvent.FeatureStateChanged(reported.toDomain()))
                         }
@@ -299,6 +332,7 @@ internal class SamsungBuds2ProProtocolSession(
         val level = report.case
         if (level != 0) {
             caseZeroSince = null
+            sparseZeroPair = false
             if (level != null) lastCasePercent = level
             return ProtocolEvent.FeatureStateChanged(feature)
         }
@@ -306,13 +340,20 @@ internal class SamsungBuds2ProProtocolSession(
         // A burst of zeros during placement changes is not proof of an empty case.
         val now = elapsedMs()
         val since = caseZeroSince
+        val gap = since?.let { now - it }
         if (side != null) {
             caseZeroSince = null
-        } else if (lastCasePercent == 0 || (since != null && now - since in CASE_ZERO_CONFIRM_MS..CASE_ZERO_MAX_MS)) {
+            sparseZeroPair = false
+        } else if (lastCasePercent == 0 || (gap != null && gap in CASE_ZERO_CONFIRM_MS..CASE_ZERO_MAX_MS) ||
+            (sparseZeroPair && gap != null && gap > CASE_ZERO_MAX_MS && gap <= CASE_SPARSE_MAX_MS)
+        ) {
             lastCasePercent = 0
             caseZeroSince = null
+            sparseZeroPair = false
             return ProtocolEvent.FeatureStateChanged(feature)
-        } else if (since == null || now - since > CASE_ZERO_MAX_MS) {
+        } else if (gap == null || gap > CASE_ZERO_MAX_MS) {
+            // Sparse reports require three samples. Never combine readings minutes apart.
+            sparseZeroPair = gap != null && gap <= CASE_SPARSE_MAX_MS
             caseZeroSince = now
         }
 
@@ -347,6 +388,8 @@ internal class SamsungBuds2ProProtocolSession(
 
     override fun reset() {
         decoder.reset()
+        toggleWrites.clear()
+        sparseZeroPair = false
         lastCasePercent = null
         caseZeroSince = null
         pendingNoise = null
@@ -388,6 +431,8 @@ internal class SamsungBuds2ProProtocolSession(
     private companion object {
         const val CASE_ZERO_CONFIRM_MS = 3_000L
         const val CASE_ZERO_MAX_MS = 10_000L
+        const val CASE_SPARSE_MAX_MS = 60_000L
+        const val TOGGLE_CONFIRM_MS = 2_000L
         const val NOISE_CONFIRMATION_WINDOW_MS = 2_000L
         val THREE_STATE_NOISE_MODES = setOf(NoiseMode.ANC, NoiseMode.OFF, NoiseMode.TRANSPARENCY)
     }
