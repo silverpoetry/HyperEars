@@ -9,6 +9,7 @@ import dev.hyperears.integration.SamsungMiLinkPresentationIds
 internal object SamsungBuds2ProMiLinkCardAdapter : NativeAncToggleMiLinkCardAdapter(
     presentationId = SamsungMiLinkPresentationIds.BUDS2_PRO,
     modelLabel = "Samsung Galaxy Buds",
+    belowModes = true,
     toggles = listOf(SamsungTouchLockToggleSpec, SamsungVoiceDetectToggleSpec),
 )
 
