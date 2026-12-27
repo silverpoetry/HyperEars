@@ -37,6 +37,7 @@ Sony | Headphones Connect。
 | SWARMOO MO3 PRO | 轻链智能 | `com.example.tigerlistening` | 1 |
 | QCY | QCY | `com.qcymall.googleearphonesetup` | 1 |
 | QCY | QCY（中国版） | `com.qcymall.earphonesetup` | 2 |
+| QCY | QCY Audio | `com.qcy.audio` | 3 |
 | Sony | Sony \| Sound Connect | `com.sony.songpal.mdr` | 1 |
 | Technics EAH-AZ TWS | Technics Audio Connect | `com.panasonic.technicsaudioconnect` | 1 |
 | Sennheiser MOMENTUM 4 / ACCENTUM | Sennheiser Smart Control | `com.sonova.chb.control` | 1 |
@@ -85,6 +86,7 @@ Dreame 变体的候选包名未获安装验证，暂不登记。
 |---|---|
 | Bose（中国版） | 实机 PackageManager：已安装 15.7.0（16270），包名为 `com.bose.bosemusic.china`，Launcher 入口可解析；国际版包名不存在 |
 | QCY（中国版） | [小米应用商店](https://app.mi.com/details?id=com.qcymall.earphonesetup)列出的包名与开发者 |
+| QCY Audio | 实机 PackageManager：从小米应用商店安装 1.2.3，包名 `com.qcy.audio`，Launcher 入口可解析；QCY MeloBuds N20 由该 App 控制 |
 | EDIFIER ConneX | [Edifier 发布的 Google Play 页面](https://play.google.com/store/apps/details?id=com.edifier.edifierconnex) |
 | 智慧生活 / AI Life | [小米应用商店包名](https://app.mi.com/details?id=com.huawei.smarthome)，以及[华为耳机支持说明](https://consumer.huawei.com/en/support/content/en-us00759662/)中的 AI Life 用途 |
 
@@ -209,6 +211,9 @@ adb shell pm path com.vivo.vivotws
 
 命令返回 `package:.../base.apk` 表示该包存在；没有输出表示未安装。桌面显示名相同不代表包名
 相同，不应把未登记的重打包版本或第三方客户端加入 LSPosed 作用域。
+
+三星控制应用按已登记的 Galaxy Buds 通道和设备地址退避。连接失败、关闭、输入流结束或进程退出后释放对应耳机。
+其他品牌仍按控制应用进程判断。若三星插件未上报通道信息，沿用进程退避。
 
 主页接管状态显示“等待某 App 退出”时，表示 Bluetooth 进程已经收到该 App 的
 有效 Binder 登记并进入退避，不表示厂商 App 已经连接耳机。此时模式入口隐藏，仍保留系统

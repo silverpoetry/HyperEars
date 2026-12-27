@@ -82,6 +82,12 @@ object ControlAppCatalog {
         displayName = "QCY（中国版）",
     )
 
+    /** Current QCY controller; the MeloBuds N20 is managed by this package. */
+    val qcyAudio = ControlAppSpec(
+        packageName = "com.qcy.audio",
+        displayName = "QCY Audio",
+    )
+
     val technicsAudioConnect = ControlAppSpec(
         packageName = "com.panasonic.technicsaudioconnect",
         displayName = "Technics Audio Connect",
@@ -187,6 +193,7 @@ object ControlAppCatalog {
         sonySoundConnect,
         qcy,
         qcyChina,
+        qcyAudio,
         technicsAudioConnect,
         sennheiserSmartControl,
         huaweiSmartAudio,

@@ -10,6 +10,7 @@ import dev.hyperears.integration.AdapterSnapshot
 import dev.hyperears.integration.BatteryReading
 import dev.hyperears.integration.BatterySource
 import dev.hyperears.integration.ControlOwnership
+import dev.hyperears.integration.EarbudSide
 import dev.hyperears.integration.HeadsetFormFactor
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.integration.PrivateTransportState
@@ -187,7 +188,7 @@ object DeviceSessionUiProjector {
         val adapter = state.adapter
         val battery = state.batteryForDisplay
         state.singleBuds2ProEar?.let { ear ->
-            val label = if (battery.left.available) R.string.left_earbud else R.string.right_earbud
+            val label = if (state.singleBuds2ProSide == EarbudSide.LEFT) R.string.left_earbud else R.string.right_earbud
             add(ear.metric(localizedText(label)))
             return@buildList
         }
@@ -287,7 +288,7 @@ internal fun NoiseMode.displayName(): String = when (this) {
     NoiseMode.ANC -> localizedText(R.string.noise_cancellation)
     NoiseMode.OFF -> localizedText(R.string.off)
     NoiseMode.TRANSPARENCY -> localizedText(R.string.ambient)
-    NoiseMode.WIND -> localizedText(R.string.wind_noise_reduction)
+    NoiseMode.WIND -> localizedText(R.string.wind_noise_mode)
 }
 
 private fun NoiseMode.controlOrder(): Int = when (this) {

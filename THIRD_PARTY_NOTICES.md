@@ -127,6 +127,13 @@ SPP 握手、电量查询与三态噪声控制协议事实。Robin 参考固定�
 相关文档在引用处保留来源链接；HyperEars 根据互操作协议事实独立实现 WireCodec 与
 ProtocolSession，不复制上游程序、厂商资源或应用代码。上游文档采用 CC BY-SA 4.0。
 
+## QCY MeloBuds N20 调查
+
+本地 `QCY Audio` 1.2.3 APK 仅用于官方 App 的互操作取证；未从该 APK 复制代码、资源或重打包。
+[FCC RDR-BH25HT20AL](https://fccid.io/RDR-BH25HT20AL) 用于核对型号 `HT20` 与蓝牙认证。N20 的
+A002 双向协议来自官方 App 与本机耳机的互操作抓包，独立实现边界及复核范围见
+[`qcy-melobuds-n20-protocol.md`](docs/qcy-melobuds-n20-protocol.md)。
+
 ## MOONDROP 产品目录快照与客户端协议蒸馏
 
 - MOONDROP 公开产品 API 快照：
@@ -261,6 +268,7 @@ HyperEars 端到端实机验证复核。Channel 16、短模式帧和模式值的
 
 ## GalaxyBudsClient / Samsung Galaxy Buds protocol research
 
+- 佩戴状态及单耳控制字段参考 [GalaxyBudsClient 9896f5e](https://github.com/timschneeb/GalaxyBudsClient/tree/9896f5eac3bee0a45e4e29f1fceb265dce0935f7)。
 - timschneeb/GalaxyBudsClient: <https://github.com/timschneeb/GalaxyBudsClient>
 - Reviewed release: `5.1.2`（用户提供的源码归档，修订标识 `b39e90c`）
 - Family expansion review: `754b6fdfb1c151b022cece775c8aaad4eb185afa`（2026-10-03）

@@ -978,8 +978,6 @@ internal class MiLinkServiceHook : HookContext() {
             ?.let(MiLinkCardAdapterRegistry::resolve)
         val projectedMode = presentation?.projectNativeNoiseMode(state.noiseMode)
             ?: state.noiseMode
-        if (adapterIdentity(state)?.id?.startsWith("samsung") == true)
-            android.util.Log.i("HEBudsTrace", "card=${state.noiseMode} projected=$projectedMode")
         return MiLinkStateCodec.ancState(
             projectedMode?.let { state.withFeature(NoiseModeFeatureState(it)) } ?: state,
         )

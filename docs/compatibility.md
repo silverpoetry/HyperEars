@@ -73,7 +73,7 @@ Air3 Pro、3e 和其他 TWS 家族候选使用 GAIA RFCOMM 服务 `0837`，3e �
 
 - [Sony](sony-headphones-protocol.md) 的 WH 与 WF 代表不同产品。型号决定 RFCOMM v1/v2 优先级、整机或组件电量及环境声命令。查同代产品时加上完整前缀。
 - [Technics](technics-race-protocol.md) 先尝试 Airoha 厂商服务，再尝试标准 SPP。通道由 SDP 解析。AZ80 实机验证了组件电量与三态，模式以 `0x000A` 回读为准。其他型号的参考实现测试单独记录。
-- [Galaxy Buds](samsung-buds2-pro-protocol.md) 按官方名称或 SM-R 编号选型。Live 和 Pro 使用标准 SPP，其余已配置机型使用三星专属服务。自定义名称的型号提示还需专属服务佐证。仅命中专属服务时，先读取基础状态。Buds2 Pro 的原版反馈和维护版复核见[维护记录](maintenance-history.md)。
+- [Galaxy Buds](samsung-buds2-pro-protocol.md) 按官方名称或 SM-R 编号选型。Live 和 Pro 使用标准 SPP，其余已配置机型使用三星专属服务。自定义名称的型号提示还需专属服务佐证。仅命中专属服务时，先读取基础状态。摘下耳机时保留当前模式。触控总开关和语音检测按耳机回报显示，手势设置在 Galaxy Wearable 中调整。Buds2 Pro 的实测范围见[维护记录](maintenance-history.md)。
 
 ### 其他控制方式
 
@@ -81,6 +81,7 @@ Air3 Pro、3e 和其他 TWS 家族候选使用 GAIA RFCOMM 服务 `0837`，3e �
 | --- | --- |
 | [StarRing Ultra](starring-ultra-protocol.md) | 使用 GATT 特征 `7777/8888`，厂商 RFCOMM 为备用端点 |
 | NiceHCK YuanDao OriG in | 以型号名称选择候选，连接 RFCOMM 服务 `a100`，电量与模式分别确认 |
+| [QCY MeloBuds N20 / HT20](qcy-melobuds-n20-protocol.md) | 使用 A002 伴生端点。按耳机回报显示左右耳电量与降噪、关闭、通透。维护包已通过实机复核。 |
 | [QCY / Crossky](qcy-standard-gatt-protocol.md) | 先尝试音频设备上的 GATT 服务。需要独立控制端点时按 `0x521C` 扫描最多 8 秒，再核对关联地址或精确 `-APP` 名称 |
 | [Dreame / TheAstro FloS2](flos2-sport-protocol.md) | 使用 AC00 GATT，整机电量以 10% 为一档。标准、游泳、人声和增强音效按回读更新 |
 | [贝壳王子 MO3 PRO](swarmoo-mo3-protocol.md) | 两条特征各自确认状态。标准降噪写入自适应档。[单耳复核](https://github.com/silverpoetry/HyperEars/issues/97#issuecomment-7641694782)覆盖左右单耳及恢复双耳 |

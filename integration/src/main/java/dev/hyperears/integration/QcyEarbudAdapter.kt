@@ -11,6 +11,7 @@ abstract class QcyEarbudAdapter(
     override val controlApps: List<ControlAppSpec> = listOf(
         ControlAppCatalog.qcy,
         ControlAppCatalog.qcyChina,
+        ControlAppCatalog.qcyAudio,
     )
 
     override fun matches(identity: EarbudIdentity): Boolean = matchesFamily(identity)
@@ -105,6 +106,52 @@ class QcyCrosskyC50sAdapter : QcyStandardGattAdapter() {
         ) { identity ->
             if (!identity.standardHeadset || identity.nativeSystemEarbud) return@AdapterDefinition false
             identity.normalizedName in MODEL_NAMES
+        }
+    }
+}
+
+/** Exact N20 candidate. The N20 notification dialect and A002 GATT service are isolated from C50S. */
+class QcyMelobudsN20Adapter : QcyStandardGattAdapter() {
+    override val id: String = ID
+    override val displayName: String get() = definition.displayName
+    override val resolution: AdapterResolution = AdapterResolution.EXACT_MATCH
+
+    override val transports: List<EarbudTransportSpec> = listOf(
+        GattTransportSpec(
+            serviceUuid = SERVICE_UUID,
+            writeCharacteristicUuid = WRITE_CHARACTERISTIC_UUID,
+            notifyCharacteristicUuid = NOTIFY_CHARACTERISTIC_UUID,
+            writeMode = GattWriteMode.WITHOUT_RESPONSE,
+            notificationsRequired = true,
+            // The official session negotiates MTU 247 before the device answers application queries.
+            minimumMtu = 247,
+            peerSelection = GattPeerSelection.CompanionDevice(
+                filter = GattScanFilterSpec(manufacturerId = QCY_MANUFACTURER_ID),
+                matcher = QcyGattPeerMatcher,
+            ),
+            id = "qcy-n20-a002-companion-device",
+        ),
+    )
+
+    override fun createProtocolSession(): ProtocolSession = QcyMelobudsN20ProtocolSession()
+
+    override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
+
+    companion object {
+        const val ID = "qcy-melobuds-n20"
+        const val SERVICE_UUID = "0000a002-0000-1000-8000-00805f9b34fb"
+        const val WRITE_CHARACTERISTIC_UUID = "00000001-0000-1000-8000-00805f9b34fb"
+        const val NOTIFY_CHARACTERISTIC_UUID = "00000002-0000-1000-8000-00805f9b34fb"
+        private val MODEL_NAMES = setOf(
+            "qcymelobudsn20",
+            "melobudsn20",
+            "qcyht20",
+        )
+
+        internal val definition = AdapterDefinition(
+            ID, "QCY MeloBuds N20", AdapterResolution.EXACT_MATCH, ::QcyMelobudsN20Adapter,
+        ) { identity ->
+            identity.standardHeadset && !identity.nativeSystemEarbud && identity.normalizedName in MODEL_NAMES
         }
     }
 }

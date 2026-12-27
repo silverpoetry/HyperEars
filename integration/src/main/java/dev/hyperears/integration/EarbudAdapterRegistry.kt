@@ -140,6 +140,7 @@ object EarbudAdapterRegistry {
         add(Registration(huaweiGroup, HuaweiFreeClipAdapter.definition))
         add(Registration(huaweiGroup, HuaweiFreeClip2Adapter.definition))
         add(Registration(huaweiGroup, HuaweiFreebudsFamilyAdapter.definition))
+        add(Registration(qcyGroup, QcyMelobudsN20Adapter.definition))
         add(Registration(qcyGroup, QcyCrosskyC50sAdapter.definition))
         add(Registration(qcyGroup, QcyStandardGattAdapter.definition))
         add(Registration(flos2Group, TheAstroOpenProS2Adapter.definition))

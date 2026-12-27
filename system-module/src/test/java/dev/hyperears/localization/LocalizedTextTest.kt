@@ -16,31 +16,32 @@ internal object TestStrings : AppStrings {
     private val names = R.string::class.java.fields.associate { it.getInt(null) to it.name }
     private val plurals = R.plurals::class.java.fields.associate { it.getInt(null) to it.name }
 
-    val cardKeys = parser.parse(File(dir, "values/card_strings.xml")).getElementsByTagName("string").let { nodes ->
-        List(nodes.length) { (nodes.item(it) as Element).getAttribute("name") }
+    private val languages = parser.parse(File(dir, "xml/locales_config.xml")).getElementsByTagName("locale").let { tags ->
+        List(tags.length) { (tags.item(it) as Element).getAttribute("android:name") }
     }
 
-    val translations = listOf("en", "zh-Hans", "zh-Hant", "ja", "ko").associateWith { tag ->
-        val folder = when (tag) {
-            "en" -> "values"
-            "zh-Hans", "zh-Hant" -> "values-b+" + tag.replace('-', '+')
+    val translations = tables("strings.xml")
+    val cards = tables("card_strings.xml")
+
+    private fun tables(file: String) = languages.associateWith { tag ->
+        val folder = when {
+            tag == "en" -> "values"
+            '-' in tag -> "values-b+" + tag.replace('-', '+')
             else -> "values-$tag"
         }
         buildMap<String, String> {
-            for (file in listOf("strings.xml", "card_strings.xml")) {
-                val entries = parser.parse(File(dir, "$folder/$file")).documentElement.childNodes
-                for (i in 0 until entries.length) {
-                    val node = entries.item(i) as? Element ?: continue
-                    val key = node.getAttribute("name")
-                    if (node.tagName == "plurals") {
-                        val items = node.getElementsByTagName("item")
-                        for (j in 0 until items.length) {
-                            val item = items.item(j) as Element
-                            put(key + "." + item.getAttribute("quantity"), item.textContent)
-                        }
-                    } else if (node.getAttribute("translatable") != "false") {
-                        put(key, node.textContent.removeSurrounding("\"").replace("\\n", "\n"))
+            val entries = parser.parse(File(dir, "$folder/$file")).documentElement.childNodes
+            for (i in 0 until entries.length) {
+                val node = entries.item(i) as? Element ?: continue
+                val key = node.getAttribute("name")
+                if (node.tagName == "plurals") {
+                    val items = node.getElementsByTagName("item")
+                    for (j in 0 until items.length) {
+                        val item = items.item(j) as Element
+                        put(key + "." + item.getAttribute("quantity"), item.textContent)
                     }
+                } else if (node.getAttribute("translatable") != "false") {
+                    put(key, node.textContent.removeSurrounding("\"").replace("\\n", "\n"))
                 }
             }
         }
@@ -74,14 +75,24 @@ class LocalizedTextTest {
     fun applicationAndModuleTranslationsAgree() {
         val labels = mapOf("en" to "Settings", "zh-Hans" to "设置", "zh-Hant" to "設定",
             "ja" to "設定", "ko" to "설정")
-        val expected = TestStrings.translations.getValue("en").keys.filterNot { it.endsWith(".one") }.toSet()
-        for ((language, label) in labels) {
-            val strings = TestStrings.translations.getValue(language)
+        val base = TestStrings.translations.getValue("en")
+        val expected = base.keys.filterNot { it.endsWith(".one") }.toSet()
+        val cardKeys = TestStrings.cards.getValue("en").keys
+        val argument = Regex("""%\d+\$[a-zA-Z]""")
+        fun arguments(value: String) = argument.findAll(value).map { it.value }.sorted().toList()
+        for ((language, strings) in TestStrings.translations) {
+            val cards = TestStrings.cards.getValue(language)
             assertEquals(language, expected, strings.keys.filterNot { it.endsWith(".one") }.toSet())
-            assertEquals(label, strings.getValue("settings"))
-            assertTrue(strings.values.none(String::isBlank))
-            for (key in TestStrings.cardKeys) {
-                assertEquals(language + key, strings.getValue(key), CardText.text(key, language))
+            assertEquals(language, cardKeys, cards.keys)
+            assertTrue(strings.keys.intersect(cards.keys).isEmpty())
+            labels[language]?.let { assertEquals(it, strings.getValue("settings")) }
+            for ((key, text) in strings) {
+                assertTrue("$language/$key", text.isNotBlank())
+                assertEquals("$language/$key", arguments(base.getValue(key)), arguments(text))
+            }
+            for ((key, text) in cards) {
+                assertTrue("$language/$key", text.isNotBlank())
+                assertEquals("$language/$key", text, CardText.text(key, language))
             }
         }
         assertEquals("Game mode", CardText.text("game_mode", "unknown"))

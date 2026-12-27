@@ -112,6 +112,8 @@ node tools/validate-docs.mjs
 
 独立 PR 在 `changes/` 下提交简短的 Markdown 更新说明。发版时对照上一个正式版，按用户能用到的新功能、能感受到的改进和修复的问题整理到 `CHANGELOG.md`。同一功能的多次调整合并成一条，开发过程和测试步骤留在 PR 中。
 
+定稿前，逐项核对两个版本之间的提交和 `changes/` 中的说明。影响启动、耳机识别、重连或后台开销的重构，写清发生在哪个场景、减少了什么工作。引用性能数据时注明测量条件和指标。
+
 新增型号清单、安装或排障指南时，在更新日志中说明能查到什么，附上主仓库的完整链接，方便从两个发布渠道直接打开。GitHub 和 LSPosed 使用同一版发布说明。LSPosed 介绍页链接到主仓库的型号速查和实测记录。
 
 ### 维护兼容性和翻译
@@ -125,7 +127,9 @@ node tools/validate-docs.mjs
 `values-b+zh+Hans` 和 `values-b+zh+Hant`，韩语和日语用 `values-ko` 和 `values-ja`。
 带数量的文案使用 Android 的 `plurals`。MiLink 卡片的短标签放入各目录下的
 `card_strings.xml`。构建时按 [应用语言清单](system-module/src/main/res/xml/locales_config.xml)
-生成模块类加载器可读取的资源，卡片显示时按宿主语言选择。
+生成模块类加载器可读取的资源，卡片显示时按宿主语言选择。应用页面只使用
+`strings.xml` 中的 Android 资源。即使当前译文相同，页面里的模式名称与卡片开关也应各自命名，
+以便独立调整或移除。文档校验检查跨界引用，单元测试分别检查两份词表及其格式参数。
 
 ### 提交要求
 

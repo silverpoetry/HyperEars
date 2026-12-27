@@ -43,69 +43,12 @@ class SamsungBuds2ProAdapter(
         StandardControlRequestContract.extending { adapter, request ->
             val settings = adapter.runtimeState().features.get<SamsungBudsSettingsFeatureState>()
             settings != null && when (request) {
-                is SamsungControlRequest.SetAmbientVolume -> settings.optionalSettingsSupported && request.level in 0..3
-                is SamsungControlRequest.SetEqualizer -> settings.optionalSettingsSupported && request.preset in 0..4
-                is SamsungControlRequest.SetTouchHoldNoiseCycle,
-                is SamsungControlRequest.SetTouchHoldNoiseCycles ->
-                    settings.touchHoldLeftCycle != null && settings.touchHoldRightCycle != null
+                is SamsungControlRequest.SetTouchpadLock -> true
                 is SamsungControlRequest.SetVoiceDetect -> settings.voiceDetectSupported
-                is SamsungControlRequest.SetExtraHighAmbient -> settings.extraHighAmbientSupported
-                is SamsungControlRequest.SetTouchGesture -> settings.touchGesturesSupported
-                is SamsungControlRequest.SetOutsideDoubleTap -> settings.outsideDoubleTapSupported
-                is SamsungControlRequest.SetNoiseControlsWithOneEarbud,
-                is SamsungControlRequest.SetSeamlessConnection,
-                is SamsungControlRequest.SetSidetone -> settings.optionalSettingsSupported
-                is SamsungControlRequest.SetTouchpadLock,
-                is SamsungControlRequest.SetTouchHoldActions,
-                is SamsungControlRequest.SetTouchHoldAction,
-                -> true
                 else -> false
             }
         }
 
-    override fun controlPolicy(request: ControlRequest): ControlExecutionPolicy {
-        val current = runtimeState().features.get<SamsungBudsSettingsFeatureState>()
-            ?: return super.controlPolicy(request)
-        val actions = when (request) {
-            is SamsungControlRequest.SetTouchHoldActions -> request
-            is SamsungControlRequest.SetTouchHoldAction -> SamsungControlRequest.SetTouchHoldActions(
-                if (request.side == SamsungTouchSide.LEFT) request.action else current.displayedLeftAction,
-                if (request.side == SamsungTouchSide.RIGHT) request.action else current.displayedRightAction,
-            )
-            else -> null
-        }
-        val cycles = when (request) {
-            is SamsungControlRequest.SetTouchHoldNoiseCycles -> request
-            is SamsungControlRequest.SetTouchHoldNoiseCycle -> {
-                val left = if (request.side == SamsungTouchSide.LEFT) request.cycle else current.displayedLeftCycle
-                val right = if (request.side == SamsungTouchSide.RIGHT) request.cycle else current.displayedRightCycle
-                if (left == null || right == null) null else SamsungControlRequest.SetTouchHoldNoiseCycles(left, right)
-            }
-            else -> null
-        }
-        return when {
-            actions != null -> ControlExecutionPolicy(
-                confirmation = ControlConfirmationPolicy.PUBLISH_AFTER_WRITE,
-                commandGapMs = 0L,
-                stateAfterWrite = current.copy(
-                    requestedLeftAction = actions.left,
-                    requestedRightAction = actions.right,
-                    touchHoldActionsPending = true,
-                    touchHoldActionsTimedOut = false,
-                ),
-            )
-            cycles != null -> ControlExecutionPolicy(
-                confirmation = ControlConfirmationPolicy.PUBLISH_AFTER_WRITE,
-                stateAfterWrite = current.copy(
-                    requestedLeftCycle = cycles.left,
-                    requestedRightCycle = cycles.right,
-                    touchHoldCyclesPending = true,
-                    touchHoldCyclesTimedOut = false,
-                ),
-            )
-            else -> super.controlPolicy(request)
-        }
-    }
     override val noiseControlAvailable: Boolean
         get() = (protocolSession as SamsungBuds2ProProtocolSession).canAdjustNoise
 
@@ -207,128 +150,22 @@ object SamsungMiLinkPresentationIds {
 @Serializable
 @SerialName("samsung.buds_settings")
 data class SamsungBudsSettingsFeatureState(
-    val equalizerEnabled: Boolean,
-    val equalizerPreset: Int,
     val touchpadLocked: Boolean,
-    val singleTapEnabled: Boolean,
-    val doubleTapEnabled: Boolean,
-    val tripleTapEnabled: Boolean,
-    val touchHoldEnabled: Boolean,
-    val doubleTapCallEnabled: Boolean,
-    val touchHoldCallEnabled: Boolean,
-    val touchHoldLeftAction: SamsungTouchAction,
-    val touchHoldRightAction: SamsungTouchAction,
-    val ambientVolume: Int,
+    val voiceDetectSupported: Boolean,
     val voiceDetectEnabled: Boolean,
-    val noiseControlsWithOneEarbud: Boolean,
-    val seamlessConnectionEnabled: Boolean,
-    val outsideDoubleTapEnabled: Boolean,
-    val sidetoneEnabled: Boolean,
-    val extraHighAmbientEnabled: Boolean,
-    val touchHoldActionsPending: Boolean = false,
-    val touchHoldLeftCycle: SamsungNoiseCycle? = null,
-    val touchHoldRightCycle: SamsungNoiseCycle? = null,
-    val touchHoldCyclesPending: Boolean = false,
-    val requestedLeftAction: SamsungTouchAction? = null,
-    val requestedRightAction: SamsungTouchAction? = null,
-    val requestedLeftCycle: SamsungNoiseCycle? = null,
-    val requestedRightCycle: SamsungNoiseCycle? = null,
-    val touchHoldActionsTimedOut: Boolean = false,
-    val touchHoldCyclesTimedOut: Boolean = false,
-    val voiceDetectSupported: Boolean = true,
-    val extraHighAmbientSupported: Boolean = false,
-    val touchGesturesSupported: Boolean = true,
-    val outsideDoubleTapSupported: Boolean = true,
-    val optionalSettingsSupported: Boolean = true,
 ) : DeviceFeatureState {
     @Transient
     override val featureId: String = FEATURE_ID
-
-    val displayedLeftAction: SamsungTouchAction get() = requestedLeftAction ?: touchHoldLeftAction
-    val displayedRightAction: SamsungTouchAction get() = requestedRightAction ?: touchHoldRightAction
-    val displayedLeftCycle: SamsungNoiseCycle? get() = requestedLeftCycle ?: touchHoldLeftCycle
-    val displayedRightCycle: SamsungNoiseCycle? get() = requestedRightCycle ?: touchHoldRightCycle
-
-    // The wire command writes both ears, but an unchanged ear is already confirmed.
-    val leftActionPending: Boolean get() = touchHoldActionsPending &&
-        requestedLeftAction != null && requestedLeftAction != touchHoldLeftAction
-    val rightActionPending: Boolean get() = touchHoldActionsPending &&
-        requestedRightAction != null && requestedRightAction != touchHoldRightAction
 
     companion object { const val FEATURE_ID = "samsung.buds_settings" }
 }
 
 @Serializable
-enum class SamsungTouchGesture {
-    SINGLE_TAP,
-    DOUBLE_TAP,
-    TRIPLE_TAP,
-    TOUCH_AND_HOLD,
-    DOUBLE_TAP_CALL,
-    TOUCH_AND_HOLD_CALL,
-}
-
-@Serializable
-enum class SamsungTouchAction(val wire: Int) {
-    VOICE_ASSISTANT(1),
-    NOISE_CONTROL(2),
-    VOLUME(3),
-    SPOTIFY(4),
-}
-
-@Serializable
-enum class SamsungTouchSide { LEFT, RIGHT }
-
-@Serializable
-enum class SamsungNoiseCycle(val mask: Int) {
-    ANC_AMBIENT(6), ANC_OFF(5), AMBIENT_OFF(3),
-}
-
-@Serializable
 sealed interface SamsungControlRequest : ControlRequest {
-    @Serializable @SerialName("samsung.set_ambient_volume")
-    data class SetAmbientVolume(val level: Int) : SamsungControlRequest
-    @Serializable @SerialName("samsung.set_equalizer")
-    data class SetEqualizer(val enabled: Boolean, val preset: Int) : SamsungControlRequest
     @Serializable @SerialName("samsung.set_touchpad_lock")
     data class SetTouchpadLock(val enabled: Boolean) : SamsungControlRequest
-    @Serializable @SerialName("samsung.set_touch_gesture")
-    data class SetTouchGesture(
-        val gesture: SamsungTouchGesture,
-        val enabled: Boolean,
-    ) : SamsungControlRequest
-    @Serializable @SerialName("samsung.set_touch_hold_actions")
-    data class SetTouchHoldActions(
-        val left: SamsungTouchAction,
-        val right: SamsungTouchAction,
-    ) : SamsungControlRequest
-    @Serializable @SerialName("samsung.set_touch_hold_noise_cycles")
-    data class SetTouchHoldNoiseCycles(
-        val left: SamsungNoiseCycle,
-        val right: SamsungNoiseCycle,
-    ) : SamsungControlRequest
-    @Serializable @SerialName("samsung.set_touch_hold_action")
-    data class SetTouchHoldAction(
-        val side: SamsungTouchSide,
-        val action: SamsungTouchAction,
-    ) : SamsungControlRequest
-    @Serializable @SerialName("samsung.set_touch_hold_noise_cycle")
-    data class SetTouchHoldNoiseCycle(
-        val side: SamsungTouchSide,
-        val cycle: SamsungNoiseCycle,
-    ) : SamsungControlRequest
     @Serializable @SerialName("samsung.set_voice_detect")
     data class SetVoiceDetect(val enabled: Boolean) : SamsungControlRequest
-    @Serializable @SerialName("samsung.set_one_earbud_noise_controls")
-    data class SetNoiseControlsWithOneEarbud(val enabled: Boolean) : SamsungControlRequest
-    @Serializable @SerialName("samsung.set_seamless_connection")
-    data class SetSeamlessConnection(val enabled: Boolean) : SamsungControlRequest
-    @Serializable @SerialName("samsung.set_outside_double_tap")
-    data class SetOutsideDoubleTap(val enabled: Boolean) : SamsungControlRequest
-    @Serializable @SerialName("samsung.set_sidetone")
-    data class SetSidetone(val enabled: Boolean) : SamsungControlRequest
-    @Serializable @SerialName("samsung.set_extra_high_ambient")
-    data class SetExtraHighAmbient(val enabled: Boolean) : SamsungControlRequest
 }
 
 internal class SamsungBuds2ProProtocolSession(
@@ -336,11 +173,6 @@ internal class SamsungBuds2ProProtocolSession(
     private val elapsedMs: () -> Long = { System.nanoTime() / 1_000_000L },
 ) : ProtocolSession {
     private val decoder = SamsungBudsCodec.Decoder()
-    private fun trace(message: String) {
-        // Android logging is unavailable in local JVM tests.
-        runCatching { android.util.Log.i("HEBudsTrace", message) }
-    }
-
     private var lastCasePercent: Int? = null
     private var caseZeroSince: Long? = null
     private var worn = 0
@@ -348,6 +180,9 @@ internal class SamsungBuds2ProProtocolSession(
     private var dualSync: SamsungBudsCodec.NoiseMode? = null
     private var pendingNoise: SamsungBudsCodec.NoiseMode? = null
     private var noiseDeadline = 0L
+    // ACKs carry a mode but no sequence number. Accept only the latest outstanding write.
+    private var expectedNoiseAck: SamsungBudsCodec.NoiseMode? = null
+    private var noiseWriteSeen = false
     private var singleEarEnabled = false
     val canAdjustNoise: Boolean
         get() = model == SamsungBudsCodec.Model.UNKNOWN || worn == 2 || (worn == 1 && singleEarEnabled)
@@ -355,163 +190,40 @@ internal class SamsungBuds2ProProtocolSession(
     private var handshakePublished = false
     private var managerInfoSent = false
     private var settings: SamsungBudsCodec.SettingsState? = null
-    private var pendingTouchHoldActions: Pair<Int, Int>? = null
-    private var pendingTouchHoldCycles: Pair<Int, Int>? = null
-    private var actionsDeadline = 0L
-    private var cyclesDeadline = 0L
-    private var actionsTimedOut = false
-    private var cyclesTimedOut = false
-    private val pendingGestures = mutableMapOf<SamsungTouchGesture, Boolean>()
-    private var pendingTouchLock: Boolean? = null
-    private var touchDeadline = 0L
-    private var outsideDoubleTapBeforeTouchLock: Boolean? = null
 
     override fun initialReadCommands(): List<ByteArray> = emptyList()
 
-    override fun encode(request: ControlRequest): List<ByteArray> {
-        // A new request can arrive after a quiet period with no status/ACK to
-        // expire old targets. Never replay those targets in a later command.
-        expirePending()
-        if (request is StandardControlRequest.SetNoiseMode && !canAdjustNoise) return emptyList()
-        val commands = encodeCurrent(request)
-        if (model == SamsungBudsCodec.Model.BUDS2_PRO && request is StandardControlRequest.SetNoiseMode &&
-            commands.isNotEmpty()
-        ) {
-            pendingNoise = request.mode.toSamsungMode()
-            noiseDeadline = elapsedMs() + NOISE_CONFIRMATION_WINDOW_MS
-            confirmedNoise = null
-            dualSync = null
-        }
-        return commands
-    }
-
-    private fun encodeCurrent(request: ControlRequest): List<ByteArray> = when (request) {
+    override fun encode(request: ControlRequest): List<ByteArray> = when (request) {
         StandardControlRequest.Refresh -> listOf(SamsungBudsCodec.managerInfoCommand())
-        is StandardControlRequest.SetNoiseMode -> request.mode.toSamsungMode()
-            ?.let { SamsungBudsCodec.noiseModeCommand(it, model) }?.let(::listOf).orEmpty()
-        is SamsungControlRequest.SetAmbientVolume ->
-            listOf(SamsungBudsCodec.packet(SamsungBudsCodec.AMBIENT_VOLUME, byteArrayOf(request.level.toByte())))
-        is SamsungControlRequest.SetEqualizer ->
-            listOf(SamsungBudsCodec.equalizerCommand(request.enabled, request.preset))
-        is SamsungControlRequest.SetTouchpadLock -> settings?.let { confirmed ->
-            val current = touchTarget(confirmed)
-            pendingTouchLock = request.enabled
-            touchDeadline = elapsedMs() + HOLD_CONFIRMATION_WINDOW_MS
-            buildList {
-                add(SamsungBudsCodec.touchpadLockCommand(request.enabled, current, model))
-                if (request.enabled && current.outsideDoubleTapSupported) {
-                    // Repeated lock requests must not replace the pre-lock preference
-                    // with the disabled value reported after the first request.
-                    if (outsideDoubleTapBeforeTouchLock == null) {
-                        outsideDoubleTapBeforeTouchLock = current.outsideDoubleTapEnabled
-                    }
-                    if (current.outsideDoubleTapEnabled) {
-                        add(SamsungBudsCodec.boolCommand(SamsungBudsCodec.OUTSIDE_DOUBLE_TAP, false))
-                    }
-                } else if (current.outsideDoubleTapSupported) {
-                    val restoreOutsideDoubleTap = outsideDoubleTapBeforeTouchLock
-                        ?: current.outsideDoubleTapEnabled
-                    // The disable ACK may still be in flight. When restoring a saved
-                    // preference, send it even if the last report still matches it.
-                    if (outsideDoubleTapBeforeTouchLock != null ||
-                        current.outsideDoubleTapEnabled != restoreOutsideDoubleTap) {
-                        add(
-                            SamsungBudsCodec.boolCommand(
-                                SamsungBudsCodec.OUTSIDE_DOUBLE_TAP,
-                                restoreOutsideDoubleTap,
-                            ),
-                        )
-                    }
-                    outsideDoubleTapBeforeTouchLock = null
+        is StandardControlRequest.SetNoiseMode -> if (canAdjustNoise) {
+            request.mode.toSamsungMode()?.let { mode ->
+                if (model == SamsungBudsCodec.Model.BUDS2_PRO) {
+                    expectedNoiseAck = mode
+                    noiseWriteSeen = true
+                    pendingNoise = mode
+                    noiseDeadline = elapsedMs() + NOISE_CONFIRMATION_WINDOW_MS
+                    confirmedNoise = null
+                    dualSync = null
                 }
-            }
+                listOf(SamsungBudsCodec.noiseModeCommand(mode, model))
+            }.orEmpty()
+        } else emptyList()
+        is SamsungControlRequest.SetTouchpadLock -> settings?.let {
+            listOf(SamsungBudsCodec.touchpadLockCommand(request.enabled, it, model))
         }.orEmpty()
-        is SamsungControlRequest.SetTouchGesture -> settings?.let { confirmed ->
-            pendingGestures[request.gesture] = request.enabled
-            touchDeadline = elapsedMs() + HOLD_CONFIRMATION_WINDOW_MS
-            val target = touchTarget(confirmed)
-            listOf(SamsungBudsCodec.touchpadLockCommand(target.touchpadLocked, target, model))
-        }.orEmpty()
-        is SamsungControlRequest.SetTouchHoldAction -> settings?.let { confirmed ->
-            val left = if (request.side == SamsungTouchSide.LEFT) request.action.wire
-                else pendingTouchHoldActions?.first ?: confirmed.touchHoldLeftAction
-            val right = if (request.side == SamsungTouchSide.RIGHT) request.action.wire
-                else pendingTouchHoldActions?.second ?: confirmed.touchHoldRightAction
-            encodeCurrent(SamsungControlRequest.SetTouchHoldActions(
-                SamsungTouchAction.entries.first { it.wire == left },
-                SamsungTouchAction.entries.first { it.wire == right },
-            ))
-        }.orEmpty()
-        is SamsungControlRequest.SetTouchHoldNoiseCycle -> settings?.let { confirmed ->
-            val left = if (request.side == SamsungTouchSide.LEFT) request.cycle.mask
-                else pendingTouchHoldCycles?.first ?: confirmed.touchHoldLeftCycle ?: return@let emptyList()
-            val right = if (request.side == SamsungTouchSide.RIGHT) request.cycle.mask
-                else pendingTouchHoldCycles?.second ?: confirmed.touchHoldRightCycle ?: return@let emptyList()
-            encodeCurrent(SamsungControlRequest.SetTouchHoldNoiseCycles(
-                SamsungNoiseCycle.entries.first { it.mask == left },
-                SamsungNoiseCycle.entries.first { it.mask == right },
-            ))
-        }.orEmpty()
-        is SamsungControlRequest.SetTouchHoldActions -> {
-            pendingTouchHoldActions = request.left.wire to request.right.wire
-            actionsDeadline = elapsedMs() + HOLD_CONFIRMATION_WINDOW_MS
-            actionsTimedOut = false
-            buildList {
-                add(SamsungBudsCodec.touchpadOptionsCommand(request.left.wire, request.right.wire))
-                // Match the reference client's action-change sequence. 0x88 is manager
-                // metadata, not a readback or a save command.
-                val current = settings
-                val leftCycle = pendingTouchHoldCycles?.first ?: current?.touchHoldLeftCycle
-                val rightCycle = pendingTouchHoldCycles?.second ?: current?.touchHoldRightCycle
-                if ((request.left == SamsungTouchAction.NOISE_CONTROL ||
-                        request.right == SamsungTouchAction.NOISE_CONTROL) &&
-                    leftCycle != null && rightCycle != null
-                ) {
-                    add(SamsungBudsCodec.touchHoldNoiseCyclesCommand(
-                        leftCycle, rightCycle,
-                    ))
-                }
-            }
-        }
-        is SamsungControlRequest.SetTouchHoldNoiseCycles -> {
-            pendingTouchHoldCycles = request.left.mask to request.right.mask
-            cyclesDeadline = elapsedMs() + HOLD_CONFIRMATION_WINDOW_MS
-            cyclesTimedOut = false
-            listOf(SamsungBudsCodec.touchHoldNoiseCyclesCommand(request.left.mask, request.right.mask))
-        }
-        is SamsungControlRequest.SetVoiceDetect ->
+        is SamsungControlRequest.SetVoiceDetect -> if (settings?.voiceDetect != null) {
             listOf(SamsungBudsCodec.boolCommand(SamsungBudsCodec.SET_DETECT_CONVERSATIONS, request.enabled))
-        is SamsungControlRequest.SetNoiseControlsWithOneEarbud ->
-            listOf(SamsungBudsCodec.boolCommand(SamsungBudsCodec.SET_ANC_WITH_ONE_EARBUD, request.enabled))
-        is SamsungControlRequest.SetSeamlessConnection ->
-            listOf(SamsungBudsCodec.seamlessConnectionCommand(request.enabled))
-        is SamsungControlRequest.SetOutsideDoubleTap ->
-            listOf(SamsungBudsCodec.boolCommand(SamsungBudsCodec.OUTSIDE_DOUBLE_TAP, request.enabled))
-        is SamsungControlRequest.SetSidetone ->
-            listOf(SamsungBudsCodec.boolCommand(SamsungBudsCodec.SET_SIDETONE, request.enabled))
-        is SamsungControlRequest.SetExtraHighAmbient ->
-            listOf(SamsungBudsCodec.boolCommand(SamsungBudsCodec.EXTRA_HIGH_AMBIENT, request.enabled))
+        } else emptyList()
         else -> emptyList()
     }
 
     override fun offer(bytes: ByteArray): List<ProtocolEvent> = buildList {
         decoder.offer(bytes).forEach { raw ->
             val frame = SamsungBudsCodec.parseFrame(raw) ?: return@forEach
-            // 诊断包只记录噪声模式和佩戴字段，不打印整帧。
-            val position = when (frame.id) {
-                0x60 -> 5
-                0x61 -> 6
-                0x77 -> 1
-                else -> null
+            if ((pendingNoise != null || expectedNoiseAck != null) && elapsedMs() >= noiseDeadline) {
+                pendingNoise = null
+                expectedNoiseAck = null
             }
-            if (position != null) {
-                val placement = frame.payload.getOrNull(position)?.toInt()?.and(255)?.toString(16)
-                val value = SamsungBudsCodec.parseNoiseMode(frame, model)
-                trace("rx=${frame.id.toString(16)} placement=$placement mode=$value")
-            }
-            // Expiry never converts a desired value into a confirmed device report.
-            val expired = expirePending()
-            var settingsPublished = false
             var accepted = false
             SamsungBudsCodec.parseBattery(frame, model)?.let { battery ->
                 val nextWorn = SamsungBudsCodec.wornCount(frame, battery) ?: 0
@@ -532,51 +244,40 @@ internal class SamsungBuds2ProProtocolSession(
                 add(batteryEvent(battery))
             }
             SamsungBudsCodec.parseNoiseMode(frame, model)?.let { mode ->
-                if (frame.id == SamsungBudsCodec.NOISE_CONTROLS_UPDATE || mode != dualSync) dualSync = null
+                if (model == SamsungBudsCodec.Model.BUDS2_PRO && noiseWriteSeen) {
+                    if (frame.id == SamsungBudsCodec.UNIVERSAL_ACK && mode != expectedNoiseAck) return@let
+                    if (mode == expectedNoiseAck || pendingNoise == null) {
+                        expectedNoiseAck = null
+                    }
+                }
+                if (frame.id != SamsungBudsCodec.EXTENDED_STATUS_UPDATED || mode != dualSync) dualSync = null
                 observeNoise(mode)
                 accepted = true
                 add(ProtocolEvent.CapabilitiesIdentified(false, noiseModes))
                 add(ProtocolEvent.FeatureStateChanged(NoiseModeFeatureState(mode.toDomain())))
             }
-            SamsungBudsCodec.parseExtendedStatus(frame, model)?.settings?.let { reported ->
-                accepted = true
-                confirmPending(reported)
+            SamsungBudsCodec.parseSettings(frame, model)?.let { reported ->
                 settings = reported
-                settingsPublished = true
                 add(ProtocolEvent.FeatureStateChanged(reported.toDomain()))
             }
             SamsungBudsCodec.parseAcknowledgement(frame)?.let { ack ->
                 when (ack.commandId) {
-                    noiseCommandId -> ack.parameters.firstOrNull()
-                        ?.toInt()?.and(0xFF)?.toSamsungNoiseMode()?.let { mode ->
-                            trace("ack=$mode")
-                            if (mode.toDomain() !in noiseModes) return@let
-                            observeNoise(mode)
-                            // A newer acknowledged control wins in a batched read.
-                            dualSync = null
-                            accepted = true
-                            add(ProtocolEvent.CapabilitiesIdentified(false, noiseModes))
-                            add(ProtocolEvent.FeatureStateChanged(NoiseModeFeatureState(mode.toDomain())))
+                    SamsungBudsCodec.SET_ANC_WITH_ONE_EARBUD -> {
+                        val value = ack.parameters.singleOrNull()?.toInt()
+                        if (model != SamsungBudsCodec.Model.UNKNOWN && model != SamsungBudsCodec.Model.BUDS_LIVE &&
+                            (value == 0 || value == 1) && settings != null
+                        ) {
+                            singleEarEnabled = value == 1
+                            add(ProtocolEvent.FeatureStateChanged(requireNotNull(settings).toDomain()))
                         }
-                    else -> settings?.applyAcknowledgement(ack)?.let { reported ->
-                        accepted = true
-                        confirmPending(reported,
-                            confirmActions = ack.commandId == SamsungBudsCodec.SET_TOUCHPAD_OPTION,
-                            confirmCycles = ack.commandId == SamsungBudsCodec.SET_TOUCH_AND_HOLD_NOISE_CONTROLS,
-                            confirmTouch = ack.commandId == SamsungBudsCodec.LOCK_TOUCHPAD,
-                            clearTimedOut = true,
-                        )
-                        if (ack.commandId == SamsungBudsCodec.SET_ANC_WITH_ONE_EARBUD) {
-                            singleEarEnabled = reported.noiseControlsWithOneEarbud
+                    }
+                    else -> settings?.let { current ->
+                        SamsungBudsCodec.applySettingsAck(current, ack, model)?.let { reported ->
+                            settings = reported
+                            add(ProtocolEvent.FeatureStateChanged(reported.toDomain()))
                         }
-                        settings = reported
-                        settingsPublished = true
-                        add(ProtocolEvent.FeatureStateChanged(reported.toDomain()))
                     }
                 }
-            }
-            if (expired && !settingsPublished) settings?.let {
-                add(ProtocolEvent.FeatureStateChanged(it.toDomain()))
             }
             if (accepted && !handshakePublished) {
                 handshakePublished = true
@@ -587,7 +288,12 @@ internal class SamsungBuds2ProProtocolSession(
 
     private fun batteryEvent(report: SamsungBudsCodec.BatteryState): ProtocolEvent.FeatureStateChanged {
         val live = report.toDomain()
-        val feature = BatteryFeatureState(live, report.singleConnected)
+        val side = when (report.singleSide) {
+            SamsungBudsCodec.ConnectedSide.LEFT -> EarbudSide.LEFT
+            SamsungBudsCodec.ConnectedSide.RIGHT -> EarbudSide.RIGHT
+            null -> null
+        }
+        val feature = BatteryFeatureState(live, side)
         if (model != SamsungBudsCodec.Model.BUDS2_PRO) return ProtocolEvent.FeatureStateChanged(feature)
 
         val level = report.case
@@ -600,16 +306,14 @@ internal class SamsungBuds2ProProtocolSession(
         // A burst of zeros during placement changes is not proof of an empty case.
         val now = elapsedMs()
         val since = caseZeroSince
-        if (report.singleConnected) {
+        if (side != null) {
             caseZeroSince = null
-        } else if (lastCasePercent == 0 || (since != null && now - since >= CASE_ZERO_CONFIRM_MS)) {
-            if (lastCasePercent != 0) trace("caseZero=confirmed")
+        } else if (lastCasePercent == 0 || (since != null && now - since in CASE_ZERO_CONFIRM_MS..CASE_ZERO_MAX_MS)) {
             lastCasePercent = 0
             caseZeroSince = null
             return ProtocolEvent.FeatureStateChanged(feature)
-        } else if (since == null) {
+        } else if (since == null || now - since > CASE_ZERO_MAX_MS) {
             caseZeroSince = now
-            trace("caseZero=held previous=$lastCasePercent")
         }
 
         // Neither a provisional zero nor a cached level is a fresh low-battery observation.
@@ -629,7 +333,9 @@ internal class SamsungBuds2ProProtocolSession(
     override fun drainImmediateCommands(): List<ByteArray> {
         val mode = dualSync ?: return emptyList()
         dualSync = null
-        trace("dualSync=$mode")
+        expectedNoiseAck = mode
+        noiseDeadline = elapsedMs() + NOISE_CONFIRMATION_WINDOW_MS
+        noiseWriteSeen = true
         return listOf(SamsungBudsCodec.noiseModeCommand(mode, model))
     }
 
@@ -645,6 +351,8 @@ internal class SamsungBuds2ProProtocolSession(
         caseZeroSince = null
         pendingNoise = null
         noiseDeadline = 0L
+        expectedNoiseAck = null
+        noiseWriteSeen = false
         confirmedNoise = null
         dualSync = null
         worn = 0
@@ -652,80 +360,7 @@ internal class SamsungBuds2ProProtocolSession(
         handshakePublished = false
         managerInfoSent = false
         settings = null
-        outsideDoubleTapBeforeTouchLock = null
-        pendingTouchHoldActions = null
-        pendingTouchHoldCycles = null
-        pendingGestures.clear()
-        pendingTouchLock = null
-        actionsTimedOut = false
-        cyclesTimedOut = false
     }
-
-    private fun confirmPending(
-        reported: SamsungBudsCodec.SettingsState,
-        confirmActions: Boolean = true,
-        confirmCycles: Boolean = true,
-        confirmTouch: Boolean = true,
-        clearTimedOut: Boolean = false,
-    ) {
-        if (confirmActions && pendingTouchHoldActions ==
-                (reported.touchHoldLeftAction to reported.touchHoldRightAction)) {
-            pendingTouchHoldActions = null
-            actionsTimedOut = false
-        }
-        if (confirmCycles && pendingTouchHoldCycles ==
-                (reported.touchHoldLeftCycle to reported.touchHoldRightCycle)) {
-            pendingTouchHoldCycles = null
-            cyclesTimedOut = false
-        }
-        if (clearTimedOut && confirmActions && pendingTouchHoldActions == null) actionsTimedOut = false
-        if (clearTimedOut && confirmCycles && pendingTouchHoldCycles == null) cyclesTimedOut = false
-        if (confirmTouch) {
-            if (pendingTouchLock == reported.touchpadLocked) pendingTouchLock = null
-            pendingGestures.entries.removeAll { (gesture, enabled) -> reported.gestureValue(gesture) == enabled }
-        }
-    }
-
-    private fun expirePending(): Boolean {
-        val now = elapsedMs()
-        if (now >= noiseDeadline) pendingNoise = null
-        var changed = false
-        if (pendingTouchHoldActions != null && now >= actionsDeadline) {
-            pendingTouchHoldActions = null
-            actionsTimedOut = true
-            changed = true
-        }
-        if (pendingTouchHoldCycles != null && now >= cyclesDeadline) {
-            pendingTouchHoldCycles = null
-            cyclesTimedOut = true
-            changed = true
-        }
-        if (now >= touchDeadline) {
-            pendingGestures.clear()
-            pendingTouchLock = null
-        }
-        return changed
-    }
-
-    private fun SamsungBudsCodec.SettingsState.gestureValue(gesture: SamsungTouchGesture): Boolean = when (gesture) {
-        SamsungTouchGesture.SINGLE_TAP -> singleTapEnabled
-        SamsungTouchGesture.DOUBLE_TAP -> doubleTapEnabled
-        SamsungTouchGesture.TRIPLE_TAP -> tripleTapEnabled
-        SamsungTouchGesture.TOUCH_AND_HOLD -> touchHoldEnabled
-        SamsungTouchGesture.DOUBLE_TAP_CALL -> doubleTapCallEnabled
-        SamsungTouchGesture.TOUCH_AND_HOLD_CALL -> touchHoldCallEnabled
-    }
-
-    private fun touchTarget(confirmed: SamsungBudsCodec.SettingsState): SamsungBudsCodec.SettingsState =
-        confirmed.copy(
-            touchpadLocked = pendingTouchLock ?: confirmed.touchpadLocked,
-            singleTapEnabled = pendingGestures[SamsungTouchGesture.SINGLE_TAP] ?: confirmed.singleTapEnabled,
-            doubleTapEnabled = pendingGestures[SamsungTouchGesture.DOUBLE_TAP] ?: confirmed.doubleTapEnabled,
-            tripleTapEnabled = pendingGestures[SamsungTouchGesture.TRIPLE_TAP] ?: confirmed.tripleTapEnabled,
-            touchHoldEnabled = pendingGestures[SamsungTouchGesture.TOUCH_AND_HOLD] ?: confirmed.touchHoldEnabled,
-            doubleTapCallEnabled = pendingGestures[SamsungTouchGesture.DOUBLE_TAP_CALL] ?: confirmed.doubleTapCallEnabled,
-            touchHoldCallEnabled = pendingGestures[SamsungTouchGesture.TOUCH_AND_HOLD_CALL] ?: confirmed.touchHoldCallEnabled,
-        )
 
     private fun SamsungBudsCodec.BatteryState.toDomain() = EarbudBattery(
         left = BatteryReading(left, leftCharging), right = BatteryReading(right, rightCharging),
@@ -736,74 +371,6 @@ internal class SamsungBuds2ProProtocolSession(
         SamsungBudsCodec.NoiseMode.ANC -> NoiseMode.ANC
         SamsungBudsCodec.NoiseMode.AMBIENT -> NoiseMode.TRANSPARENCY
     }
-    private fun Int.toSamsungNoiseMode(): SamsungBudsCodec.NoiseMode? =
-        SamsungBudsCodec.NoiseMode.entries.firstOrNull { it.wire == this }
-
-    private fun SamsungBudsCodec.SettingsState.applyAcknowledgement(
-        ack: SamsungBudsCodec.Acknowledgement,
-    ): SamsungBudsCodec.SettingsState? {
-        val value = ack.parameters.firstOrNull()?.toInt()?.and(0xFF) ?: return null
-        if (ack.commandId == SamsungBudsCodec.SET_DETECT_CONVERSATIONS && !voiceDetectSupported) return null
-        if (ack.commandId == SamsungBudsCodec.OUTSIDE_DOUBLE_TAP && !outsideDoubleTapSupported) return null
-        if (ack.commandId == SamsungBudsCodec.SET_TOUCH_AND_HOLD_NOISE_CONTROLS &&
-            (touchHoldLeftCycle == null || touchHoldRightCycle == null)) return null
-        if (ack.commandId in OPTIONAL_ACK_COMMANDS && !optionalSettingsSupported) return null
-        if (ack.commandId in BOOLEAN_ACK_COMMANDS && value !in 0..1) return null
-        if (ack.commandId == SamsungBudsCodec.LOCK_TOUCHPAD &&
-            (ack.parameters.size !in (if (model.legacyTouch) setOf(1) else setOf(1, 7)) ||
-                ack.parameters.any { it.toInt() !in 0..1 })) {
-            return null
-        }
-        return when (ack.commandId) {
-            SamsungBudsCodec.SET_DETECT_CONVERSATIONS -> copy(voiceDetectEnabled = value != 0)
-            SamsungBudsCodec.LOCK_TOUCHPAD -> copy(
-                // Buds2 Pro echoes the protocol's touch-enabled bit here. The command
-                // encodes a locked touchpad as 0 and an unlocked touchpad as 1.
-                touchpadLocked = if (model.legacyTouch) value == 1 else value == 0,
-                singleTapEnabled = ack.parameters.getOrNull(1)?.let { it.toInt() == 1 }
-                    ?: singleTapEnabled,
-                doubleTapEnabled = ack.parameters.getOrNull(2)?.let { it.toInt() == 1 }
-                    ?: doubleTapEnabled,
-                tripleTapEnabled = ack.parameters.getOrNull(3)?.let { it.toInt() == 1 }
-                    ?: tripleTapEnabled,
-                touchHoldEnabled = ack.parameters.getOrNull(4)?.let { it.toInt() == 1 }
-                    ?: touchHoldEnabled,
-                doubleTapCallEnabled = ack.parameters.getOrNull(5)?.let { it.toInt() == 1 }
-                    ?: doubleTapCallEnabled,
-                touchHoldCallEnabled = ack.parameters.getOrNull(6)?.let { it.toInt() == 1 }
-                    ?: touchHoldCallEnabled,
-            )
-            SamsungBudsCodec.SET_TOUCHPAD_OPTION -> {
-                val right = ack.parameters.getOrNull(1)?.toInt()?.and(0xFF) ?: return null
-                if (value !in 1..4 || right !in 1..4) return null
-                copy(touchHoldLeftAction = value, touchHoldRightAction = right)
-            }
-            SamsungBudsCodec.SET_TOUCH_AND_HOLD_NOISE_CONTROLS -> {
-                val p = ack.parameters
-                if (p.size != 6 || p.any { it.toInt() !in 0..1 }) return null
-                fun mask(offset: Int) = SamsungBudsCodec.parseNoiseCycle(
-                    (p[offset].toInt() shl 2) or (p[offset + 1].toInt() shl 1) or p[offset + 2].toInt(),
-                )
-                copy(touchHoldLeftCycle = mask(0) ?: return null,
-                    touchHoldRightCycle = mask(3) ?: return null)
-            }
-            SamsungBudsCodec.AMBIENT_VOLUME ->
-                if (value in 0..3) copy(ambientVolume = value) else null
-            SamsungBudsCodec.EQUALIZER -> if (value in 0..5) copy(
-                equalizerEnabled = value != 0,
-                equalizerPreset = (value - 1).coerceIn(0, 4),
-            ) else null
-            SamsungBudsCodec.SET_ANC_WITH_ONE_EARBUD ->
-                copy(noiseControlsWithOneEarbud = value != 0)
-            SamsungBudsCodec.SET_SEAMLESS_CONNECTION ->
-                copy(seamlessConnectionEnabled = value == 0)
-            SamsungBudsCodec.OUTSIDE_DOUBLE_TAP -> copy(outsideDoubleTapEnabled = value != 0)
-            SamsungBudsCodec.SET_SIDETONE -> copy(sidetoneEnabled = value != 0)
-            SamsungBudsCodec.EXTRA_HIGH_AMBIENT ->
-                if (extraHighAmbientSupported) copy(extraHighAmbientEnabled = value != 0) else null
-            else -> null
-        }
-    }
     private fun NoiseMode.toSamsungMode() = when (this) {
         NoiseMode.OFF -> SamsungBudsCodec.NoiseMode.OFF
         NoiseMode.ANC -> SamsungBudsCodec.NoiseMode.ANC
@@ -811,65 +378,17 @@ internal class SamsungBuds2ProProtocolSession(
         NoiseMode.WIND -> null
     }
     private fun SamsungBudsCodec.SettingsState.toDomain() = SamsungBudsSettingsFeatureState(
-        equalizerEnabled = equalizerEnabled,
-        equalizerPreset = equalizerPreset,
         touchpadLocked = touchpadLocked,
-        singleTapEnabled = singleTapEnabled,
-        doubleTapEnabled = doubleTapEnabled,
-        tripleTapEnabled = tripleTapEnabled,
-        touchHoldEnabled = touchHoldEnabled,
-        doubleTapCallEnabled = doubleTapCallEnabled,
-        touchHoldCallEnabled = touchHoldCallEnabled,
-        touchHoldLeftAction = SamsungTouchAction.entries.firstOrNull { it.wire == touchHoldLeftAction }
-            ?: SamsungTouchAction.NOISE_CONTROL,
-        touchHoldRightAction = SamsungTouchAction.entries.firstOrNull { it.wire == touchHoldRightAction }
-            ?: SamsungTouchAction.NOISE_CONTROL,
-        ambientVolume = ambientVolume,
-        voiceDetectEnabled = voiceDetectEnabled,
-        noiseControlsWithOneEarbud = noiseControlsWithOneEarbud,
-        seamlessConnectionEnabled = seamlessConnectionEnabled,
-        outsideDoubleTapEnabled = outsideDoubleTapEnabled,
-        sidetoneEnabled = sidetoneEnabled,
-        extraHighAmbientEnabled = extraHighAmbientEnabled,
-        touchHoldActionsPending = pendingTouchHoldActions != null,
-        touchHoldLeftCycle = SamsungNoiseCycle.entries.firstOrNull { it.mask == touchHoldLeftCycle },
-        touchHoldRightCycle = SamsungNoiseCycle.entries.firstOrNull { it.mask == touchHoldRightCycle },
-        touchHoldCyclesPending = pendingTouchHoldCycles != null,
-        requestedLeftAction = SamsungTouchAction.entries.firstOrNull { it.wire == pendingTouchHoldActions?.first },
-        requestedRightAction = SamsungTouchAction.entries.firstOrNull { it.wire == pendingTouchHoldActions?.second },
-        requestedLeftCycle = SamsungNoiseCycle.entries.firstOrNull { it.mask == pendingTouchHoldCycles?.first },
-        requestedRightCycle = SamsungNoiseCycle.entries.firstOrNull { it.mask == pendingTouchHoldCycles?.second },
-        touchHoldActionsTimedOut = actionsTimedOut,
-        touchHoldCyclesTimedOut = cyclesTimedOut,
-        voiceDetectSupported = voiceDetectSupported,
-        extraHighAmbientSupported = extraHighAmbientSupported,
-        touchGesturesSupported = touchGesturesSupported,
-        outsideDoubleTapSupported = outsideDoubleTapSupported,
-        optionalSettingsSupported = optionalSettingsSupported,
+        voiceDetectSupported = voiceDetect != null,
+        voiceDetectEnabled = voiceDetect == true,
     )
 
     private val noiseModes: Set<NoiseMode> get() = if (model.ambient) THREE_STATE_NOISE_MODES
         else setOf(NoiseMode.ANC, NoiseMode.OFF)
-    private val noiseCommandId: Int get() = if (model == SamsungBudsCodec.Model.BUDS_LIVE)
-        SamsungBudsCodec.SET_NOISE_REDUCTION else SamsungBudsCodec.NOISE_CONTROLS
-
     private companion object {
         const val CASE_ZERO_CONFIRM_MS = 3_000L
+        const val CASE_ZERO_MAX_MS = 10_000L
         const val NOISE_CONFIRMATION_WINDOW_MS = 2_000L
-        const val HOLD_CONFIRMATION_WINDOW_MS = 90_000L
-        val OPTIONAL_ACK_COMMANDS = setOf(
-            SamsungBudsCodec.AMBIENT_VOLUME, SamsungBudsCodec.EQUALIZER,
-            SamsungBudsCodec.SET_ANC_WITH_ONE_EARBUD, SamsungBudsCodec.SET_SEAMLESS_CONNECTION,
-            SamsungBudsCodec.SET_SIDETONE,
-        )
         val THREE_STATE_NOISE_MODES = setOf(NoiseMode.ANC, NoiseMode.OFF, NoiseMode.TRANSPARENCY)
-        val BOOLEAN_ACK_COMMANDS = setOf(
-            SamsungBudsCodec.SET_DETECT_CONVERSATIONS,
-            SamsungBudsCodec.SET_ANC_WITH_ONE_EARBUD,
-            SamsungBudsCodec.SET_SEAMLESS_CONNECTION,
-            SamsungBudsCodec.OUTSIDE_DOUBLE_TAP,
-            SamsungBudsCodec.SET_SIDETONE,
-            SamsungBudsCodec.EXTRA_HIGH_AMBIENT,
-        )
     }
 }

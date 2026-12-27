@@ -66,7 +66,7 @@ data class NativeHeadsetProjection(
                 left = onlyEar ?: if (single) battery.overall else battery.left,
                 right = if (single) unknown else battery.right,
                 chargingCase = if (single) unknown else battery.case,
-                hasLiveBattery = if (single) onlyEar != null || live.overall.available
+                hasLiveBattery = if (single) onlyEar?.available ?: live.overall.available
                 else live.left.available || live.right.available || live.case.available,
             )
         }

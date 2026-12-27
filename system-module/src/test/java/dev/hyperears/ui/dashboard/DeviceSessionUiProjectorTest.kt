@@ -9,6 +9,7 @@ import dev.hyperears.integration.ControlAppCatalog
 import dev.hyperears.integration.ControlOwnership
 import dev.hyperears.integration.DeviceLifecycle
 import dev.hyperears.integration.EarbudBattery
+import dev.hyperears.integration.EarbudSide
 import dev.hyperears.integration.EarbudCapabilities
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.HeadsetFormFactor
@@ -58,7 +59,14 @@ class DeviceSessionUiProjectorTest {
         for (isLeft in listOf(true, false)) {
             val reading = if (isLeft) EarbudBattery(left = left)
                 else EarbudBattery(right = right, case = BatteryReading(76, false))
-            val one = buds.withFeature(BatteryFeatureState(reading, singleConnected = true))
+            val side = if (isLeft) EarbudSide.LEFT else EarbudSide.RIGHT
+            val one = buds.withFeature(BatteryFeatureState(reading, side))
+            val missing = buds.withFeature(BatteryFeatureState(EarbudBattery(), side))
+            val placeholder = project(missing).batteries.single()
+            assertEquals(if (isLeft) "左耳" else "右耳", placeholder.label)
+            assertEquals("—", placeholder.value)
+            val popup = requireNotNull(dev.hyperears.presentation.NativeHeadsetProjection.from(missing))
+            assertTrue(popup.singleBattery && !popup.hasLiveBattery && !popup.showCaseInPopup)
             val unknown = buds.withBattery(reading)
             assertEquals(3, project(unknown).batteries.size)
             assertFalse(requireNotNull(dev.hyperears.presentation.NativeHeadsetProjection.from(unknown)).singleBattery)
