@@ -1,5 +1,18 @@
 # Third-party notices and research sources
 
+HyperEars 原创部分按 [GPL-3.0-only](LICENSE) 分发。应用内的“关于 → 开源与许可”可离线阅读本文件、
+GPL、LGPL 和 Apache 许可全文。依赖的源代码与参考资料链接由用户点击后打开。
+
+## 应用依赖
+
+- [AndroidX、Compose 与 Material 3](https://github.com/androidx/androidx) · Apache-2.0
+- [Kotlin](https://github.com/JetBrains/kotlin)、[Coroutines](https://github.com/Kotlin/kotlinx.coroutines)
+  和 [Serialization](https://github.com/Kotlin/kotlinx.serialization) · Apache-2.0
+- [libxposed Service](https://github.com/libxposed/service) · Apache-2.0。编译期使用的
+  [libxposed API](https://github.com/libxposed/api) 由运行环境提供。
+- [Miuix](#miuix) 与 [DexKit](#dexkit) 的版本、用途和许可范围见下文。
+  当前依赖版本见[版本目录](gradle/libs.versions.toml)。
+
 ## SWARMOO MO3 PRO device research
 
 [Issue #97](https://github.com/silverpoetry/HyperEars/issues/97) 的 ZaneZhang111 提供模式与电量
@@ -7,9 +20,6 @@
 HyperEars 根据其中的 UUID、帧格式、状态字段、MTU 与应答行为独立实现互操作协议，未复制
 附件测试程序代码，不分发抓包原件、厂商应用或资源。固件与验证边界见
 [协议说明](docs/swarmoo-mo3-protocol.md)。
-
-HyperEars 的原创代码整体按 GNU GPL-3.0-only 发布。以下项目为协议研究、行为对照或
-架构参考来源；HyperEars 不随 APK 分发它们的应用、反编译产物或品牌资源。
 
 ## OPPOPods
 
@@ -279,11 +289,6 @@ HyperEars 端到端实机验证复核。Channel 16、短模式帧和模式值的
 Core / Buds3 FE 的参考布局仍有 TODO，不把家族外推记为实测，不分发参考二进制或固件。
 不分发上游应用、界面、图片或三星品牌资源。
 
-## Android and LSPosed APIs
-
-- Android Open Source Project: <https://source.android.com/>
-- libxposed API: <https://github.com/libxposed/api>
-
 ## Miuix
 
 - compose-miuix-ui/miuix: <https://github.com/compose-miuix-ui/miuix>
@@ -306,16 +311,21 @@ HyperEars 仅接入自身三个顶层页面，未引入 KernelSU 的 Root 管理
 
 ## DexKit
 
-The compatibility resolvers for MiLink and the Xiaomi Bluetooth extension use DexKit to locate
-host methods when stable entry points and cached signatures are unavailable.
+HyperEars 使用 [DexKit 2.3.1](https://github.com/LuckyPray/DexKit/tree/2.3.1)
+定位 MiLink 与蓝牙扩展的方法。Copyright © LuckyPray。
+[上游许可说明](https://github.com/LuckyPray/DexKit/blob/2.3.1/README.md#license)按代码目录区分许可。
 
-- Project: <https://github.com/LuckyPray/DexKit>
-- License used by HyperEars: Apache License 2.0 (selected from the artifact's published
-  Apache-2.0/LGPL-3.0 license metadata)
-- HyperEars shares a single on-demand index across compatible searches during host initialization.
-  The index is released after discovery. Protocol sessions and card interactions use resolved methods.
+- [Core 源码](https://github.com/LuckyPray/DexKit/tree/2.3.1/Core) 适用
+  [GNU LGPL 3.0](https://github.com/LuckyPray/DexKit/blob/2.3.1/Core/LICENSE)。
+  APK 包含来自上游 AAR 的 `libdexkit.so`，详见[随包 LGPL 全文](system-module/src/main/assets/about/LGPL-3.0.txt)
+  和 [GNU GPL 3.0](LICENSE)。
+- 其余代码适用 [Apache License 2.0](https://github.com/LuckyPray/DexKit/blob/2.3.1/LICENSE)，
+  详见[随包 Apache 全文](system-module/src/main/assets/about/Apache-2.0.txt)。
 
-各依赖的二进制和许可证信息由 Gradle 依赖元数据及其上游项目提供。
+源代码对应提交 [57701b7](https://github.com/LuckyPray/DexKit/tree/57701b7fb0c1d2c20e71c0e8d93ffadac393f145)。
+如需使用修改后的库，可按上游构建说明生成 AAR，在
+[模块依赖](system-module/build.gradle.kts)中将 `implementation(libs.dexkit)` 换成本地 AAR，
+保留其所需依赖，使用自己的签名重新构建并安装。上游 LGPL 涵盖的库修改及为调试此类修改所需的逆向工程权利予以保留。
 
 ## Honor X5s Pro community contribution
 

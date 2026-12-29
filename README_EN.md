@@ -29,7 +29,7 @@ Use a rooted HyperOS device running Android 15 or later with LSPosed API 101 or 
 
 1. Install the APK, enable HyperEars in LSPosed and select the scopes below.
 2. Restart your device and connect the headset. Open HyperEars and tap ⓘ beside its name to check the selected adapter.
-3. Check the headset card in Device Center. You can also search by name, alias or model number in HyperEars under **About → Compatibility**.
+3. Check the headset card in Device Center. Under **About → Compatibility**, filter by brand or design and search by model, alias or feature. Tap a model for battery support, modes, protocol notes and test reports.
 
 | Feature | LSPosed scope |
 | --- | --- |
@@ -52,6 +52,8 @@ Follow [troubleshooting](docs/troubleshooting.md) and include the firmware, head
 Remove personal Bluetooth addresses, account details and credentials from logs and screenshots before sharing them.
 
 ## Contributing and licensing
+
+**About → Contributors** links to community profiles. **About → Open source and licenses** includes offline license texts and third-party notices.
 
 See the [contribution guide](CONTRIBUTING.md), [project scope](docs/project-scope.md) and [system architecture](docs/system-module-architecture.md).
 For interface changes, see the [dashboard](docs/dashboard-ui-architecture.md), [motion and rendering](docs/interface-motion.md) and [native prompts](docs/native-headset-integration-design.md).

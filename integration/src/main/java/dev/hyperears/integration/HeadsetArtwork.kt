@@ -101,6 +101,8 @@ enum class HeadsetShape(id: HeadsetArtworkId, form: HeadsetFormFactor = HeadsetF
             )
         }
 
+        fun registered(adapterId: String): HeadsetShape? = byModel[adapterId]
+
         fun fromArtwork(id: HeadsetArtworkId): HeadsetShape? = byArtwork[id]
 
         fun forModel(form: HeadsetFormFactor, id: String?): HeadsetShape =

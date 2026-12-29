@@ -60,5 +60,11 @@ internal fun catalogLabel(key: String): Int = when (key) {
     "swarmoo" -> R.string.swarmoo
     "w820_w830_w860_series" -> R.string.w820_w830_w860_series
     "zzz_angels_ows" -> R.string.zzz_angels_ows
+    "case_alert_credit" -> R.string.case_alert_credit
+    "dailing_t3_credit" -> R.string.dailing_t3_credit
+    "popup_credit" -> R.string.popup_credit
+    "project_documentation" -> R.string.project_documentation
+    "project_maintenance" -> R.string.project_maintenance
+    "translation_ko_en" -> R.string.translation_ko_en
     else -> error("Unknown compatibility label: $key")
 }

@@ -1,6 +1,5 @@
 package dev.hyperears.ui.settings
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -20,9 +19,10 @@ import dev.hyperears.integration.HeadsetShape
 import dev.hyperears.settings.HeadsetAppearance
 import dev.hyperears.settings.HeadsetFinish
 import dev.hyperears.ui.components.HeadsetColorPicker
+import dev.hyperears.ui.components.label
 import dev.hyperears.ui.theme.UiStyle
-import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
 
 @Composable
 internal fun HeadsetPreviewScreen(style: UiStyle, onNavigateBack: () -> Unit) {
@@ -72,17 +72,3 @@ internal fun ShapeChoice(
         onSelected = onSelect,
     )
 }
-
-@get:StringRes
-private val HeadsetShape.label: Int
-    get() = when (this) {
-        HeadsetShape.IN_EAR -> R.string.headset_shape_in_ear
-        HeadsetShape.OPEN_STEM -> R.string.headset_shape_open_stem
-        HeadsetShape.BUD -> R.string.headset_shape_bud
-        HeadsetShape.BEAN -> R.string.headset_shape_bean
-        HeadsetShape.CLIP -> R.string.headset_shape_clip
-        HeadsetShape.RING -> R.string.headset_shape_ring
-        HeadsetShape.HOOK -> R.string.headset_shape_hook
-        HeadsetShape.OVER_EAR -> R.string.headset_shape_over_ear
-        HeadsetShape.NECKBAND -> R.string.headset_shape_neckband
-    }

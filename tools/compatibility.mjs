@@ -58,6 +58,7 @@ export function renderCatalog() {
   const aliases = [];
   for (const row of records(resources + "/compatibility.tsv")) {
     const { id, brand, model, evidence, battery, controls, source, form } = row;
+    if (!/^[a-z0-9-]+\.md$/.test(source)) throw Error("Unexpected protocol path: " + source);
     const title = display(brand);
     const name = display(model);
     const identity = (title + "/" + name).toLowerCase();
@@ -93,6 +94,22 @@ export function renderCatalog() {
       "[" + row.commit + "](https://github.com/silverpoetry/HyperEars/commit/" + row.commit + ")";
     const environment = row.environment === "-" ? "—" : row.environment;
     lines.push("| " + [modelNames.get(row.id), row.feature, row.status, environment, ref, "[详情](" + row.source + ")"].join(" | ") + " |");
+  }
+  const contributors = records(resources + "/contributors.tsv");
+  const credits = new Set();
+  for (const { login, work, pull, models } of contributors) {
+    if (!/^[A-Za-z0-9-]+$/.test(login) || !/^(-|[1-9]\d*)$/.test(pull)) {
+      throw Error("Invalid contributor or PR for " + login);
+    }
+    const identity = login.toLowerCase() + "/" + pull;
+    if (credits.has(identity)) throw Error("Duplicate contribution " + identity);
+    credits.add(identity);
+    display(work);
+    if (models === "-") continue;
+    if (pull === "-") throw Error("Model contribution needs a source PR: " + login);
+    for (const id of models.split(",")) {
+      if (!modelNames.has(id)) throw Error("Unknown model in contributors.tsv: " + id);
+    }
   }
   if (missingEvidence.size) throw Error("Missing records in docs/verification.tsv: " + [...missingEvidence].join(", "));
   return lines.join("\n") + "\n";

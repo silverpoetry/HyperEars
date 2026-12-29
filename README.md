@@ -29,7 +29,7 @@ HyperEars 支持以下品牌的部分型号。点击品牌，查看对应耳机�
 
 1. 安装 APK，在 LSPosed 启用 HyperEars，勾选下表中需要的作用域。
 2. 重启设备，连接耳机。打开 HyperEars，点击耳机名称旁的 ⓘ 查看识别结果。
-3. 打开融合设备中心，核对耳机卡片。也可以在 HyperEars「关于 → 兼容性」里搜索耳机名称、别名或型号代码。
+3. 打开融合设备中心，核对耳机卡片。在 HyperEars「关于 → 兼容性」中按品牌、款式或功能筛选，点开型号查看电量、模式、协议和实测来源。
 
 | 要使用的功能 | 在 LSPosed 勾选 |
 | --- | --- |
@@ -56,6 +56,7 @@ HyperEars 支持以下品牌的部分型号。点击品牌，查看对应耳机�
 [贡献指南](CONTRIBUTING.md) · [项目范围](docs/project-scope.md) · [系统架构](docs/system-module-architecture.md) · [看板](docs/dashboard-ui-architecture.md) · [界面动效](docs/interface-motion.md) · [原生提示](docs/native-headset-integration-design.md) · [签名和发布](docs/release-signing.md)
 
 协议和实测记录按型号列在[兼容性文档](docs/compatibility.md)。
+「关于 → 贡献者」列出参与适配、翻译与开发的社区成员。「关于 → 开源与许可」可离线查阅许可全文和第三方声明。
 
 ## 品牌与商标声明
 

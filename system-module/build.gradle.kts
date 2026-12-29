@@ -134,7 +134,32 @@ tasks.configureEach {
     if (name == "lintAnalyzeRelease") mustRunAfter("lintAnalyzeDebug")
 }
 
+@CacheableTask
+abstract class GenerateAboutAssets : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val documents: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun copyDocuments() {
+        val folder = output.get().asFile.resolve("about")
+        folder.mkdirs()
+        documents.files.forEach { it.copyTo(folder.resolve(it.name), overwrite = true) }
+    }
+}
+
 androidComponents.onVariants { variant ->
+    val about = tasks.register<GenerateAboutAssets>(
+        "generate" + variant.name.replaceFirstChar { it.uppercase() } + "AboutAssets",
+    ) {
+        documents.from(rootProject.file("LICENSE"), rootProject.file("THIRD_PARTY_NOTICES.md"),
+            rootProject.file("docs/verification.tsv"))
+    }
+    variant.sources.assets?.addGeneratedSourceDirectory(about, GenerateAboutAssets::output)
+
     val files = layout.projectDirectory.dir("src/main/res").asFileTree.matching {
         include("values*/card_strings.xml", "xml/locales_config.xml")
     }

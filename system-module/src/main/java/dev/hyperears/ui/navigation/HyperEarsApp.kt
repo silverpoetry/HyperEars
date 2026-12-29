@@ -29,8 +29,10 @@ import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.withFinish
 import dev.hyperears.ui.about.AboutScreen
 import dev.hyperears.ui.about.CompatibilityScreen
-import dev.hyperears.ui.about.MiuixAboutScreen
-import dev.hyperears.ui.about.MiuixCompatibilityScreen
+import dev.hyperears.ui.about.ContributorsScreen
+import dev.hyperears.ui.about.LegalTextScreen
+import dev.hyperears.ui.about.LicensesScreen
+import dev.hyperears.ui.about.ModelScreen
 import dev.hyperears.ui.components.MiuixDialog
 import dev.hyperears.ui.dashboard.DashboardRuntimeState
 import dev.hyperears.ui.dashboard.DashboardScreen
@@ -119,11 +121,8 @@ fun HyperEarsApp(
                             bottomContentPadding = inset,
                         )
                         TopLevelDestination.ABOUT -> {
-                            val open = { stack.open(AppRoute.Home, AppRoute.Compatibility) }
-                            when (uiPreferences.style) {
-                                UiStyle.MIUIX -> MiuixAboutScreen(updates, onCheckUpdates, onOpenRelease, open, inset)
-                                UiStyle.MATERIAL3 -> AboutScreen(updates, onCheckUpdates, onOpenRelease, open, inset)
-                            }
+                            val open: (AppRoute) -> Unit = { stack.open(AppRoute.Home, it) }
+                            AboutScreen(updates, onCheckUpdates, onOpenRelease, open, inset, uiPreferences.style)
                         }
                     }
                 }
@@ -191,10 +190,27 @@ fun HyperEarsApp(
         }
         entry<AppRoute.Compatibility>(contentKey = { "compatibility" }) { page ->
             PageLayer {
-                when (uiPreferences.style) {
-                    UiStyle.MIUIX -> MiuixCompatibilityScreen { stack.backFrom(page) }
-                    UiStyle.MATERIAL3 -> CompatibilityScreen { stack.backFrom(page) }
+                CompatibilityScreen(uiPreferences.style, { stack.open(page, AppRoute.Model(it)) }) {
+                    stack.backFrom(page)
                 }
+            }
+        }
+        entry<AppRoute.Model>(contentKey = { "model:${it.id}" }) { page ->
+            PageLayer { ModelScreen(page.id, uiPreferences.style) { stack.backFrom(page) } }
+        }
+        entry<AppRoute.Contributors>(contentKey = { "contributors" }) { page ->
+            PageLayer { ContributorsScreen(uiPreferences.style) { stack.backFrom(page) } }
+        }
+        entry<AppRoute.Licenses>(contentKey = { "licenses" }) { page ->
+            PageLayer {
+                LicensesScreen(uiPreferences.style, { stack.open(page, AppRoute.LegalText(it)) }) {
+                    stack.backFrom(page)
+                }
+            }
+        }
+        entry<AppRoute.LegalText>(contentKey = { "legal:${it.document}" }) { page ->
+            PageLayer {
+                LegalTextScreen(page.document, uiPreferences.style) { stack.backFrom(page) }
             }
         }
     }

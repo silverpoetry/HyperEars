@@ -127,7 +127,9 @@ node tools/validate-docs.mjs
 1. 在 [compatibility.tsv](system-module/src/main/resources/hyperears/compatibility.tsv) 记录型号、搜索别名、适配器 ID、形态、证据和能力。条目 ID 稳定，多个注册项用逗号分开，零售别名用竖线分开。系列型号可共用同一个注册项。
 2. 固定型号直接写原名。可翻译的品牌和说明以 `@` 引用文本键，控制说明直接写键名。同步维护[五种语言的 Android 资源](system-module/src/main/res)及格式参数。目录里引用的新文本键还要在 [CatalogLabels.kt](system-module/src/main/java/dev/hyperears/ui/about/CatalogLabels.kt) 中对应到资源 ID。
 3. 在协议页记录触发条件和例外。标为“实机验证”或“原版实测”的条目在 [verification.tsv](docs/verification.tsv) 按功能列出复核范围、测试环境、测试提交和证据链接。环境或提交未注明时填 `-`。区分厂商 App 抓包、原版测试和维护版测试。
-4. 运行 `node tools/compatibility.mjs` 更新 [型号速查](docs/models.md)，然后执行文档校验与单元测试。注册表决定协议候选，目录只描述潜在支持。
+4. 将可核实的贡献写入 [contributors.tsv](system-module/src/main/resources/hyperears/contributors.tsv)。每行记录公开 GitHub 用户名、贡献内容、PR 编号和相关目录条目 ID。多项 ID 用逗号分隔，跨型号贡献填 `-`。项目维护者单独登记。仅使用公开署名，保留原始贡献 PR 和实测链接。
+5. 新增直接依赖时核对实际使用版本的许可文件、适用目录和分发材料。同步更新应用“开源与许可”和第三方声明。DexKit 升级时复查 Core 与其他目录的许可范围及随包原文。
+6. 运行 `node tools/compatibility.mjs` 更新 [型号速查](docs/models.md)，然后执行文档校验与单元测试。注册表决定协议候选，目录只描述潜在支持。
 
 应用文案放入 `strings.xml`。英语用默认目录 `values`，简体中文和繁体中文分别用
 `values-b+zh+Hans` 和 `values-b+zh+Hant`，韩语和日语用 `values-ko` 和 `values-ja`。
