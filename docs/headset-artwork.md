@@ -26,7 +26,7 @@
 
 | 款式 | 识别特征 | 参考机型及依据 |
 | --- | --- | --- |
-| 入耳式 IN_EAR | 带柄，有耳帽 | [vivo TWS 3e](https://www.vivo.com/eu/products/tws-3e)、[OnePlus Buds 4](https://www.oneplus.com/us/oneplus-buds-4/specs)、[OPPO Enco X3](https://www.oppo.com/cn/accessories/oppo-enco-x3/)、[三星 Buds3 Pro、3 FE](https://www.samsung.com/us/support/answer/ANS10003519/) |
+| 入耳式 IN_EAR | 带柄，有耳帽 | [vivo TWS 3e](https://www.vivo.com/eu/products/tws-3e)、[OnePlus Buds 4](https://www.oneplus.com/us/oneplus-buds-4/specs)、[OPPO Enco X3](https://www.oppo.com/cn/accessories/oppo-enco-x3/)、[三星 Buds3 Pro、3 FE](https://www.samsung.com/us/support/answer/ANS10003519/) [竹林鸟风铃 T60](https://www.jiemian.com/article/14199457.html) 使用带耳帽的入耳式外观。 |
 | 半入耳式 OPEN_STEM | 带柄，开放出音口 | [vivo TWS Air3 Pro](https://bbs.vivo.com.cn/newbbs/thread/38687609)、[华为 FreeBuds 4](https://consumer.huawei.com/cn/support/content/zh-cn15815443/)、[三星 Buds4 标准版](https://www.samsung.com/us/support/answer/ANS10007667/)、[弱水时砂 Budsfeel MK2](https://sspai.com/post/111424) |
 | 豆式耳塞 BUD | 无长柄，入耳耳帽 | [三星 Buds2 系列](https://www.samsung.com/us/support/answer/ANS10003618/)、[Technics EAH-AZ](https://www.technics.com/content/dam/Panasonic/technics-sg/en/pdf/Operating-Instructions-EAH-AZ80.pdf)、[Bose QC Earbuds](https://support.bose.com/article/wearing-and-adjusting-your-earbuds-quietcomfort-earbuds)、[森海塞尔 ACCENTUM TWS](https://cdn.sennheiser-hearing.com/product-documents/product-downloads/accentum-true-wireless/Instruction%20manual%20Accentum%20True%20Wireless/Instruction_manual_Accentum_True_Wireless.pdf) |
 | 开放式豆形 BEAN | 耳廓内的扁豆形机身 | [三星 Buds Live](https://www.samsung.com/us/support/answer/ANS10003621/) |

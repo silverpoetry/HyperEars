@@ -113,6 +113,11 @@ object ControlAppCatalog {
         displayName = "MOONDROP",
     )
 
+    val zhuAudio = ControlAppSpec(
+        packageName = "com.zhuaudio.audio",
+        displayName = "竹林鸟",
+    )
+
     val dailing = ControlAppSpec(
         packageName = "com.dailing.audio",
         displayName = "戴灵耳机",
@@ -199,6 +204,7 @@ object ControlAppCatalog {
         huaweiSmartAudio,
         huaweiAiLife,
         moondrop,
+        zhuAudio,
         dailing,
         theAstro,
         tigerListening,
