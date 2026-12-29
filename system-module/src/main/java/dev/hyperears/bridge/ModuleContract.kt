@@ -451,7 +451,7 @@ object ModuleContract {
             controlApps = controlApps,
             artwork = getStringExtra(EXTRA_ADAPTER_ARTWORK)
                 ?.let(HeadsetArtworkTransport::decode)
-                ?: HeadsetArtwork.defaultFor(formFactor),
+                ?: HeadsetArtwork.defaultFor(formFactor, id),
         )
     }
 }

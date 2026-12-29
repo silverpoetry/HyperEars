@@ -5,16 +5,42 @@
   "reference_images": [],
   "assets": [
     {
-      "file": "../system-module/src/main/res/drawable-nodpi/headset_generic_earbuds.png",
+      "file": "../system-module/src/main/res/drawable-nodpi/headset_generic_earbuds.webp",
       "prompt": "Use case: product-mockup. Asset type: production native Android headset battery dialog illustration, used small and large on both light and dark backgrounds. Primary request: Exactly two generic true wireless earbuds, compact rounded bodies with very short stems and small silicone tips, gently angled toward one another, balanced centered pair; no charging case. Style: refined minimal 3D industrial product illustration, restrained realistic matte pearl-grey polymer, subtle soft silver highlights, neutral dark grey interior details, clean crisp edges, no exaggerated gloss. Transparent background with genuine alpha, no ground plane, no backdrop, no text, no logo, no trademark, no watermark, no decorative elements. Square canvas, entire object visible, centered, occupy about 70 percent of the canvas, generous even transparent margins. Soft studio lighting from top left, dark enough silhouette to be legible on white and light enough on charcoal. This is an original generic headphone resource for HyperEars; do not copy any specific commercial product."
     },
     {
-      "file": "../system-module/src/main/res/drawable-nodpi/headset_generic_headphones.png",
+      "file": "../system-module/src/main/res/drawable-nodpi/headset_generic_headphones.webp",
       "prompt": "Use case: product-mockup. Asset type: production native Android headset battery dialog illustration, used small and large on both light and dark backgrounds. Primary request: Exactly one generic over-ear headphone, a continuous gently curved headband with two oval earcups, three-quarter front view, recognizable symmetrical silhouette; no earbuds or case. Style: refined minimal 3D industrial product illustration, restrained realistic matte pearl-grey polymer, subtle soft silver highlights, neutral dark grey interior details, clean crisp edges, no exaggerated gloss. Transparent background with genuine alpha, no ground plane, no backdrop, no text, no logo, no trademark, no watermark, no decorative elements. Square canvas, entire object visible, centered, occupy about 70 percent of the canvas, generous even transparent margins. Soft studio lighting from top left, dark enough silhouette to be legible on white and light enough on charcoal. This is an original generic headphone resource for HyperEars; do not copy any specific commercial product."
     },
     {
-      "file": "../system-module/src/main/res/drawable-nodpi/headset_generic_case.png",
+      "file": "../system-module/src/main/res/drawable-nodpi/headset_generic_case.webp",
       "prompt": "Use case: product-mockup. Asset type: production native Android headset battery dialog illustration, used small and large on both light and dark backgrounds. Primary request: Exactly one generic true wireless earbud charging case, closed lid, a low rounded horizontal pill-shaped body with a fine lid seam, front three-quarter view, no earbuds visible, no branding. Style: refined minimal 3D industrial product illustration, restrained realistic matte pearl-grey polymer, subtle soft silver highlights, neutral dark grey interior details, clean crisp edges, no exaggerated gloss. Transparent background with genuine alpha, no ground plane, no backdrop, no text, no logo, no trademark, no watermark, no decorative elements. Square canvas, entire object visible, centered, occupy about 70 percent of the canvas, generous even transparent margins. Soft studio lighting from top left, dark enough silhouette to be legible on white and light enough on charcoal. This is an original generic headphone resource for HyperEars; do not copy any specific commercial product."
     }
-  ]
+  ],
+  "additional": {
+    "tool": "built-in image_gen",
+    "transparent_background": true,
+    "reference_images": "Existing neutral HyperEars illustrations. No vendor images.",
+    "groups": [
+      {
+        "files": [
+          "../system-module/src/main/res/drawable-nodpi/headset_open_stem.webp"
+        ],
+        "prompt_summary": "Pair of matched semi-in-ear earbuds with open acoustic vents and stems, without silicone tips. Symmetric front three-quarter view. Original neutral pearl material, soft studio highlights, transparent background. No text or brand marks."
+      },
+      {
+        "files": [
+          "../system-module/src/main/res/drawable-nodpi/headset_bud.webp",
+          "../system-module/src/main/res/drawable-nodpi/headset_bean.webp",
+          "../system-module/src/main/res/drawable-nodpi/headset_clip.webp",
+          "../system-module/src/main/res/drawable-nodpi/headset_ring.webp",
+          "../system-module/src/main/res/drawable-nodpi/headset_hook.webp",
+          "../system-module/src/main/res/drawable-nodpi/headset_neckband.webp"
+        ],
+        "prompt_summary": "Six separate unbranded original illustrations in a 3 by 2 sheet. Stemless in-ear bud, open bean, C-shaped clip, open ring, over-ear sports hook, rear band. Consistent neutral pearl material, perspective, and lighting. Transparent background."
+      }
+    ],
+    "preparation": "Center each silhouette on a transparent 627 px square. Mirror one earpiece for the five paired illustrations on the sheet. Remove near-transparent edge noise in the seven additional assets (alpha values under 6 or over 249 set to the corresponding endpoint)."
+  },
+  "encoding": "WebP, 627 x 627 px, color quality 95, alpha quality 100. The first three entries retain the original prompts and generation date. The original 1254 px files were resampled to the previous runtime decode size."
 }
