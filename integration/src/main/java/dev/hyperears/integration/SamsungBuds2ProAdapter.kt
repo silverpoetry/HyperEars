@@ -170,9 +170,19 @@ sealed interface SamsungControlRequest : ControlRequest {
 
 internal class SamsungBuds2ProProtocolSession(
     private val model: SamsungBudsCodec.Model = SamsungBudsCodec.Model.BUDS2_PRO,
+    private val elapsedMs: () -> Long = { System.nanoTime() / 1_000_000L },
 ) : ProtocolSession {
     private val decoder = SamsungBudsCodec.Decoder()
+    private var lastCasePercent: Int? = null
+    private var caseZeroSince: Long? = null
     private var worn = 0
+    private var confirmedNoise: SamsungBudsCodec.NoiseMode? = null
+    private var dualSync: SamsungBudsCodec.NoiseMode? = null
+    private var pendingNoise: SamsungBudsCodec.NoiseMode? = null
+    private var noiseDeadline = 0L
+    // ACKs carry a mode but no sequence number. Accept only the latest outstanding write.
+    private var expectedNoiseAck: SamsungBudsCodec.NoiseMode? = null
+    private var noiseWriteSeen = false
     private var singleEarEnabled = false
     val canAdjustNoise: Boolean
         get() = model == SamsungBudsCodec.Model.UNKNOWN || worn == 2 || (worn == 1 && singleEarEnabled)
@@ -186,7 +196,17 @@ internal class SamsungBuds2ProProtocolSession(
     override fun encode(request: ControlRequest): List<ByteArray> = when (request) {
         StandardControlRequest.Refresh -> listOf(SamsungBudsCodec.managerInfoCommand())
         is StandardControlRequest.SetNoiseMode -> if (canAdjustNoise) {
-            request.mode.toSamsungMode()?.let { listOf(SamsungBudsCodec.noiseModeCommand(it, model)) }.orEmpty()
+            request.mode.toSamsungMode()?.let { mode ->
+                if (model == SamsungBudsCodec.Model.BUDS2_PRO) {
+                    expectedNoiseAck = mode
+                    noiseWriteSeen = true
+                    pendingNoise = mode
+                    noiseDeadline = elapsedMs() + NOISE_CONFIRMATION_WINDOW_MS
+                    confirmedNoise = null
+                    dualSync = null
+                }
+                listOf(SamsungBudsCodec.noiseModeCommand(mode, model))
+            }.orEmpty()
         } else emptyList()
         is SamsungControlRequest.SetTouchpadLock -> settings?.let {
             listOf(SamsungBudsCodec.touchpadLockCommand(request.enabled, it, model))
@@ -200,17 +220,38 @@ internal class SamsungBuds2ProProtocolSession(
     override fun offer(bytes: ByteArray): List<ProtocolEvent> = buildList {
         decoder.offer(bytes).forEach { raw ->
             val frame = SamsungBudsCodec.parseFrame(raw) ?: return@forEach
+            if ((pendingNoise != null || expectedNoiseAck != null) && elapsedMs() >= noiseDeadline) {
+                pendingNoise = null
+                expectedNoiseAck = null
+            }
             var accepted = false
             SamsungBudsCodec.parseBattery(frame, model)?.let { battery ->
-                worn = SamsungBudsCodec.wornCount(frame, battery) ?: 0
+                val nextWorn = SamsungBudsCodec.wornCount(frame, battery) ?: 0
+                // Never replay an older mode while a manual command awaits confirmation.
+                if (model == SamsungBudsCodec.Model.BUDS2_PRO && worn == 1 && nextWorn == 2 &&
+                    singleEarEnabled && pendingNoise == null
+                ) {
+                    dualSync = confirmedNoise
+                }
+                if (nextWorn != 2) dualSync = null
+                if (nextWorn == 0) confirmedNoise = null
+                worn = nextWorn
                 if (frame.id == SamsungBudsCodec.EXTENDED_STATUS_UPDATED) {
                     singleEarEnabled = SamsungBudsCodec.singleEarNoiseEnabled(frame, model)
                 }
                 accepted = true
                 add(ProtocolEvent.CapabilitiesIdentified(battery = true))
-                add(ProtocolEvent.FeatureStateChanged(BatteryFeatureState(battery.toDomain())))
+                add(batteryEvent(battery))
             }
             SamsungBudsCodec.parseNoiseMode(frame, model)?.let { mode ->
+                if (model == SamsungBudsCodec.Model.BUDS2_PRO && noiseWriteSeen) {
+                    if (frame.id == SamsungBudsCodec.UNIVERSAL_ACK && mode != expectedNoiseAck) return@let
+                    if (mode == expectedNoiseAck || pendingNoise == null) {
+                        expectedNoiseAck = null
+                    }
+                }
+                if (frame.id != SamsungBudsCodec.EXTENDED_STATUS_UPDATED || mode != dualSync) dualSync = null
+                observeNoise(mode)
                 accepted = true
                 add(ProtocolEvent.CapabilitiesIdentified(false, noiseModes))
                 add(ProtocolEvent.FeatureStateChanged(NoiseModeFeatureState(mode.toDomain())))
@@ -245,6 +286,59 @@ internal class SamsungBuds2ProProtocolSession(
         }
     }
 
+    private fun batteryEvent(report: SamsungBudsCodec.BatteryState): ProtocolEvent.FeatureStateChanged {
+        val live = report.toDomain()
+        val side = when (report.singleSide) {
+            SamsungBudsCodec.ConnectedSide.LEFT -> EarbudSide.LEFT
+            SamsungBudsCodec.ConnectedSide.RIGHT -> EarbudSide.RIGHT
+            null -> null
+        }
+        val feature = BatteryFeatureState(live, side)
+        if (model != SamsungBudsCodec.Model.BUDS2_PRO) return ProtocolEvent.FeatureStateChanged(feature)
+
+        val level = report.case
+        if (level != 0) {
+            caseZeroSince = null
+            if (level != null) lastCasePercent = level
+            return ProtocolEvent.FeatureStateChanged(feature)
+        }
+
+        // A burst of zeros during placement changes is not proof of an empty case.
+        val now = elapsedMs()
+        val since = caseZeroSince
+        if (side != null) {
+            caseZeroSince = null
+        } else if (lastCasePercent == 0 || (since != null && now - since in CASE_ZERO_CONFIRM_MS..CASE_ZERO_MAX_MS)) {
+            lastCasePercent = 0
+            caseZeroSince = null
+            return ProtocolEvent.FeatureStateChanged(feature)
+        } else if (since == null || now - since > CASE_ZERO_MAX_MS) {
+            caseZeroSince = now
+        }
+
+        // Neither a provisional zero nor a cached level is a fresh low-battery observation.
+        val display = live.copy(case = BatteryReading(lastCasePercent, charging = false))
+        return ProtocolEvent.FeatureStateChanged(
+            feature.copy(battery = display),
+            observedBattery = live.copy(case = BatteryReading(null, charging = false)),
+        )
+    }
+
+    private fun observeNoise(mode: SamsungBudsCodec.NoiseMode) {
+        if (pendingNoise != null && pendingNoise != mode) return
+        pendingNoise = null
+        if (worn > 0) confirmedNoise = mode
+    }
+
+    override fun drainImmediateCommands(): List<ByteArray> {
+        val mode = dualSync ?: return emptyList()
+        dualSync = null
+        expectedNoiseAck = mode
+        noiseDeadline = elapsedMs() + NOISE_CONFIRMATION_WINDOW_MS
+        noiseWriteSeen = true
+        return listOf(SamsungBudsCodec.noiseModeCommand(mode, model))
+    }
+
     override fun followUpCommands(event: ProtocolEvent): List<ByteArray> {
         if (event !is ProtocolEvent.HandshakeAccepted || managerInfoSent) return emptyList()
         managerInfoSent = true
@@ -253,6 +347,14 @@ internal class SamsungBuds2ProProtocolSession(
 
     override fun reset() {
         decoder.reset()
+        lastCasePercent = null
+        caseZeroSince = null
+        pendingNoise = null
+        noiseDeadline = 0L
+        expectedNoiseAck = null
+        noiseWriteSeen = false
+        confirmedNoise = null
+        dualSync = null
         worn = 0
         singleEarEnabled = false
         handshakePublished = false
@@ -284,6 +386,9 @@ internal class SamsungBuds2ProProtocolSession(
     private val noiseModes: Set<NoiseMode> get() = if (model.ambient) THREE_STATE_NOISE_MODES
         else setOf(NoiseMode.ANC, NoiseMode.OFF)
     private companion object {
+        const val CASE_ZERO_CONFIRM_MS = 3_000L
+        const val CASE_ZERO_MAX_MS = 10_000L
+        const val NOISE_CONFIRMATION_WINDOW_MS = 2_000L
         val THREE_STATE_NOISE_MODES = setOf(NoiseMode.ANC, NoiseMode.OFF, NoiseMode.TRANSPARENCY)
     }
 }

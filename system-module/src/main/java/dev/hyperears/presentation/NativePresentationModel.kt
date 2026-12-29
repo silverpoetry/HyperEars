@@ -63,7 +63,8 @@ data class NativeHeadsetProjection(
             val appearance = settings?.device(address)?.appearance(adapter)
             val live = state.battery
             val battery = state.batteryForDisplay
-            val single = adapter.batterySource == BatterySource.SYSTEM_AGGREGATE ||
+            val onlyEar = state.singleBuds2ProEar
+            val single = onlyEar != null || adapter.batterySource == BatterySource.SYSTEM_AGGREGATE ||
                 battery.overall.available || adapter.formFactor == HeadsetFormFactor.HEADPHONES
             val unknown = BatteryReading(null, false)
             return NativeHeadsetProjection(
@@ -73,10 +74,10 @@ data class NativeHeadsetProjection(
                 artwork = appearance?.artwork ?: adapter.artwork,
                 finish = appearance?.finish ?: HeadsetFinish.Preset.PEARL,
                 singleBattery = single,
-                left = if (single) battery.overall else battery.left,
+                left = onlyEar ?: if (single) battery.overall else battery.left,
                 right = if (single) unknown else battery.right,
                 chargingCase = if (single) unknown else battery.case,
-                hasLiveBattery = if (single) live.overall.available
+                hasLiveBattery = if (single) onlyEar?.available ?: live.overall.available
                 else live.left.available || live.right.available || live.case.available,
             )
         }

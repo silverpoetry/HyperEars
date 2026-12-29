@@ -76,9 +76,14 @@ sealed interface DeviceFeatureState {
 }
 
 @Serializable
+enum class EarbudSide { LEFT, RIGHT }
+
+@Serializable
 @SerialName("standard.battery")
 data class BatteryFeatureState(
     val battery: EarbudBattery,
+    // Only set when the device explicitly reports that one side has disconnected.
+    val singleSide: EarbudSide? = null,
 ) : DeviceFeatureState {
     @Transient
     override val featureId: String = FEATURE_ID
@@ -245,9 +250,21 @@ data class EarbudState(
     val battery: EarbudBattery
         get() = features.get<BatteryFeatureState>()?.battery ?: EarbudBattery()
 
+    // Placement remains authoritative even when the connected ear has no reading.
+    val singleBuds2ProSide: EarbudSide?
+        get() = if (adapter?.id == SamsungBuds2ProAdapter.ID) features.get<BatteryFeatureState>()?.singleSide else null
+
+    val singleBuds2ProEar: BatteryReading?
+        get() = when (singleBuds2ProSide) {
+            EarbudSide.LEFT -> battery.left
+            EarbudSide.RIGHT -> battery.right
+            null -> null
+        }
+
     val batteryForDisplay: EarbudBattery
         get() {
             val current = battery
+            if (singleBuds2ProEar != null) return current.copy(case = BatteryReading(null, false))
             val retained = retainedCasePercent ?: return current
             return if (current.case.available) current
             else current.copy(case = BatteryReading(retained, charging = false))
