@@ -9,6 +9,7 @@ import dev.hyperears.integration.ControlAppCatalog
 import dev.hyperears.integration.ControlOwnership
 import dev.hyperears.integration.DeviceLifecycle
 import dev.hyperears.integration.EarbudBattery
+import dev.hyperears.integration.EarbudSide
 import dev.hyperears.integration.EarbudCapabilities
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.HeadsetFormFactor
@@ -47,6 +48,42 @@ class DeviceSessionUiProjectorTest {
         ),
         revision = 2,
     )
+
+    @Test
+    fun buds2ProShowsOnlyTheConnectedSideAndRestoresThePair() {
+        val buds = state.copy(adapter = dev.hyperears.integration.SamsungBuds2ProAdapter().snapshot().copy(
+            batterySource = BatterySource.PRIVATE_PROTOCOL),
+            retainedCasePercent = 84)
+        val left = BatteryReading(100, false)
+        val right = BatteryReading(63, true)
+        for (isLeft in listOf(true, false)) {
+            val reading = if (isLeft) EarbudBattery(left = left)
+                else EarbudBattery(right = right, case = BatteryReading(76, false))
+            val side = if (isLeft) EarbudSide.LEFT else EarbudSide.RIGHT
+            val one = buds.withFeature(BatteryFeatureState(reading, side))
+            val missing = buds.withFeature(BatteryFeatureState(EarbudBattery(), side))
+            val placeholder = project(missing).batteries.single()
+            assertEquals(if (isLeft) "左耳" else "右耳", placeholder.label)
+            assertEquals("—", placeholder.value)
+            val popup = requireNotNull(dev.hyperears.presentation.NativeHeadsetProjection.from(missing))
+            assertTrue(popup.singleBattery && !popup.hasLiveBattery && !popup.showCaseInPopup)
+            val unknown = buds.withBattery(reading)
+            assertEquals(3, project(unknown).batteries.size)
+            assertFalse(requireNotNull(dev.hyperears.presentation.NativeHeadsetProjection.from(unknown)).singleBattery)
+            val metric = project(one).batteries.single()
+            assertEquals(if (isLeft) "左耳" else "右耳", metric.label)
+            assertEquals(if (isLeft) "100%" else "63%", metric.value)
+            val native = requireNotNull(dev.hyperears.presentation.NativeHeadsetProjection.from(one))
+            assertTrue(native.singleBattery && native.hasLiveBattery && !native.showCaseInPopup)
+            assertEquals(if (isLeft) left else right, native.left)
+            assertFalse(native.right.available)
+            assertEquals(if (isLeft) listOf(-1, 100, -1, 0, 0, 0) else listOf(-1, -1, 63, 0, 0, 1),
+                dev.hyperears.integration.MiLinkStateCodec.batteryLevels(one))
+        }
+        val both = buds.withBattery(EarbudBattery(left = left, right = right))
+        assertEquals(listOf("100%", "63%", "84%"), project(both).batteries.map { it.value })
+        assertFalse(requireNotNull(dev.hyperears.presentation.NativeHeadsetProjection.from(both)).singleBattery)
+    }
 
     @Test
     fun splitReadingsKeepZeroAndUnknownSeparate() {

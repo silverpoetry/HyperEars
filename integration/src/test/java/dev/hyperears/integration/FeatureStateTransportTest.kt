@@ -8,6 +8,24 @@ import org.junit.Test
 
 class FeatureStateTransportTest {
     @Test
+    fun explicitSingleSideSurvivesTransportAndMissingBatteryAloneDoesNotImplyDisconnect() {
+        val right = BatteryReading(82, false)
+        val battery = EarbudBattery(right = right)
+        val paired = EarbudState(retainedCasePercent = 50).withFeature(BatteryFeatureState(battery))
+        assertNull(paired.singleEarSide)
+        assertEquals(50, paired.batteryForDisplay.case.percent)
+        val single = paired.withFeature(BatteryFeatureState(battery, EarbudSide.RIGHT))
+        val decoded = paired.copy(features = FeatureStateTransport.decode(FeatureStateTransport.encode(single.features)))
+        assertEquals(EarbudSide.RIGHT, decoded.singleEarSide)
+        assertEquals(right, decoded.singleEarBattery)
+        assertNull(decoded.batteryForDisplay.case.percent)
+        val unread = single.withFeature(BatteryFeatureState(EarbudBattery(), EarbudSide.LEFT))
+        assertEquals(EarbudSide.LEFT, unread.singleEarSide)
+        assertNull(unread.singleEarBattery?.percent)
+        assertNull(unread.batteryForDisplay.case.percent)
+    }
+
+    @Test
     fun typedStandardStatesRoundTripInOneVersionedSnapshot() {
         val snapshot = DeviceFeatureSnapshot()
             .update(

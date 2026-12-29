@@ -10,6 +10,7 @@ import dev.hyperears.integration.AdapterSnapshot
 import dev.hyperears.integration.BatteryReading
 import dev.hyperears.integration.BatterySource
 import dev.hyperears.integration.ControlOwnership
+import dev.hyperears.integration.EarbudSide
 import dev.hyperears.integration.HeadsetFormFactor
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.integration.PrivateTransportState
@@ -196,6 +197,11 @@ object DeviceSessionUiProjector {
         val state = session.state
         val adapter = state.adapter
         val battery = state.batteryForDisplay
+        state.singleEarBattery?.let { ear ->
+            val label = if (state.singleEarSide == EarbudSide.LEFT) R.string.left_earbud else R.string.right_earbud
+            add(ear.metric(localizedText(label)))
+            return@buildList
+        }
         val cachedCase = !state.battery.case.available && state.retainedCasePercent != null
         val caseMetric = battery.case.metric(localizedText(R.string.charging_case), cached = cachedCase)
         val headphones = adapter?.formFactor == HeadsetFormFactor.HEADPHONES

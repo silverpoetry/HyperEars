@@ -118,6 +118,60 @@ class SamsungAuditRegressionTest {
         }
     }
 
+    @Test fun delayedToggleAcksDoNotUndoTheLatestWriteOrReplaceGestures() {
+        val adapter = SamsungBuds2ProAdapter()
+        fun current() = requireNotNull(adapter.runtimeState().features.get<SamsungBudsSettingsFeatureState>())
+        fun ack(command: Int, value: Int) {
+            adapter.receive(SamsungBudsCodec.packet(0x42, byteArrayOf(command.toByte(), value.toByte())))
+        }
+        adapter.receive(status(0xbf, 1))
+        adapter.executeControl(SamsungControlRequest.SetTouchpadLock(true))
+        adapter.executeControl(SamsungControlRequest.SetVoiceDetect(false))
+        adapter.receive(status(0x3f, 0))
+        adapter.executeControl(SamsungControlRequest.SetTouchpadLock(false))
+        adapter.executeControl(SamsungControlRequest.SetVoiceDetect(true))
+        ack(0x7a, 1)
+        ack(0x90, 1)
+        ack(0x7a, 0)
+        adapter.receive(SamsungBudsCodec.packet(0x42, byteArrayOf(0x90.toByte(), 0, 0, 0, 0, 0, 0, 0)))
+        assertTrue(current().voiceDetectEnabled)
+        assertFalse(current().touchpadLocked)
+        val next = adapter.executeControl(SamsungControlRequest.SetTouchpadLock(true)).commands.single()
+        assertArrayEquals(byteArrayOf(0, 1, 1, 1, 1, 1, 1), SamsungBudsCodec.parseFrame(next)!!.payload)
+        ack(0x90, 1)
+        ack(0x90, 0)
+        assertTrue(current().touchpadLocked)
+        adapter.receive(status(0xbf, 0))
+        assertFalse(current().touchpadLocked)
+        assertFalse(current().voiceDetectEnabled)
+    }
+
+    @Test fun threeSparseZerosConfirmAndUnrelatedZerosCannotCombine() {
+        var now = 0L
+        val session = SamsungBuds2ProProtocolSession(elapsedMs = { now })
+        fun caseLevel(seconds: Long, level: Int, placement: Int = 0x11): Int? {
+            now = seconds * 1000
+            val packet = SamsungBudsCodec.packet(0x60,
+                byteArrayOf(1, 96, 97, 1, 0, placement.toByte(), level.toByte(), 0))
+            val event = session.offer(packet).filterIsInstance<ProtocolEvent.FeatureStateChanged>().single()
+            return event.observedBattery?.case?.percent
+        }
+        assertEquals(37, caseLevel(0, 37))
+        assertNull(caseLevel(15, 0))
+        assertNull(caseLevel(30, 0))
+        assertEquals(0, caseLevel(45, 0))
+        assertEquals(30, caseLevel(46, 30))
+        assertNull(caseLevel(60, 0))
+        assertNull(caseLevel(75, 0))
+        assertNull(caseLevel(90, 0, 0x10))
+        assertNull(caseLevel(105, 0))
+        assertNull(caseLevel(120, 0))
+        assertNull(caseLevel(720, 0))
+        assertNull(caseLevel(735, 0))
+        assertEquals(29, caseLevel(750, 29))
+        assertNull(caseLevel(765, 0))
+    }
+
     private fun status(touch: Int, voice: Int = 0) = SamsungBudsCodec.packet(0x61, ByteArray(46).apply {
         this[0] = 13
         this[6] = 0x11

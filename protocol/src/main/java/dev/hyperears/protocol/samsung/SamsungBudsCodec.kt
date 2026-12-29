@@ -32,6 +32,8 @@ object SamsungBudsCodec {
 
     data class Acknowledgement(val commandId: Int, val parameters: ByteArray)
 
+    enum class ConnectedSide { LEFT, RIGHT }
+
     data class BatteryState(
         val left: Int?,
         val right: Int?,
@@ -39,6 +41,7 @@ object SamsungBudsCodec {
         val leftCharging: Boolean = false,
         val rightCharging: Boolean = false,
         val caseCharging: Boolean = false,
+        val singleSide: ConnectedSide? = null,
     )
 
     // Keep individual preferences local. The 0x90 write must echo all six reported flags.
@@ -143,13 +146,21 @@ object SamsungBudsCodec {
         return frame.payload.getOrNull(index)?.u() == 1
     }
 
+    // 单侧断开后可能继续上报 0 或上次电量。仅在另一侧位置有效时清除，保留双侧位置未知的回报。
+    private fun BatteryState.withPlacement(placement: Int, model: Model): BatteryState = when {
+        model != Model.BUDS2_PRO -> this
+        placement in 0x01..0x04 -> copy(left = null, leftCharging = false, singleSide = ConnectedSide.RIGHT)
+        placement in 0x10..0x40 && placement and 15 == 0 -> copy(right = null, rightCharging = false, singleSide = ConnectedSide.LEFT)
+        else -> this
+    }
+
     fun parseBattery(frame: Frame, model: Model = Model.BUDS2_PRO): BatteryState? = when (frame.id) {
         STATUS_UPDATED -> frame.payload.takeIf { it.size >= 7 }?.let { p ->
             val charging = if (model.legacyTouch) 0 else p.getOrNull(7)?.u() ?: 0
             BatteryState(
                 p[1].u().percent(), p[2].u().percent(), p[6].u().percent(),
                 charging and 0x10 != 0, charging and 0x04 != 0, charging and 0x01 != 0,
-            )
+            ).withPlacement(p[5].u(), model)
         }
         EXTENDED_STATUS_UPDATED -> frame.payload.takeIf { it.size >= 8 }?.let { p ->
             val chargingIndex = when (model) {
@@ -160,6 +171,7 @@ object SamsungBudsCodec {
             val charging = p.getOrNull(chargingIndex)?.u() ?: 0
             BatteryState(p[2].u().percent(), p[3].u().percent(), p[7].u().percent(),
                 charging and 0x10 != 0, charging and 0x04 != 0, charging and 0x01 != 0)
+                .withPlacement(p[6].u(), model)
         }
         else -> null
     }

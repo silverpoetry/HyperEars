@@ -1,9 +1,11 @@
 package dev.hyperears.hook
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.text.TextUtils
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -36,6 +38,7 @@ internal open class NativeAncToggleMiLinkCardAdapter(
     final override val presentationId: MiLinkCardPresentationId,
     private val modelLabel: String,
     private val toggles: List<MiLinkToggleSpec>,
+    private val belowModes: Boolean = false,
 ) : MiLinkCardAdapter {
 
     override fun bind(
@@ -43,6 +46,7 @@ internal open class NativeAncToggleMiLinkCardAdapter(
         address: String,
         environment: MiLinkCardEnvironment,
     ): MiLinkCardBinding? {
+        if (belowModes) return bindBelowModes(root, address, environment)
         resolveTitleAncCard(root)?.let { host ->
             return bindTitleAccessory(root, host, address, environment)
         }
@@ -50,6 +54,64 @@ internal open class NativeAncToggleMiLinkCardAdapter(
             return bindEmbeddedAccessory(root, host, address, environment)
         }
         return null
+    }
+
+    private fun bindBelowModes(
+        root: View,
+        address: String,
+        environment: MiLinkCardEnvironment,
+    ): MiLinkCardBinding? {
+        val row = NativeAncModeRow.resolve(root) ?: return null
+        val style = root.findMiLinkView(row.layout.titleId) as? TextView
+            ?: row.items.first().findMiLinkView(row.layout.itemTextId) as? TextView ?: return null
+        // Keep the native title, mode buttons, IDs and click targets in their original parents.
+        var anchor: View = row.container
+        while (anchor !== root) {
+            val parent = anchor.parent as? ViewGroup ?: return null
+            if (parent is LinearLayout && parent.orientation == LinearLayout.VERTICAL &&
+                parent.layoutParams?.height == ViewGroup.LayoutParams.WRAP_CONTENT
+            ) {
+                val index = parent.indexOfChild(anchor).takeIf { it >= 0 } ?: return null
+                val footer = ModeToggleFooter(root.context).apply { applyTint(style.currentTextColor) }
+                val controller = createControls(footer, style, address, environment, fillWidth = true)
+                val params = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    topMargin = root.context.dp(8)
+                    (anchor.layoutParams as? LinearLayout.LayoutParams)?.let {
+                        marginStart = it.marginStart
+                        marginEnd = it.marginEnd
+                    }
+                }
+                parent.addView(footer, index + 1, params)
+                controller.bind()
+                return FooterBinding(row.container, footer, controller)
+            }
+            anchor = parent
+        }
+        return null
+    }
+
+    private class FooterBinding(
+        row: View,
+        footer: ModeToggleFooter,
+        private val controller: ToggleController,
+    ) : MiLinkCardBinding {
+        private val rowRef = WeakReference(row)
+        private val footerRef = WeakReference(footer)
+
+        override fun render(state: EarbudState) {
+            val footer = footerRef.get() ?: return
+            controller.render(state)
+            footer.isVisible = rowRef.get()?.isVisible == true &&
+                (0 until footer.childCount).any { footer.getChildAt(it).isVisible }
+        }
+
+        override fun unbind() {
+            controller.unbind()
+            val footer = footerRef.get() ?: return
+            (footer.parent as? ViewGroup)?.removeView(footer)
+        }
     }
 
     private fun bindTitleAccessory(
@@ -273,11 +335,20 @@ internal open class NativeAncToggleMiLinkCardAdapter(
         environment: MiLinkCardEnvironment,
         fillWidth: Boolean,
     ): ToggleController {
+        val inFooter = accessory is ModeToggleFooter
+        val rowHeight = if (inFooter) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT
+        val toggleContext = if (inFooter) {
+            compatibleToggleContext(accessory.context)
+        } else accessory.context
         val entries = toggles.mapIndexed { index, spec ->
             val group = LinearLayout(accessory.context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                if (index > 0) setPadding(context.dp(LABEL_END_PADDING_DP), 0, 0, 0)
+                if (inFooter) {
+                    minimumHeight = context.dp(48)
+                    val inset = context.dp(10)
+                    setPaddingRelative(inset, 0, inset, 0)
+                } else if (index > 0) setPadding(context.dp(LABEL_END_PADDING_DP), 0, 0, 0)
             }
             val label = TextView(accessory.context).apply {
                 text = spec.label
@@ -285,24 +356,28 @@ internal open class NativeAncToggleMiLinkCardAdapter(
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, style.textSize)
                 typeface = style.typeface
                 gravity = Gravity.CENTER_VERTICAL
-                maxLines = 1
+                maxLines = if (inFooter) 2 else 1
                 ellipsize = TextUtils.TruncateAt.END
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 setPadding(0, 0, context.dp(LABEL_END_PADDING_DP), 0)
             }
-            val toggle = createHostToggle(accessory.context, environment.hostClassLoader).apply {
+            val toggle = createHostToggle(toggleContext, environment.hostClassLoader).apply {
                 contentDescription = spec.label
                 isSaveEnabled = false
             }
+            if (inFooter) {
+                group.setOnClickListener { if (toggle.isEnabled) toggle.performClick() }
+                group.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
             group.addView(label, LinearLayout.LayoutParams(
                 if (fillWidth) 0 else ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
+                rowHeight,
                 if (fillWidth) 1f else 0f,
             ))
             group.addView(toggle)
             accessory.addView(group, LinearLayout.LayoutParams(
                 if (fillWidth) 0 else ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
+                rowHeight,
                 if (fillWidth) 1f else 0f,
             ))
             ToggleEntry(spec, WeakReference(group), WeakReference(toggle))
@@ -350,6 +425,7 @@ internal open class NativeAncToggleMiLinkCardAdapter(
         fun unbind() {
             entries.forEach { entry ->
                 entry.toggle.get()?.setOnCheckedChangeListener(null)
+                entry.group.get()?.takeIf { it.parent is ModeToggleFooter }?.setOnClickListener(null)
             }
         }
 
@@ -374,6 +450,25 @@ internal open class NativeAncToggleMiLinkCardAdapter(
                 request,
             )
         }
+    }
+
+    // Use MiLink's own resources. Keep all defined MIUIX colors, dimensions and widget styles.
+    @SuppressLint("DiscouragedApi")
+    private fun compatibleToggleContext(context: Context): Context {
+        val resources = context.resources
+        for (pkg in listOf(context.packageName, "com.milink.service").distinct()) {
+            val marker = resources.getIdentifier("windowActionBar", "attr", pkg)
+            if (marker == 0) continue
+            if (context.theme.resolveAttribute(marker, TypedValue(), true)) return context
+            val style = resources.getIdentifier("Theme.AppCompat.DayNight", "style", pkg)
+            if (style == 0) continue
+            val theme = resources.newTheme().apply {
+                setTo(context.theme)
+                applyStyle(style, false)
+            }
+            if (theme.resolveAttribute(marker, TypedValue(), true)) return ContextThemeWrapper(context, theme)
+        }
+        return context
     }
 
     private fun createHostToggle(
