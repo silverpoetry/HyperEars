@@ -46,6 +46,7 @@
     <string name="checking_for_updates">업데이트 확인 중</string>
     <string name="checking_root_permission">Root 권한 확인 중</string>
     <string name="clear_search">검색 지우기</string>
+    <string name="close_dialog">닫기</string>
     <string name="collapse">접기</string>
     <string name="command_timed_out">명령 실행 시간 초과</string>
     <string name="compatibility">호환성</string>
@@ -348,6 +349,7 @@
     <string name="waiting_for_response">응답 대기</string>
     <string name="waiting_for_scoped_processes">적용 대상 응답 대기</string>
     <string name="waiting_for_to_exit">%1$s 종료 대기</string>
+    <string name="wind_noise_mode">바람 소리 차단</string>
     <string name="xposed_description">타사 이어폰을 Xiaomi HyperOS 및 MiLink에 연동합니다.</string>
     <string name="yield_control_at_runtime">실행 중 제어권 양보</string>
     <string name="yield_control_to">%1$s에 제어권 양보</string>
@@ -367,4 +369,29 @@
     <plurals name="this_connection_records">
         <item quantity="other">이번 연결 · 기록 %1$d개</item>
     </plurals>
+    <string name="headset_appearance">이어폰 색상</string>
+    <string name="headset_appearance_summary">이어폰 색상 변경</string>
+    <string name="headset_art_preview">이어폰 미리보기</string>
+    <string name="headset_art_preview_summary">기기 설정을 바꾸지 않고 모양과 색상을 확인하세요.</string>
+    <string name="headset_shape_override">표시할 모양</string>
+    <string name="headset_preview_tip">홈에서 이어폰 아이콘을 눌러 색상을 저장하세요. 디버그에서 연결 시 배터리 팝업과 슈퍼 아일랜드에 표시되는 애니메이션을 미리 볼 수 있습니다.</string>
+    <string name="headset_shape">모양</string>
+    <string name="headset_shape_auto">자동</string>
+    <string name="headset_shape_in_ear">커널형</string>
+    <string name="headset_shape_open_stem">오픈형</string>
+    <string name="headset_shape_bud">스템리스</string>
+    <string name="headset_shape_bean">오픈 빈형</string>
+    <string name="headset_shape_clip">이어커프형</string>
+    <string name="headset_shape_ring">링형</string>
+    <string name="headset_shape_hook">귀걸이형</string>
+    <string name="headset_shape_over_ear">헤드폰</string>
+    <string name="headset_shape_neckband">넥밴드형</string>
+    <string name="headset_finish_pearl">펄 실버</string>
+    <string name="headset_finish_graphite">그래파이트</string>
+    <string name="headset_finish_sand">샴페인 골드</string>
+    <string name="headset_finish_blue">미스트 블루</string>
+    <string name="headset_finish_lilac">라일락</string>
+    <string name="headset_finish_custom">사용자 지정</string>
+    <string name="headset_finish_apply">적용</string>
+    <string name="headset_finish_hex">16진수 색상 코드</string>
 </resources>

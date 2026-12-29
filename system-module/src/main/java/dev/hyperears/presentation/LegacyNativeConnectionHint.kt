@@ -20,7 +20,9 @@ internal class LegacyNativeConnectionHint(
     private val notificationType: Method,
     private val inlineBoundaries: List<Method>,
 ) : HookContext(), NativeConnectionPresenter {
-    private class Call(val projection: NativeHeadsetProjection) { var dispatched = false }
+    private class Call(val projection: NativeHeadsetProjection, val artworkUri: Any?) {
+        var dispatched = false
+    }
     private val current = ThreadLocal<Call?>()
     private lateinit var host: Class<*>
     private lateinit var factory: Method
@@ -44,6 +46,10 @@ internal class LegacyNativeConnectionHint(
         require(module.deoptimize(factory)) { "Native connected parameter factory unavailable" }
         inlineBoundaries.forEach { require(module.deoptimize(it)) { "Native rendering predicate unavailable" } }
         resource = NativeMembers.method(host, "getResourceUri", String::class.java, String::class.java)
+        hookBefore(resource) {
+            val uri = current.get()?.artworkUri ?: return@hookBefore
+            if (args[0] == "single_battery_earphone" && args[1] == "") result = uri
+        }
         hookBefore(notificationType) {
             val call = current.get() ?: return@hookBefore
             if (args[0] == "") result = if (call.projection.singleBattery) "singlebatteryheadset" else null
@@ -84,7 +90,11 @@ internal class LegacyNativeConnectionHint(
             val previousCall = current.get()
             val previousAddress = NativeMembers.get(native, "mAddress")
             val previousDeviceId = NativeMembers.get(native, "mCurrentDeviceId")
-            val call = Call(p)
+            // The older host has no separate over-ear animation.
+            val uri = if (p.singleBattery && p.singleBatteryHintArtwork == "earphone") {
+                runCatching { resource.invoke(native, "earphone", "") }.getOrNull()
+            } else null
+            val call = Call(p, uri)
             current.set(call)
             try {
                 // Empty device ID selects built-in artwork. No Xiaomi identity or cloud resource

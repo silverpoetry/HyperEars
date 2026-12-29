@@ -15,6 +15,15 @@ class VersionOrderTest {
     }
 
     @Test
+    fun acceptsThreeDigitMinorVersionsFromReleaseRedirects() {
+        val link = "https://github.com/silverpoetry/HyperEars/releases/tag/v5.100.0"
+        assertEquals(ReleaseInfo(version = "5.100.0", pageUrl = link), GitHubReleaseUrl.parse(link))
+        assertTrue(VersionOrder.compare("v5.100.0", "5.0.0") > 0)
+        assertTrue(VersionOrder.compare("5.100.0", "5.99.9") > 0)
+        assertTrue(VersionOrder.compare("5.100.0", "6.0.0") < 0)
+    }
+
+    @Test
     fun rejectsNonNumericReleaseTags() {
         assertFalse(VersionOrder.isValid("latest"))
         assertFalse(VersionOrder.isValid("2.x.1"))

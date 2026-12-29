@@ -2,7 +2,7 @@ package dev.hyperears.ui.settings
 
 import dev.hyperears.integration.EarbudAdapterGroup
 import dev.hyperears.integration.EarbudState
-import dev.hyperears.settings.ForcedAdapterSettings
+import dev.hyperears.settings.deviceAddressKey
 
 internal data class ForcedAdapterDevice(val address: String, val name: String, val connected: Boolean)
 
@@ -11,7 +11,7 @@ internal fun forcedAdapterDevices(
     selections: Map<String, String>,
 ): List<ForcedAdapterDevice> {
     val current = states.mapNotNull { state ->
-        val address = state.address?.let(ForcedAdapterSettings::address) ?: return@mapNotNull null
+        val address = state.address?.let(::deviceAddressKey) ?: return@mapNotNull null
         ForcedAdapterDevice(address, state.deviceName?.takeIf(String::isNotBlank) ?: address, state.sessionActive)
     }.associateBy(ForcedAdapterDevice::address)
     return (current.keys + selections.keys).map { address ->

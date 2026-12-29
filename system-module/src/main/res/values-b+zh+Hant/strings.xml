@@ -46,6 +46,7 @@
     <string name="checking_for_updates">正在檢查更新</string>
     <string name="checking_root_permission">正在檢查 Root 權限</string>
     <string name="clear_search">清除搜尋</string>
+    <string name="close_dialog">關閉</string>
     <string name="collapse">收起</string>
     <string name="command_timed_out">命令執行超時</string>
     <string name="compatibility">相容性</string>
@@ -348,6 +349,7 @@
     <string name="waiting_for_response">等待回應</string>
     <string name="waiting_for_scoped_processes">等待作用域回應</string>
     <string name="waiting_for_to_exit">等待 %1$s 退出</string>
+    <string name="wind_noise_mode">抗風噪</string>
     <string name="xposed_description">將第三方耳機接入小米 HyperOS 和 MiLink。</string>
     <string name="yield_control_at_runtime">執行時退避</string>
     <string name="yield_control_to">向 %1$s 讓出控制</string>
@@ -367,4 +369,29 @@
     <plurals name="this_connection_records">
         <item quantity="other">本次連線 · %1$d 條記錄</item>
     </plurals>
+    <string name="headset_appearance">耳機顏色</string>
+    <string name="headset_appearance_summary">變更耳機顏色</string>
+    <string name="headset_art_preview">耳機外觀預覽</string>
+    <string name="headset_art_preview_summary">試試不同的款式和顏色，不會變更裝置設定。</string>
+    <string name="headset_shape_override">顯示款式</string>
+    <string name="headset_preview_tip">在首頁點耳機圖示儲存配色。回到「偵錯」，可預覽電量彈窗和超級島的連線動畫。</string>
+    <string name="headset_shape">款式</string>
+    <string name="headset_shape_auto">依型號自動選擇</string>
+    <string name="headset_shape_in_ear">入耳式</string>
+    <string name="headset_shape_open_stem">半入耳式</string>
+    <string name="headset_shape_bud">豆式耳塞</string>
+    <string name="headset_shape_bean">開放式豆形</string>
+    <string name="headset_shape_clip">耳夾式</string>
+    <string name="headset_shape_ring">開放式環形</string>
+    <string name="headset_shape_hook">耳掛式</string>
+    <string name="headset_shape_over_ear">頭戴式</string>
+    <string name="headset_shape_neckband">頸掛式</string>
+    <string name="headset_finish_pearl">珍珠銀</string>
+    <string name="headset_finish_graphite">石墨黑</string>
+    <string name="headset_finish_sand">香檳金</string>
+    <string name="headset_finish_blue">霧藍</string>
+    <string name="headset_finish_lilac">淺藤紫</string>
+    <string name="headset_finish_custom">自訂</string>
+    <string name="headset_finish_apply">套用</string>
+    <string name="headset_finish_hex">十六進位色碼</string>
 </resources>
