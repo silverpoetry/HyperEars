@@ -54,7 +54,7 @@ enum class HeadsetShape(id: HeadsetArtworkId, form: HeadsetFormFactor = HeadsetF
             register(
                 IN_EAR,
                 "vivo-tws-3e", "oppo-enco-air2-pro", "oppo-enco-free4", "oppo-enco-x3", "oppo-enco-air5",
-                "oneplus-buds-4", "starring-ultra", "dailing-t3", "swarmoo-mo3-pro", "edifier-evo-pro",
+                "oneplus-buds-4", "nothing-ear-2", "starring-ultra", "dailing-t3", "swarmoo-mo3-pro", "edifier-evo-pro",
                 "edifier-fitbuds-turbo", "roseselsa-earfree-i5", "nicehck-yuandao-orig-in", "moondrop-robin",
                 "moondrop-mirage", "honor-x5spro", "huawei-freebuds-5i", "huawei-freebuds-pro3",
                 "qcy-melobuds-n20", "samsung-galaxy-buds3-pro", "samsung-galaxy-buds3-fe",

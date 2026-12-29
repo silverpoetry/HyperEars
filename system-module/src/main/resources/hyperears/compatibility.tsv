@@ -57,6 +57,7 @@ huawei-freebuds-4	@huawei	HUAWEI FreeBuds 4	-	huawei-freebuds-4	TWS	PUBLIC_IMPLE
 huawei-freeclip	@huawei	HUAWEI FreeClip	-	huawei-freeclip	TWS	VERIFIED	COMPONENT	none	huawei-freebuds-protocol.md
 huawei-freeclip-2	@huawei	HUAWEI FreeClip 2	-	huawei-freeclip-2	TWS	VERIFIED	COMPONENT	none	huawei-freebuds-protocol.md
 huawei-freebuds-family	@huawei	@other_freebuds_freeclip_freelace	-	huawei-freebuds-family	TWS	FAMILY_PROBE	COMPONENT	noise_cancellation_off_ambient	huawei-freebuds-protocol.md
+nothing-ear-2	Nothing	Ear (2)	Nothing Ear (2)	nothing-ear-2	TWS	PUBLIC_IMPLEMENTATION	COMPONENT	none	nothing-ear2-protocol.md
 qcy-melobuds-n20	QCY	QCY MeloBuds N20	MeloBuds N20|QCY HT20	qcy-melobuds-n20	TWS	VERIFIED	COMPONENT	noise_cancellation_off_ambient	qcy-melobuds-n20-protocol.md
 qcy-crossky-c50s	QCY	Crossky C50S / QYCC50S	QYCC50S	qcy-crossky-c50s	TWS	PUBLIC_IMPLEMENTATION	COMPONENT	noise_cancellation_off_ambient	qcy-standard-gatt-protocol.md
 qcy-standard-gatt-family	QCY	@other_qcy_headsets	-	qcy-standard-gatt-family	TWS	FAMILY_PROBE	COMPONENT	noise_cancellation_off_ambient	qcy-standard-gatt-protocol.md

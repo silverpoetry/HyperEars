@@ -1,5 +1,9 @@
 # Third-party notices and research sources
 
+## Nothing Ear (2)
+
+[ear (web)](https://github.com/radiance-project/ear-web) by radiance-project (GPL-3.0) documents the Bluetooth service, battery message format and component identifiers. The [protocol notes](docs/nothing-ear2-protocol.md) link the reference revision. HyperEars uses its own Kotlin implementation and generic local artwork.
+
 ## SWARMOO MO3 PRO device research
 
 [Issue #97](https://github.com/silverpoetry/HyperEars/issues/97) 的 ZaneZhang111 提供模式与电量
