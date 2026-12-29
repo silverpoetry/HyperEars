@@ -1,40 +1,28 @@
 package dev.hyperears.ui.about
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.snapping.SnapPosition
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -52,48 +40,43 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
 import dev.hyperears.ui.components.InterfaceMotion
-import dev.hyperears.ui.components.MiuixDialog
+import dev.hyperears.ui.components.MiuixListSearch
 import dev.hyperears.ui.theme.UiStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBar
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Filter
-import top.yukonga.miuix.kmp.preference.RadioButtonLocation
-import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
-import top.yukonga.miuix.kmp.basic.Text as MiuixText
 
 @Composable
 internal fun CompatibilityScreen(style: UiStyle, onDevice: (String) -> Unit, back: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    var filter by rememberSaveable { mutableStateOf(DeviceFilter.ALL) }
-    var brandKey by rememberSaveable { mutableStateOf<String?>(null) }
-    var chooseBrand by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableStateOf(CatalogFilter()) }
+    var filtering by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val state = rememberLazyListState()
     val catalog by produceState<List<SupportBrand>?>(null) {
         value = withContext(Dispatchers.IO) { supportBrands }
     }
-    val brands by produceState<List<SupportBrand>?>(null, catalog, query, filter, brandKey) {
+    val searched by produceState<List<SupportBrand>?>(null, catalog, query) {
         val all = catalog ?: return@produceState
-        value = withContext(Dispatchers.Default) {
-            val candidates = if (brandKey == null) all else all.filter { it.title == brandKey }
-            filterSupportBrands(query, candidates, filter)
+        value = withContext(Dispatchers.Default) { filterSupportBrands(query, all) }
+    }
+    val apply: (CatalogFilter) -> Unit = {
+        if (filter != it) {
+            filter = it
+            state.requestScrollToItem(0)
         }
     }
     val density = LocalDensity.current
@@ -103,17 +86,17 @@ internal fun CompatibilityScreen(style: UiStyle, onDevice: (String) -> Unit, bac
         focus.clearFocus()
         onDevice(id)
     }
-    val rows = remember(brands, columns) {
-        brands?.map { BrandSection(it, it.entries.chunked(columns)) }
+    val rows = remember(searched, filter, columns) {
+        searched?.let { filter.applyTo(it) }?.map { BrandSection(it, it.entries.chunked(columns)) }
     }
     DirectoryPage(
         stringResource(R.string.compatibility), style, back, state,
         overlay = {
-            BrandPicker(style, chooseBrand, catalog.orEmpty(), brandKey, { chooseBrand = false }) {
-                chooseBrand = false
-                brandKey = it
-                state.requestScrollToItem(0)
-            }
+            CatalogFilterSheet(
+                style, filtering, filter, catalog.orEmpty(), searched.orEmpty(),
+                dismiss = { filtering = false },
+                confirm = { apply(it); filtering = false },
+            )
         },
     ) { design ->
         item(key = "search") {
@@ -124,30 +107,33 @@ internal fun CompatibilityScreen(style: UiStyle, onDevice: (String) -> Unit, bac
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
-                        if (style == UiStyle.MIUIX) MiuixSearch(query, change, focus)
-                        else MaterialSearch(query, change, focus)
+                        if (style == UiStyle.MIUIX) {
+                            MiuixListSearch(query, change, stringResource(R.string.search_brands_models_or_capabilities))
+                        } else {
+                            MaterialSearch(query, change, focus)
+                        }
                     }
-                    val showBrands: () -> Unit = {
+                    val showFilters: () -> Unit = {
                         focus.clearFocus()
-                        chooseBrand = true
+                        filtering = true
                     }
-                    val tint = if (brandKey == null) design.ink else design.accent
-                    val label = stringResource(R.string.catalog_brands)
+                    val tint = if (filter.isEmpty) design.ink else design.accent
+                    val label = stringResource(R.string.catalog_filters)
                     if (style == UiStyle.MIUIX) {
-                        MiuixIconButton(onClick = showBrands, modifier = Modifier.size(48.dp)) {
+                        MiuixIconButton(onClick = showFilters, modifier = Modifier.size(48.dp)) {
                             MiuixIcon(
                                 painter = rememberSymbolPainter(MiuixIcons.Symbol.Filter),
                                 contentDescription = label, modifier = Modifier.size(24.dp), tint = tint,
                             )
                         }
                     } else {
-                        IconButton(onClick = showBrands) { Icon(Icons.Outlined.Tune, label, tint = tint) }
+                        IconButton(onClick = showFilters) { Icon(Icons.Outlined.Tune, label, tint = tint) }
                     }
                 }
-                design.TypeTabs(filter) {
-                    filter = it
-                    state.requestScrollToItem(0)
+                design.CatalogTabs(DeviceFilter.entries.map { stringResource(it.title) }, filter.type.ordinal) {
+                    apply(filter.copy(type = DeviceFilter.entries[it]))
                 }
+                if (filter.hasOptions) design.ActiveFilters(filter, catalog.orEmpty(), apply)
             }
         }
         val matches = rows ?: return@DirectoryPage
@@ -161,8 +147,7 @@ internal fun CompatibilityScreen(style: UiStyle, onDevice: (String) -> Unit, bac
                             stringResource(R.string.catalog_reset),
                             Modifier.clickable {
                                 query = ""
-                                brandKey = null
-                                filter = DeviceFilter.ALL
+                                apply(CatalogFilter())
                                 focus.clearFocus()
                             }.padding(vertical = 12.dp),
                             style = design.body, color = design.accent,
@@ -171,7 +156,7 @@ internal fun CompatibilityScreen(style: UiStyle, onDevice: (String) -> Unit, bac
                 }
             }
         }
-        modelRows(design, matches, columns, brandKey != null, { brandKey = null }, open)
+        modelRows(design, matches, columns, open)
     }
 }
 
@@ -181,28 +166,11 @@ private fun LazyListScope.modelRows(
     design: DirectoryStyle,
     matches: List<BrandSection>,
     columns: Int,
-    brandSelected: Boolean,
-    clearBrand: () -> Unit,
     open: (String) -> Unit,
 ) {
     matches.forEach { (brand, models) ->
         item(key = "brand:${brand.title}", contentType = "brand") {
-            if (!brandSelected) design.Heading(brand.name)
-            else DirectoryWidth {
-                Row(
-                    Modifier.clickable { clearBrand() }.padding(horizontal = 16.dp).heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    design.Label(brand.name, style = design.body, color = design.accent)
-                    val icon = Modifier.padding(start = 6.dp).size(16.dp)
-                    val clear = stringResource(R.string.catalog_all_brands)
-                    if (design.style == UiStyle.MIUIX) {
-                        MiuixIcon(rememberSymbolPainter(MiuixIcons.Symbol.Close1), clear, icon, tint = design.accent)
-                    } else {
-                        Icon(Icons.Default.Close, clear, icon, tint = design.accent)
-                    }
-                }
-            }
+            design.Heading(brand.name)
         }
         itemsIndexed(models, key = { _, row -> row.first().id }, contentType = { _, _ -> "model" }) { index, row ->
             design.Panel(
@@ -223,7 +191,7 @@ private fun LazyListScope.modelRows(
                         Box(Modifier.weight(1f)) {
                             design.Link(
                                 title = entry.name,
-                                subtitle = stringResource(entry.typeLabel) + "  ·  " + stringResource(entry.summaryLabel),
+                                subtitle = entry.summary(),
                                 external = false,
                                 leading = { design.HeadsetImage(entry, Modifier.size(50.dp)) },
                             ) { open(entry.id) }
@@ -236,68 +204,14 @@ private fun LazyListScope.modelRows(
 }
 
 @Composable
-private fun BrandPicker(
-    style: UiStyle,
-    visible: Boolean,
-    brands: List<SupportBrand>,
-    selected: String?,
-    dismiss: () -> Unit,
-    select: (String?) -> Unit,
-) {
-    val title = stringResource(R.string.catalog_brands)
-    val all = stringResource(R.string.catalog_all_brands)
-    val options = remember(brands) { listOf(null) + brands }
-    if (style == UiStyle.MIUIX) {
-        MiuixDialog(show = visible, title = title, onDismissRequest = dismiss, dimBackground = true) {
-            val index = options.indexOfFirst { it?.title == selected }.coerceAtLeast(0)
-            val state = rememberLazyListState(initialFirstVisibleItemIndex = index)
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 448.dp).selectableGroup(),
-                state = state,
-                flingBehavior = rememberSnapFlingBehavior(state, snapPosition = SnapPosition.Start),
-            ) {
-                itemsIndexed(options, key = { _, brand -> brand?.title.orEmpty() }) { _, brand ->
-                    RadioButtonPreference(
-                        title = brand?.name ?: all,
-                        selected = selected == brand?.title,
-                        radioButtonLocation = RadioButtonLocation.End,
-                        insideMargin = PaddingValues(vertical = 12.dp),
-                        onClick = { select(brand?.title) },
-                    )
-                }
-            }
-        }
-    } else if (visible) {
-        AlertDialog(
-            onDismissRequest = dismiss,
-            title = { Text(title) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
-                    options.forEach { brand ->
-                        val active = selected == brand?.title
-                        Row(
-                            Modifier.fillMaxWidth().selectable(active, role = Role.RadioButton) {
-                                select(brand?.title)
-                            }.heightIn(min = 48.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = active, onClick = null)
-                            Text(brand?.name ?: all, Modifier.padding(start = 16.dp))
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) }
-            },
-        )
-    }
-}
+private fun SupportEntry.summary(): String = listOfNotNull(
+    stringResource(typeLabel),
+    stringResource(summaryLabel),
+    if (connection == Connection.DIRECT) null else stringResource(connection.kind.title),
+).joinToString("  ·  ")
 
 @Composable
-private fun DirectoryStyle.TypeTabs(selected: DeviceFilter, select: (DeviceFilter) -> Unit) {
-    val filters = DeviceFilter.entries
-    val labels = filters.map { stringResource(it.title) }
+internal fun DirectoryStyle.CatalogTabs(labels: List<String>, index: Int, select: (Int) -> Unit) {
     if (style == UiStyle.MIUIX) {
         val density = LocalDensity.current
         val measurer = rememberTextMeasurer()
@@ -309,8 +223,8 @@ private fun DirectoryStyle.TypeTabs(selected: DeviceFilter, select: (DeviceFilte
         val height = with(density) { sizes.maxOf { it.height }.toDp() + 22.dp }
         TabRowWithContour(
             tabs = labels,
-            selectedTabIndex = selected.ordinal,
-            onTabSelected = { select(filters[it]) },
+            selectedTabIndex = index,
+            onTabSelected = select,
             modifier = Modifier.padding(top = 8.dp),
             minWidth = width,
             maxWidth = maxOf(width, TabRowDefaults.TabRowWithContourMaxWidth),
@@ -318,47 +232,12 @@ private fun DirectoryStyle.TypeTabs(selected: DeviceFilter, select: (DeviceFilte
             itemSpacing = 4.dp,
         )
     } else {
-        SecondaryScrollableTabRow(selectedTabIndex = selected.ordinal, edgePadding = 0.dp) {
-            filters.forEachIndexed { index, filter ->
-                Tab(selected = selected == filter, onClick = { select(filter) }, text = { Text(labels[index]) })
+        SecondaryScrollableTabRow(selectedTabIndex = index, edgePadding = 0.dp) {
+            labels.forEachIndexed { position, label ->
+                Tab(selected = index == position, onClick = { select(position) }, text = { Text(label) })
             }
         }
     }
-}
-
-@Composable
-private fun MiuixSearch(query: String, onChange: (String) -> Unit, focus: FocusManager) {
-    var expanded by remember { mutableStateOf(false) }
-    SearchBar(
-        inputField = {
-            InputField(
-                query = query,
-                onQueryChange = onChange,
-                onSearch = {
-                    expanded = false
-                    focus.clearFocus()
-                },
-                expanded = expanded,
-                onExpandedChange = { expanded = it },
-                label = stringResource(R.string.search_brands_models_or_capabilities),
-            )
-        },
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-        outsideEndAction = {
-            MiuixText(
-                text = stringResource(R.string.cancel),
-                modifier = Modifier.clickable {
-                    onChange("")
-                    expanded = false
-                    focus.clearFocus()
-                }.padding(horizontal = 12.dp, vertical = 10.dp),
-                style = MiuixTheme.textStyles.headline1,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.primary,
-            )
-        },
-    ) {}
 }
 
 @Composable

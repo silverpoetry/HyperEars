@@ -31,6 +31,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
+import dev.hyperears.ui.components.MiuixListSearch
 import dev.hyperears.integration.EarbudAdapterGroup
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.settings.ModuleSettings
@@ -43,8 +44,6 @@ import dev.hyperears.ui.components.MiuixHyperEarsPage
 import dev.hyperears.ui.components.listInsets
 import dev.hyperears.ui.theme.UiStyle
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -199,12 +198,6 @@ private fun ProbeSearch(style: UiStyle, query: String, onQuery: (String) -> Unit
     when (style) {
         UiStyle.MATERIAL3 -> TextField(value = query, onValueChange = onQuery, singleLine = true,
             label = { Text(stringResource(R.string.search_brands_or_adapters)) }, modifier = Modifier.fillMaxWidth())
-        UiStyle.MIUIX -> {
-            var expanded by rememberSaveable { mutableStateOf(false) }
-            SearchBar(inputField = {
-                InputField(query = query, onQueryChange = onQuery, onSearch = { expanded = false },
-                    expanded = expanded, onExpandedChange = { expanded = it }, label = stringResource(R.string.search_brands_or_adapters))
-            }, expanded = expanded, onExpandedChange = { expanded = it }) {}
-        }
+        UiStyle.MIUIX -> MiuixListSearch(query, onQuery, stringResource(R.string.search_brands_or_adapters))
     }
 }

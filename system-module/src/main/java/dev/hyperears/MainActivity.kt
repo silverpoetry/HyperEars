@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hyperears.R
 import dev.hyperears.bridge.BroadcastIdentity
@@ -37,6 +36,7 @@ import dev.hyperears.root.RootActionState
 import dev.hyperears.root.RootCommandRunner
 import dev.hyperears.settings.ModuleSettings
 import dev.hyperears.settings.SettingsCommit
+import dev.hyperears.ui.components.openProjectLink
 import dev.hyperears.ui.dashboard.DashboardRuntimeState
 import dev.hyperears.ui.dashboard.DeviceSessionCollection
 import dev.hyperears.ui.dashboard.DeviceSessionReducer
@@ -396,13 +396,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openRelease(release: ReleaseInfo) {
-        runCatching {
-            startActivity(
-                Intent(Intent.ACTION_VIEW, release.pageUrl.toUri()),
-            )
-        }.onFailure {
-            Toast.makeText(this, localizedText(R.string.unable_to_open_the_release_page), Toast.LENGTH_SHORT).show()
-        }
+        openProjectLink(release.pageUrl, R.string.unable_to_open_the_release_page)
         updateCheckCoordinator.dismissAvailableDialog()
     }
 

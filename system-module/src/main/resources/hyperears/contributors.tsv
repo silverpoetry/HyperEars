@@ -1,38 +1,88 @@
-login	work	pull	models	githubId	role
+login	work	source	models	githubId	role
 silverpoetry	@project_maintenance	-	-	11042077	PROJECT
-1352154520	Galaxy Buds	74	samsung-galaxy-buds2-pro,samsung-galaxy-buds2,samsung-galaxy-buds-fe,samsung-galaxy-buds-family	68908175	AUTHOR
-1352154520	Galaxy Buds	83	samsung-galaxy-buds-live,samsung-galaxy-buds-pro,samsung-galaxy-buds3,samsung-galaxy-buds3-pro,samsung-galaxy-buds-core,samsung-galaxy-buds3-fe,samsung-galaxy-buds4,samsung-galaxy-buds4-pro	68908175	AUTHOR
-998-998	@project_documentation	21	-	87181674	COMMUNITY
-aodianjun	EDIFIER FitClip Ultra	33	edifier-fitclip-ultra	130821781	AUTHOR
-aodianjun	EDIFIER FitClip Ultra	54	edifier-fitclip-ultra	130821781	GAME
-Coder-Iro	@translation_ko_en	163	-	15701568	COMMUNITY
-Conastin	Flo S2 · TheAstro OpenPro S2	90	theastro-openpro-s2,flos2-sport-family	37993820	AUTHOR
-diyeman	@case_alert_credit	135	-	67261645	COMMUNITY
-ErodeNine	MOMENTUM 4 · ACCENTUM	122	sennheiser-momentum-4,sennheiser-accentum,sennheiser-accentum-tws	171741534	AUTHOR
-Fuuuuya	MOONDROP Pudding	100	moondrop-pudding	349480260	WIND
-g1551004791	Sony WH-1000XM6	183	sony-wh-1000xm6	60913477	AMBIENT
-hanyu200	MOONDROP Pudding	34	moondrop-pudding	103079805	AUTHOR
-Haven-Lv	HUAWEI FreeClip	136	huawei-freeclip	179361662	AUTHOR
-hjjhost	Technics EAH-AZ	37	technics-eah-az80,technics-eah-az	25951015	AUTHOR
-hxabcd	HUAWEI FreeBuds 5i	48	huawei-freebuds-5i	77066831	AUTHOR
-Jgckm	@dailing_t3_credit	129	dailing-t3	51497452	AUTHOR
-Jgckm	@dailing_t3_credit	132	dailing-t3	51497452	HANDSHAKE
-KJH50	ROSE Ceramics Ultra · MiLink 17	30	rose-luli-ultra-budsfeel	89094301	AUTHOR
-kiyonoRin	MOONDROP PILL	130	moondrop-pill	118441621	AUTHOR
-kmou424	@popup_credit	99	-	35911521	COMMUNITY
-mimai114514	ROSE Ceramics X	76	rose-luli-x-gatt	115885201	FIRMWARE
-mting1117	HUAWEI FreeClip 2	53	huawei-freeclip-2	93275057	AUTHOR
-MYHealer	EDIFIER W860NB Pro	12	edifier-w860nb-pro	141480264	AUTHOR
-MYHealer	EDIFIER Evo Pro	17	edifier-evo-pro	141480264	AUTHOR
-PicACG16098	Sony WF-1000XM6 · WH-1000XM4	55	sony-wf-1000xm6	46919676	AUTHOR
-PicACG16098	Sony WF-1000XM6 · WH-1000XM4	55	sony-wh-1000xm4	46919676	HANDSHAKE
-sammary114	HUAWEI FreeBuds Pro 3	35	huawei-freebuds-pro3	83531119	AUTHOR
-sammary114	HUAWEI FreeBuds Pro 3	35	huawei-freebuds-4,huawei-freebuds-family	83531119	PROTOCOL
-sksnnjj	EDIFIER FitBuds Turbo	62	edifier-fitbuds-turbo	141264029	AUTHOR
-Te-River	MOONDROP MIRAGE	75	moondrop-mirage	158043744	AUTHOR
-Te-River	MOONDROP MIRAGE	107	moondrop-mirage	158043744	VERIFICATION
-Te-River	HONOR CHOICE Earbuds X5s Pro	23	honor-x5spro	158043744	AUTHOR
-Te-River	HONOR CHOICE Earbuds X5s Pro	31	honor-x5spro	158043744	SINGLE
-xibie111	ROSE Ceramics X	39	rose-luli-x-gatt	110088613	AUTHOR
-YifePlayte	MOONDROP ZZZ-ANGELS-OWS	92	moondrop-zzz-angels-ows	62252171	AUTHOR
-zhuozhi233	QCY MeloBuds N20	168	qcy-melobuds-n20	71146089	AUTHOR
+silverpoetry	HyperEars	commit/fd43d3631d5d8c897fba6e21853690d0ef4ebe37	vivo-tws-air3-pro,starring-ultra,starring-family,bose-quietcomfort-headphones-4075,bose-headphones-family	11042077	IMPLEMENTATION
+silverpoetry	HyperEars	commit/6848ffd077c11a260933fa1eca80ea883b766714	vivo-tws-3e,oppo-enco-air2-pro,oppo-enco-free4,oppo-enco-x3,oppo-enco-air5,oppo-enco-family	11042077	IMPLEMENTATION
+silverpoetry	HyperEars	commit/134c3f29725dd14332ff65faed9e3ecbc516821d	vivo-tws-family,standard-bluetooth-headset	11042077	IMPLEMENTATION
+silverpoetry	HyperEars	commit/a28e8b264cb33b5d9006a42cc9a69b0c1ee7e64c	oneplus-buds-4,oneplus-buds-opo-family	11042077	IMPLEMENTATION
+silverpoetry	HyperEars	commit/be6152e47fc44b54e42cc78ceec705684375ccde	swarmoo-mo3-pro,swarmoo-family	11042077	IMPLEMENTATION
+silverpoetry	HyperEars	commit/550154a632d316ad30551d5961074f60a20b2166	bose-quietcomfort-35-400c,bose-nc-headphones-700-4024,bose-quietcomfort-45-4039,bose-quietcomfort-earbuds-402f,bose-quietcomfort-ultra-headphones-4066,bose-quietcomfort-ultra-headphones-2-4082,bose-quietcomfort-earbuds-ii-4064,bose-quietcomfort-ultra-earbuds-4072,bose-quietcomfort-ultra-earbuds-2-4062,bose-hearphones-4015,bose-proflight-4021,bose-hearphones-ii-402b,bose-soundsport-4012,bose-soundsport-pulse-4013,bose-quietcontrol-30-4014,bose-soundsport-free-4018,bose-sport-earbuds-402d,bose-sport-open-earbuds-403a,bose-ultra-open-earbuds-4068,roseselsa-earfree-i5,rose-budsfeel-mk2,rose-earfree-protocol-family,roseselsa-family,nicehck-yuandao-orig-in,nicehck-family,sony-wh-1000xm2,sony-wh-1000xm3,sony-wh-1000xm4,sony-wh-1000xm5,sony-wh-1000xm6,sony-wh-ch720n,sony-wh-ult900n,sony-wf-1000xm3,sony-wf-1000xm4,sony-wf-1000xm5,sony-wf-c500,sony-wf-c510,sony-wf-c700n,sony-wf-c710n,sony-wf-sp800n,sony-linkbuds-s,sony-linkbuds,sony-wi-sp600n,sony-wi-c100,sony-headphones-noise-protocol-family,sony-headphones-protocol-family,sony-family	11042077	IMPLEMENTATION
+silverpoetry	HyperEars	commit/e34d7f1567e771c86c387c1b7fc24e2f41046c50	furina-endless-budsfeel	11042077	IMPLEMENTATION
+silverpoetry	HyperEars	commit/4f6aadbfe2eab1a7bba73d7896c50a6aba5a26b5	moondrop-robin,moondrop-family	11042077	IMPLEMENTATION
+silverpoetry	HyperEars	commit/8fc29db94b536334330ef4c0f11ef850105e7863	huawei-freebuds-family	11042077	IMPLEMENTATION
+silverpoetry	HyperEars	commit/d78afd028e93533bcce0cc0ae8114038d97c5728	qcy-crossky-c50s,qcy-standard-gatt-family	11042077	IMPLEMENTATION
+1352154520	Galaxy Buds	pull/74	samsung-galaxy-buds2-pro,samsung-galaxy-buds2,samsung-galaxy-buds-fe,samsung-galaxy-buds-family	68908175	AUTHOR
+1352154520	Galaxy Buds	pull/83	samsung-galaxy-buds-live,samsung-galaxy-buds-pro,samsung-galaxy-buds3,samsung-galaxy-buds3-pro,samsung-galaxy-buds-core,samsung-galaxy-buds3-fe,samsung-galaxy-buds4,samsung-galaxy-buds4-pro	68908175	AUTHOR
+1352154520	Galaxy Buds	pull/137	samsung-galaxy-buds2-pro,samsung-galaxy-buds2,samsung-galaxy-buds-fe,samsung-galaxy-buds-live,samsung-galaxy-buds-pro,samsung-galaxy-buds3,samsung-galaxy-buds3-pro,samsung-galaxy-buds-core,samsung-galaxy-buds3-fe,samsung-galaxy-buds4,samsung-galaxy-buds4-pro,samsung-galaxy-buds-family	68908175	CARD
+998-998	QCY Crossky C50S	pull/21	qcy-crossky-c50s	87181674	REFERENCE
+aodianjun	EDIFIER FitClip Ultra	pull/33	edifier-fitclip-ultra	130821781	AUTHOR
+aodianjun	EDIFIER FitClip Ultra	pull/54	edifier-fitclip-ultra	130821781	GAME
+aodianjun	EDIFIER FitClip Ultra	pull/61	edifier-fitclip-ultra,edifier-family	130821781	SINGLE_BATTERY
+aodianjun	EDIFIER FitClip Ultra	pull/59#issuecomment-5487564014	edifier-fitclip-ultra	130821781	VERIFICATION
+Coder-Iro	@translation_ko_en	pull/163	-	15701568	COMMUNITY
+Conastin	Flo S2 · TheAstro OpenPro S2	pull/90	theastro-openpro-s2,flos2-sport-family	37993820	AUTHOR
+Conastin	Flo S2 · TheAstro OpenPro S2	pull/90#issuecomment-6663900851	theastro-openpro-s2	37993820	VERIFICATION
+diyeman	@case_alert_credit	pull/135	-	67261645	COMMUNITY
+ErodeNine	MOMENTUM 4 · ACCENTUM	pull/122	sennheiser-momentum-4,sennheiser-accentum,sennheiser-accentum-tws,sennheiser-family	171741534	AUTHOR
+Fuuuuya	MOONDROP Pudding	pull/100	moondrop-pudding	349480260	WIND
+Fuuuuya	MOONDROP Pudding	pull/100#issuecomment-6532424439	moondrop-pudding	349480260	VERIFICATION
+g1551004791	Sony WH-1000XM6	pull/183	sony-wh-1000xm6	60913477	AMBIENT
+hanyu200	MOONDROP Pudding	pull/34	moondrop-pudding	103079805	AUTHOR
+Haven-Lv	HUAWEI FreeClip	pull/136	huawei-freeclip	179361662	AUTHOR
+Haven-Lv	HUAWEI FreeClip	pull/152#issuecomment-7503066324	huawei-freeclip	179361662	VERIFICATION
+hjjhost	Technics EAH-AZ	pull/37	technics-eah-az80,technics-eah-az	25951015	AUTHOR
+hjjhost	Technics EAH-AZ80	issues/36	technics-eah-az80	25951015	REFERENCE
+hjjhost	Technics EAH-AZ80	pull/37#issuecomment-5456848326	technics-eah-az80	25951015	VERIFICATION
+huoyan1231	MOONDROP Space Travel 2 Ultra	issues/73	moondrop-family	53113734	NAMING
+hxabcd	HUAWEI FreeBuds 5i	pull/48	huawei-freebuds-5i	77066831	AUTHOR
+hxabcd	HUAWEI FreeBuds	pull/48	huawei-freebuds-family	77066831	PROTOCOL
+hxabcd	HUAWEI FreeBuds 5i	pull/48#issuecomment-5471754756	huawei-freebuds-5i	77066831	VERIFICATION
+Ianzb	@credit_layout	issues/184	-	101161232	COMMUNITY
+Jgckm	@dailing_t3_credit	pull/129	dailing-t3	51497452	AUTHOR
+Jgckm	@dailing_t3_credit	pull/132	dailing-t3	51497452	HANDSHAKE
+kiyonoRin	MOONDROP PILL	pull/130	moondrop-pill	118441621	AUTHOR
+KJH50	ROSE Ceramics Ultra · MiLink 17	pull/30	rose-luli-ultra-budsfeel	89094301	AUTHOR
+kmou424	@popup_credit	pull/99	-	35911521	COMMUNITY
+kmou424	@popup_credit	issues/98	standard-bluetooth-headset	35911521	POPUP
+liuxin930	QCY H3S	issues/19#issuecomment-5441956689	qcy-standard-gatt-family	123049339	REPORT
+mimai114514	ROSE Ceramics X	pull/76	rose-luli-x-gatt	115885201	FIRMWARE
+mimai114514	ROSE Ceramics X	pull/76#issuecomment-6385293269	rose-luli-x-gatt	115885201	VERIFICATION
+mting1117	HUAWEI FreeClip 2	pull/53	huawei-freeclip-2	93275057	AUTHOR
+mting1117	HUAWEI FreeClip	pull/53	huawei-freebuds-family	93275057	NAMING
+mting1117	HUAWEI FreeClip 2	pull/58#issuecomment-5468204014	huawei-freeclip-2	93275057	VERIFICATION
+MYHealer	EDIFIER W860NB Pro	pull/12	edifier-w860nb-pro,edifier-headphones-family,edifier-family	141480264	AUTHOR
+MYHealer	EDIFIER Evo Pro	pull/17	edifier-evo-pro	141480264	AUTHOR
+MYHealer	EDIFIER W860NB Pro	issues/32#issuecomment-5407605068	edifier-w860nb-pro	141480264	CARD_CHECK
+njmxye	EDIFIER W820NB	issues/156#issuecomment-8066643274	edifier-headphones-family	136266941	TEST_BUILD
+NotWayOut	OPPO Enco Air4 Pro	issues/102#issuecomment-6723506633	oppo-enco-family	141983786	POPUP_CHECK
+PicACG16098	Sony WF-1000XM6 · WH-1000XM4	pull/55	sony-wf-1000xm6	46919676	AUTHOR
+PicACG16098	Sony WF-1000XM6 · WH-1000XM4	pull/55	sony-wh-1000xm4	46919676	HANDSHAKE
+PicACG16098	Sony WF-1000XM6 · WH-1000XM4	pull/55#issuecomment-5471531921	sony-wh-1000xm4,sony-wf-1000xm6	46919676	VERIFICATION
+Qingggg-han	OPPO Enco Free4 Dynaudio	issues/128	oppo-enco-free4	230837872	REPORT
+Qwaxsment	ROSE CAMBRIAN	issues/133#issuecomment-7522246823	rose-earfree-protocol-family	264428165	REPORT
+RyanChanUnknown	EDIFIER W820NB V1	issues/140	edifier-headphones-family	111683636	REPORT
+sammary114	HUAWEI FreeBuds Pro 3 · FreeBuds 4	pull/35	huawei-freebuds-pro3,huawei-freebuds-4	83531119	AUTHOR
+sammary114	HUAWEI FreeBuds	pull/35	huawei-freebuds-family	83531119	PROTOCOL
+sammary114	HUAWEI FreeBuds Pro 3 · FreeBuds 4	issues/38	huawei-freebuds-pro3,huawei-freebuds-4	83531119	EVIDENCE
+sammary114	HUAWEI FreeBuds Pro 3	issues/169	huawei-freebuds-pro3	83531119	HANDOFF
+sksnnjj	EDIFIER FitBuds Turbo	pull/62	edifier-fitbuds-turbo	141264029	AUTHOR
+Star-ZER0	MOONDROP Robin	issues/28	moondrop-robin	65442169	CAPTURE
+SuancaiyuPro	EDIFIER Lolli Pro3i	issues/69	edifier-family	205158521	REPORT
+sy-yyujd	EDIFIER X Clip	issues/138	edifier-family	72746854	REPORT
+Te-River	MOONDROP MIRAGE	pull/75	moondrop-mirage	158043744	AUTHOR
+Te-River	MOONDROP MIRAGE	pull/107	moondrop-mirage	158043744	VERIFICATION
+Te-River	HONOR CHOICE Earbuds X5s Pro	pull/23	honor-x5spro	158043744	AUTHOR
+Te-River	HONOR CHOICE Earbuds X5s Pro	pull/31	honor-x5spro	158043744	SINGLE
+Te-River	MOONDROP MIRAGE	issues/102#issuecomment-6520658083	moondrop-mirage	158043744	POPUP
+Urey0219	ROSE Ceramics X	issues/158	rose-luli-x-gatt	295067554	REPORT
+weng1277	QCY H6 Ultra	issues/149	qcy-standard-gatt-family	56777205	REPORT
+wongwengtim	realme Buds Air 5 Pro	issues/148	oppo-enco-family	32707423	FORCED_REPORT
+xiaoyinyyz	vivo TWS 4	issues/26	vivo-tws-family	60952107	NAVIGATION
+xibie111	ROSE Ceramics X	pull/39	rose-luli-x-gatt	110088613	AUTHOR
+YifePlayte	MOONDROP ZZZ-ANGELS-OWS	pull/92	moondrop-zzz-angels-ows	62252171	AUTHOR
+YifePlayte	MOONDROP ZZZ-ANGELS-OWS	pull/92#issuecomment-6439746141	moondrop-zzz-angels-ows	62252171	VERIFICATION
+ZaneZhang111	SWARMOO MO3 PRO	issues/97#issuecomment-6552135643	swarmoo-mo3-pro	50073444	CAPTURE
+ZaneZhang111	SWARMOO MO3 PRO	issues/97#issuecomment-6721483679	swarmoo-mo3-pro	50073444	VERIFICATION
+ZaneZhang111	SWARMOO MO3 PRO	issues/97#issuecomment-7641694782	swarmoo-mo3-pro	50073444	SINGLE_CHECK
+zhuozhi233	QCY MeloBuds N20	pull/168	qcy-melobuds-n20	71146089	AUTHOR
+zhuozhi233	QCY MeloBuds N20	pull/171#issuecomment-8027013945	qcy-melobuds-n20	71146089	VERIFICATION
+zyanvan	OnePlus Buds 4	issues/94#issuecomment-6558665113	oneplus-buds-4	140385007	VERIFICATION

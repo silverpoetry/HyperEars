@@ -1,6 +1,7 @@
 package dev.hyperears.ui.about
 
 import android.graphics.Bitmap
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Headphones
@@ -48,6 +50,15 @@ internal fun DirectoryStyle.HeadsetImage(
         DeviceForm.TWS -> HeadsetShape.IN_EAR
         DeviceForm.MIXED -> null
     }
+    ShapeImage(shape, modifier, thumbnail)
+}
+
+@Composable
+internal fun DirectoryStyle.ShapeImage(
+    shape: HeadsetShape?,
+    modifier: Modifier,
+    thumbnail: Boolean = true,
+) {
     if (shape == null) {
         Box(modifier, contentAlignment = Alignment.Center) {
             Icon(Icons.Outlined.Headphones, null, Modifier.fillMaxSize(0.65f), tint = secondary)
@@ -81,17 +92,23 @@ internal fun testLinks(lines: Sequence<String>, entry: SupportEntry): List<Strin
         }
     }.distinct().toList()
 
-internal data class ProtocolSource(val name: String, val url: String, val models: List<String>)
+internal data class ProtocolSource(
+    val name: String,
+    val url: String,
+    val models: List<String>,
+    @StringRes val purpose: Int,
+)
 
 internal val protocolSources by lazy {
-    catalogRows("protocol-sources").map { (name, url, models) ->
-        ProtocolSource(name, url, models.split(','))
+    catalogRows("protocol-sources").map { (name, url, models, purpose) ->
+        ProtocolSource(name, url, models.split(','), catalogLabel(purpose))
     }
 }
 
 private data class ModelDetails(
     val entry: SupportEntry?,
-    val authors: List<Contribution>,
+    val credits: List<Contribution>,
+    val reports: List<Contribution>,
     val links: List<String>,
     val sources: List<ProtocolSource>,
 )
@@ -103,14 +120,15 @@ internal fun ModelScreen(id: String, style: UiStyle, back: () -> Unit) {
     val result by produceState<ModelDetails?>(null, id) {
         value = withContext(Dispatchers.IO) {
             val entry = supportBrands.asSequence().flatMap { it.entries }.find { it.id == id }
-                ?: return@withContext ModelDetails(null, emptyList(), emptyList(), emptyList())
-            val authors = modelContributions(id)
+                ?: return@withContext ModelDetails(null, emptyList(), emptyList(), emptyList(), emptyList())
+            val contributions = modelContributions(id)
+            val (reports, credits) = contributions.partition { it.role.report }
             val links = assets.open("about/verification.tsv").bufferedReader().useLines {
                 testLinks(it, entry)
             }
             ModelDetails(
-                entry, authors,
-                links.filterNot { link -> authors.any { it.pullUrl == link } },
+                entry, credits, reports,
+                links.filterNot { link -> contributions.any { it.sourceUrl == link } },
                 protocolSources.filter { id in it.models },
             )
         }
@@ -157,35 +175,23 @@ internal fun ModelScreen(id: String, style: UiStyle, back: () -> Unit) {
                     design.Rule()
                     design.Property(stringResource(R.string.catalog_modes), model.modes)
                 }
+                if (model.evidence != EvidenceLevel.STANDARD_FALLBACK &&
+                    !(model.evidence == EvidenceLevel.FAMILY_PROBE && model.connection.kind == MatchKind.SERIES)
+                ) {
+                    design.Rule()
+                    design.Property(stringResource(R.string.catalog_verification), model.evidence.label)
+                }
                 design.Rule()
-                design.Property(stringResource(R.string.catalog_verification), model.evidence.label)
-                if (model.evidence == EvidenceLevel.FAMILY_PROBE) {
-                    design.Label(
-                        stringResource(R.string.catalog_family),
-                        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                        style = design.body, color = design.secondary,
-                    )
-                }
+                design.Property(stringResource(R.string.catalog_matching), stringResource(model.connection.kind.title))
+                design.Label(
+                    stringResource(model.connection.detail),
+                    Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    style = design.body, color = design.secondary,
+                )
             }
         }
-        if (details.authors.isNotEmpty()) {
-            item(key = "people") {
-                design.Heading(stringResource(R.string.catalog_credits))
-                design.Panel {
-                    details.authors.forEachIndexed { index, author ->
-                        if (index > 0) design.Rule(72.dp)
-                        val samePerson = details.authors.getOrNull(index - 1)?.githubId == author.githubId
-                        design.Link(
-                            title = author.login.takeUnless { samePerson },
-                            subtitle = stringResource(author.role.title) + " · PR #" + author.pull,
-                            leading = {
-                                if (samePerson) Spacer(Modifier.size(AvatarSize)) else design.Avatar(author)
-                            },
-                        ) { open(author.pullUrl) }
-                    }
-                }
-            }
-        }
+        credits(design, "people", R.string.catalog_credits, details.credits)
+        credits(design, "reports", R.string.catalog_feedback, details.reports)
         item(key = "technical") {
             design.Heading(stringResource(R.string.catalog_sources))
             design.Panel {
@@ -214,9 +220,38 @@ internal fun ModelScreen(id: String, style: UiStyle, back: () -> Unit) {
                 design.Panel {
                     details.sources.forEachIndexed { index, source ->
                         if (index > 0) design.Rule()
-                        design.Link(source.name) { open(source.url) }
+                        design.Link(source.name, stringResource(source.purpose)) { open(source.url) }
                     }
                 }
+            }
+        }
+    }
+}
+
+private fun LazyListScope.credits(
+    design: DirectoryStyle,
+    key: String,
+    @StringRes heading: Int,
+    records: List<Contribution>,
+) {
+    if (records.isEmpty()) return
+    item(key = key) {
+        val open = rememberLinkOpener()
+        design.Heading(stringResource(heading))
+        design.Panel {
+            records.forEachIndexed { index, record ->
+                if (index > 0) design.Rule(72.dp)
+                val repeat = records.getOrNull(index - 1)?.githubId == record.githubId
+                val role = stringResource(record.role.title)
+                design.Link(
+                    title = record.login.takeUnless { repeat },
+                    subtitle = listOfNotNull(
+                        record.description.takeIf { record.role.report },
+                        role, record.reference,
+                    ).joinToString(" · "),
+                    leading = { if (repeat) Spacer(Modifier.size(AvatarSize)) else design.Avatar(record) },
+                    clickLabel = record.login + " · " + role + " · " + record.reference,
+                ) { open(record.sourceUrl) }
             }
         }
     }
@@ -232,7 +267,7 @@ private fun DirectoryStyle.Property(label: String, value: String) {
         Label(label, Modifier.align(Alignment.CenterVertically).padding(end = 16.dp), style = title)
         val field = Modifier.align(Alignment.CenterVertically)
         SelectionContainer(if ('\n' in value) field.fillMaxWidth() else field) {
-            Label(value, style = body, color = secondary)
+            Label(value, style = propertyValue, color = secondary)
         }
     }
 }

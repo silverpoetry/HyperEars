@@ -125,14 +125,18 @@ node tools/validate-docs.mjs
 ### 维护兼容性和翻译
 
 1. 在 [compatibility.tsv](system-module/src/main/resources/hyperears/compatibility.tsv) 记录型号、搜索别名、适配器 ID、形态、证据和能力。条目 ID 稳定，多个注册项用逗号分开，零售别名用竖线分开。系列型号可共用同一个注册项。
+   `connection` 按真实选型路径填写。请核对继承的首次协议失败处理、被禁用的替代项、产品 ID 细化和协议确认后的能力。
+   新款式和功能在 [CatalogFilterTest](system-module/src/test/java/dev/hyperears/ui/about/CatalogFilterTest.kt) 中补充正反例，区分耳机外形和电量布局。
 2. 固定型号直接写原名。可翻译的品牌和说明以 `@` 引用文本键，控制说明直接写键名。同步维护[五种语言的 Android 资源](system-module/src/main/res)及格式参数。目录里引用的新文本键还要在 [CatalogLabels.kt](system-module/src/main/java/dev/hyperears/ui/about/CatalogLabels.kt) 中对应到资源 ID。
 3. 在协议页记录触发条件和例外。标为“实机验证”或“原版实测”的条目在 [verification.tsv](docs/verification.tsv) 按功能列出复核范围、测试环境、测试提交和证据链接。环境或提交未注明时填 `-`。区分厂商 App 抓包、原版测试和维护版测试。
-4. 在 [contributors.tsv](system-module/src/main/resources/hyperears/contributors.tsv) 登记公开署名、贡献摘要、原始 PR、型号 ID、GitHub 数字 ID 和角色。
-   从原始 PR 作者资料核对账号和数字 ID。首版适配记为 `AUTHOR`，共用协议记为 `PROTOCOL`，后续修复记录具体工作。
-   维护 PR 保留原作者的署名和原 PR 链接。多项型号 ID 用逗号分隔，全项目贡献填 `-`。项目维护者只列在名录中。
-   同一人的多份贡献共用账号 ID。头像由应用按需加载，仓库仅保存公开账号资料。
-5. 在 [protocol-sources.tsv](system-module/src/main/resources/hyperears/protocol-sources.tsv) 登记实际参考的项目名、HTTPS 链接及适用型号 ID。
-   优先给出对应版本的文档或固定提交，区分协议参考、型号适配与实测证据。公开实现、参考协议两类条目都需可追溯的外部来源。
+4. 在 [contributors.tsv](system-module/src/main/resources/hyperears/contributors.tsv) 登记公开账号、工作摘要、原始来源、型号 ID、GitHub 数字 ID 和角色。
+   先核对首次实现提交和原 PR。社区适配的首版作者记为 `AUTHOR`，来源填 `pull/编号`。维护版沿用原作者和原 PR。
+   项目自行实现的适配记为 `IMPLEMENTATION`，链接到实际引入实现的 `commit/完整提交哈希`。同一份记录涉及的型号 ID 用逗号分隔，项目级贡献填 `-`。
+   抓包、协议校对、实测与反馈分别记录，来源支持 `issues/编号` 和 `pull/编号`，可追加 `#issuecomment-评论编号`。
+   评论署名按实际发言者核对，优先链接其原始反馈。仅在维护包上测试的型号保留测试范围。使用公开账号资料，头像由应用按需加载。
+5. 在 [protocol-sources.tsv](system-module/src/main/resources/hyperears/protocol-sources.tsv) 登记实际参考的项目名、HTTPS 链接、适用型号 ID 与用途。
+   `source_protocol` 为协议参考，`source_check` 为协议交叉核对，`source_behavior` 为操作表现对照，`source_model` 为型号资料，`source_sdk` 为实际采用的 SDK 实现来源。
+   优先给出对应版本的文档或固定提交。公开实现、参考协议两类条目都需可追溯的外部来源。
    用 `node tools/validate-docs.mjs` 校验账号、角色、型号和来源覆盖。
 6. 新增直接依赖时核对实际使用版本的许可文件、适用目录和分发材料。同步更新应用“开源与许可”和第三方声明。DexKit 升级时复查 Core 与其他目录的许可范围及随包原文。
 7. 运行 `node tools/compatibility.mjs` 更新 [型号速查](docs/models.md)，然后执行文档校验与单元测试。注册表决定协议候选，目录只描述潜在支持。

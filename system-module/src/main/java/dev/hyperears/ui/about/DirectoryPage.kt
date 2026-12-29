@@ -1,6 +1,5 @@
 package dev.hyperears.ui.about
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.ArrowOutward
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,26 +38,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.hyperears.R
+import androidx.compose.ui.unit.lerp
 import dev.hyperears.ui.components.HyperEarsPage
 import dev.hyperears.ui.components.MiuixGroupRow
 import dev.hyperears.ui.components.MiuixHyperEarsPage
 import dev.hyperears.ui.components.MiuixSectionTitle
+import dev.hyperears.ui.components.openProjectLink
 import dev.hyperears.ui.theme.UiStyle
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.OpenWithOtherApp
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -71,17 +68,21 @@ internal data class DirectoryStyle(
     val title: TextStyle,
     val body: TextStyle,
     val caption: TextStyle,
+    val propertyValue: TextStyle = body,
 ) {
     val rule get() = ink.copy(alpha = 0.075f)
 }
 
 @Composable
-private fun directoryStyle(style: UiStyle): DirectoryStyle = when (style) {
+internal fun directoryStyle(style: UiStyle): DirectoryStyle = when (style) {
     UiStyle.MIUIX -> DirectoryStyle(
         style, MiuixTheme.colorScheme.onSurface, MiuixTheme.colorScheme.onSurfaceVariantSummary,
         MiuixTheme.colorScheme.primary, MiuixTheme.textStyles.title3.copy(fontWeight = FontWeight.Medium),
         MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium),
         MiuixTheme.textStyles.body2, MiuixTheme.textStyles.footnote1,
+        propertyValue = MiuixTheme.textStyles.body2.copy(
+            fontSize = lerp(MiuixTheme.textStyles.body2.fontSize, MiuixTheme.textStyles.body1.fontSize, 0.5f),
+        ),
     )
     UiStyle.MATERIAL3 -> DirectoryStyle(
         style, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurfaceVariant,
@@ -200,9 +201,10 @@ internal fun DirectoryStyle.Link(
                 startAction = leading,
                 endActions = {
                     MiuixIcon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.OpenWithOtherApp, weight = SymbolWeights.Light),
+                        imageVector = Icons.Rounded.ArrowOutward,
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp),
+                        // Align the visible arrow, excluding its viewport padding, with ArrowPreference.
+                        modifier = Modifier.size(14.dp, 16.dp).wrapContentSize(unbounded = true).size(22.dp),
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                     )
                 },
@@ -235,17 +237,8 @@ internal fun DirectoryStyle.Link(
 
 @Composable
 internal fun rememberLinkOpener(): (String) -> Unit {
-    val handler = LocalUriHandler.current
     val context = LocalContext.current
-    return remember(handler, context) {
-        { url ->
-            try {
-                handler.openUri(url)
-            } catch (_: IllegalArgumentException) {
-                Toast.makeText(context, R.string.catalog_browser_missing, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
+    return remember(context) { { url -> context.openProjectLink(url) } }
 }
 
 @Composable

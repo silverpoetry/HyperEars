@@ -9,6 +9,7 @@ internal fun catalogLabel(key: String): Int = when (key) {
     "az_family" -> R.string.az_family
     "basic_noise_cancellation_off_ambient" -> R.string.basic_noise_cancellation_off_ambient
     "buds_family" -> R.string.buds_family
+    "catalog_reported_modes" -> R.string.catalog_reported_modes
     "dailing" -> R.string.dailing
     "earfree_earfeel_budsfeel_product_lines" -> R.string.earfree_earfeel_budsfeel_product_lines
     "edifier" -> R.string.edifier
@@ -63,7 +64,12 @@ internal fun catalogLabel(key: String): Int = when (key) {
     "case_alert_credit" -> R.string.case_alert_credit
     "dailing_t3_credit" -> R.string.dailing_t3_credit
     "popup_credit" -> R.string.popup_credit
-    "project_documentation" -> R.string.project_documentation
+    "credit_layout" -> R.string.credit_layout
+    "source_protocol" -> R.string.source_protocol
+    "source_check" -> R.string.source_check
+    "source_behavior" -> R.string.source_behavior
+    "source_sdk" -> R.string.source_sdk
+    "source_model" -> R.string.source_model
     "project_maintenance" -> R.string.project_maintenance
     "translation_ko_en" -> R.string.translation_ko_en
     else -> error("Unknown compatibility label: $key")

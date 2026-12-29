@@ -5,6 +5,7 @@ GPL、LGPL 和 Apache 许可全文。依赖的源代码与参考资料链接由�
 
 ## 应用依赖
 
+- [AndroidX Browser](https://github.com/androidx/androidx/tree/androidx-main/browser) · Apache-2.0
 - [AndroidX、Compose 与 Material 3](https://github.com/androidx/androidx) · Apache-2.0
 - [Kotlin](https://github.com/JetBrains/kotlin)、[Coroutines](https://github.com/Kotlin/kotlinx.coroutines)
   和 [Serialization](https://github.com/Kotlin/kotlinx.serialization) · Apache-2.0

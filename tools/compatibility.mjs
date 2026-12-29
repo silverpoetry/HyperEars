@@ -45,9 +45,12 @@ export function renderCatalog() {
   const display = text => text.startsWith("@") ? label(text.slice(1)) : text;
   const catalog = read("system-module/src/main/java/dev/hyperears/ui/about/CompatibilityCatalog.kt");
   const labels = new Map([...catalog.matchAll(/^    ([A-Z_]+)\(R\.string\.(\w+)\)/gm)].map(m => [m[1], m[2]]));
+  const paths = new Map([...catalog.matchAll(/^    ([A-Z_]+)\(MatchKind\.(\w+), R\.string\.(\w+)\)/gm)]
+    .map(([, key, kind, text]) => [key, { name: label(labels.get(kind)), note: label(text) }]));
   const lines = [
     "# 耳机型号速查", "",
     "这里与 HyperEars「关于 → 兼容性」共用一份清单。搜索耳机名称或[型号编号](#型号编号和搜索词)，查看支持的电量显示和模式。", "",
+    "点“实现”查看原始 PR 或项目提交。另见[识别与回退](#识别与回退)和[社区贡献与设备反馈](#社区贡献与设备反馈)。", "",
     "点“证据”查看协议来源，或查阅[分项复核记录](#分项复核记录)，了解实际测试过的功能。“原版实测”表示贡献者测试过原版，维护版改动仍待复核。详见[兼容性说明](compatibility.md)。", "",
     "<!-- Generated with node tools/compatibility.mjs -->", "",
   ];
@@ -71,15 +74,72 @@ export function renderCatalog() {
     if (!["HEADPHONES", "TWS", "MIXED"].includes(form)) throw Error("Invalid form " + id);
     if (!groups.has(title)) groups.set(title, []);
     const proof = "[" + label(labels.get(evidence)) + "](" + source + ")";
-    groups.get(title).push("| " + [name, label(labels.get(battery)), label(controls), proof].join(" | ") + " |");
+    const route = paths.get(row.connection);
+    if (!route) throw Error("Unknown connection path for " + id);
+    groups.get(title).push({ id, cells: [name, label(labels.get(battery)), label(controls), proof, route.name] });
     const terms = row.aliases.split("|").filter(term =>
       term !== "-" && !name.toLowerCase().includes(term.toLowerCase()),
     );
     if (terms.length) aliases.push("| " + [title, name, terms.join("、")].join(" | ") + " |");
   }
-  for (const [title, models] of groups) {
-    lines.push("## " + title, "", "| 型号 | 电量 | 模式 | 证据 |", "| --- | --- | --- | --- |", ...models, "");
+  const contributorCode = read("system-module/src/main/java/dev/hyperears/ui/about/ContributorsScreen.kt");
+  const roles = new Map([...contributorCode.matchAll(/^    ([A-Z_]+)\(R\.string\.(\w+)\)/gm)].map(m => [m[1], m[2]]));
+  const accounts = new Map();
+  const logins = new Map();
+  const credits = new Set();
+  const implementers = new Map();
+  const community = [];
+  for (const { login, githubId, work, source, role, models } of records(resources + "/contributors.tsv")) {
+    if (!/^[A-Za-z0-9-]+$/.test(login) || !/^[1-9]\d*$/.test(githubId) || !roles.has(role)) {
+      throw Error("Invalid contributor, numeric GitHub ID or role for " + login);
+    }
+    const key = login.toLowerCase();
+    if ((accounts.get(key) ?? githubId) !== githubId || (logins.get(githubId) ?? key) !== key) {
+      throw Error("Inconsistent GitHub identity for " + login);
+    }
+    accounts.set(key, githubId);
+    logins.set(githubId, key);
+    display(work);
+    label(roles.get(role));
+    const isCommit = /^commit\/[a-f0-9]{40}$/.test(source);
+    const isThread = /^(pull|issues)\/[1-9]\d*(#issuecomment-[1-9]\d*)?$/.test(source);
+    if ((role === "PROJECT" ? source !== "-" : !isCommit && !isThread) ||
+        (role === "IMPLEMENTATION") !== isCommit || (role === "AUTHOR" && !/^pull\/\d+$/.test(source)) ||
+        (models === "-") !== ["PROJECT", "COMMUNITY"].includes(role)) {
+      throw Error("Check role, original source and model scope for " + login);
+    }
+    const isPrimary = role === "AUTHOR" || role === "IMPLEMENTATION";
+    const url = "https://github.com/silverpoetry/HyperEars/" + source;
+    if (!isPrimary && models !== "-") {
+      const number = source.split("/")[1].split("#")[0];
+      const ref = (source.startsWith("pull/") ? "PR #" : "Issue #") + number;
+      community.push("| " + [display(work), login, label(roles.get(role)), "[" + ref + "](" + url + ")"].join(" | ") + " |");
+    }
+    for (const id of models.split(",")) {
+      if (id !== "-" && !modelNames.has(id)) throw Error("Unknown model in contributors.tsv: " + id);
+      if (isPrimary) {
+        const name = isCommit ? "HyperEars" : login;
+        if (!implementers.has(id)) implementers.set(id, []);
+        implementers.get(id).push("[" + name + "](" + url + ")");
+      }
+      const identity = githubId + "/" + source + "/" + id;
+      if (credits.has(identity)) throw Error("Duplicate contribution " + identity);
+      credits.add(identity);
+    }
   }
+  for (const [title, models] of groups) {
+    lines.push("## " + title, "", "| 型号 | 电量 | 模式 | 证据 | 适配方式 | 实现 |", "| --- | --- | --- | --- | --- | --- |");
+    for (const { id, cells } of models) {
+      if (!implementers.has(id)) throw Error("Missing implementation source for " + id);
+      lines.push("| " + [...cells, implementers.get(id).join("、")].join(" | ") + " |");
+    }
+    lines.push("");
+  }
+  lines.push("## 识别与回退", "", "| 适配方式 | 连接时的行为 |", "| --- | --- |");
+  for (const { name, note } of paths.values()) lines.push("| " + name + " | " + note + " |");
+  lines.push("", "## 社区贡献与设备反馈", "",
+    "首版适配作者见各型号的“实现”一栏。以下记录按贡献内容列出，问题反馈和维护包测试范围以原帖为准。", "",
+    "| 设备 | 贡献者 | 内容 | 记录 |", "| --- | --- | --- | --- |", ...community, "");
   if (aliases.length) {
     lines.push("## 型号编号和搜索词", "",
       "部分搜索词会匹配到一个系列。请对照上方的证据等级确认具体型号的测试范围。", "",
@@ -97,45 +157,21 @@ export function renderCatalog() {
     const environment = row.environment === "-" ? "—" : row.environment;
     lines.push("| " + [modelNames.get(row.id), row.feature, row.status, environment, ref, "[详情](" + row.source + ")"].join(" | ") + " |");
   }
-  const contributorCode = read("system-module/src/main/java/dev/hyperears/ui/about/ContributorsScreen.kt");
-  const roles = new Map([...contributorCode.matchAll(/^    ([A-Z_]+)\(R\.string\.(\w+)\)/gm)].map(m => [m[1], m[2]]));
-  const accounts = new Map();
-  const logins = new Map();
-  const credits = new Set();
-  for (const { login, githubId, work, pull, role, models } of records(resources + "/contributors.tsv")) {
-    if (!/^[A-Za-z0-9-]+$/.test(login) || !/^[1-9]\d*$/.test(githubId) || !roles.has(role)) {
-      throw Error("Invalid contributor, numeric GitHub ID or role for " + login);
-    }
-    const key = login.toLowerCase();
-    if ((accounts.get(key) ?? githubId) !== githubId || (logins.get(githubId) ?? key) !== key) {
-      throw Error("Inconsistent GitHub identity for " + login);
-    }
-    accounts.set(key, githubId);
-    logins.set(githubId, key);
-    display(work);
-    label(roles.get(role));
-    if ((role === "PROJECT" ? pull !== "-" : !/^[1-9]\d*$/.test(pull)) ||
-        (models === "-") !== ["PROJECT", "COMMUNITY"].includes(role)) {
-      throw Error("Check role, PR and model scope for " + login);
-    }
-    for (const id of models.split(",")) {
-      if (id !== "-" && !modelNames.has(id)) throw Error("Unknown model in contributors.tsv: " + id);
-      const identity = githubId + "/" + pull + "/" + id;
-      if (credits.has(identity)) throw Error("Duplicate contribution " + identity);
-      credits.add(identity);
-    }
-  }
   const sources = new Set();
-  for (const { project, url, models } of records(resources + "/protocol-sources.tsv")) {
+  for (const { project, url, models, purpose } of records(resources + "/protocol-sources.tsv")) {
+    if (!["source_protocol", "source_check", "source_behavior", "source_sdk", "source_model"].includes(purpose)) throw Error("Missing source purpose for " + project);
+    label(purpose);
     const link = new URL(url);
-    if (link.protocol !== "https:" || link.username || link.password || sources.has(url)) {
-      throw Error("Expected a unique public HTTPS reference for " + project);
+    if (link.protocol !== "https:" || link.username || link.password) {
+      throw Error("Expected a public HTTPS reference for " + project);
     }
-    sources.add(url);
     const ids = models.split(",");
     if (new Set(ids).size !== ids.length) throw Error("Duplicate model for " + project);
     for (const id of ids) {
       if (!modelNames.has(id)) throw Error("Unknown model in protocol-sources.tsv: " + id);
+      const key = id + "/" + url;
+      if (sources.has(key)) throw Error("Duplicate source for " + id + ": " + url);
+      sources.add(key);
       missingSource.delete(id);
     }
   }

@@ -12,7 +12,7 @@ class DirectoryTest {
     private val models get() = supportBrands.flatMap(SupportBrand::entries).associateBy { it.id }
 
     private fun ids(query: String, filter: DeviceFilter) =
-        filterSupportBrands(query, filter = filter).flatMap { brand -> brand.entries.map { it.id } }
+        CatalogFilter(type = filter).applyTo(filterSupportBrands(query)).flatMap { brand -> brand.entries.map { it.id } }
 
     @Test
     fun silhouetteAndTelemetryLayoutAreIndependent() {
@@ -38,10 +38,10 @@ class DirectoryTest {
     }
 
     @Test
-    fun publicCreditsPointToExistingEntriesAndDoNotAssignMaintainerByDefault() {
+    fun publicCreditsPointToExistingEntriesAndOriginalEvidence() {
         val known = models.keys
-        assertEquals("silverpoetry", contributions.single { it.pull == null }.login)
-        assertEquals(contributions.size, contributions.distinctBy { Triple(it.githubId, it.pull, it.role) }.size)
+        assertEquals("silverpoetry", contributions.single { it.role == Credit.PROJECT }.login)
+        assertEquals(contributions.size, contributions.distinctBy { Triple(it.githubId, it.source, it.role) }.size)
         assertTrue(contributions.groupBy { it.login }.values.all { entries ->
             entries.distinctBy { it.githubId }.size == 1
         })
@@ -50,26 +50,51 @@ class DirectoryTest {
             assertTrue(person.description.isNotBlank())
             assertTrue(person.githubId > 0)
             assertEquals("https://avatars.githubusercontent.com/u/${person.githubId}?s=128&v=4", avatarUrl(person.githubId))
-            if (person.pull != null) assertEquals("$PROJECT/pull/${person.pull}", person.pullUrl)
-            assertTrue(known.containsAll(person.models))
-            if (person.models.isNotEmpty()) assertNotNull(person.pull)
+            if (person.models.isNotEmpty()) assertTrue(person.sourceUrl.startsWith("$PROJECT/"))
+            assertEquals(person.role == Credit.PROJECT, person.source == "-")
         }
-        assertEquals(setOf("xibie111", "mimai114514"), contributions.filter {
-            "rose-luli-x-gatt" in it.models
-        }.map { it.login }.toSet())
+        for (id in known) {
+            val credits = modelContributions(id)
+            assertTrue(id, credits.first().role.primary)
+            assertEquals(id, credits.size, credits.distinctBy { it.source }.size)
+            assertFalse(id, credits.any { it.role == Credit.PROJECT })
+        }
     }
 
     @Test
     fun modelCreditsDistinguishOriginalAuthorsFromLaterChanges() {
         val fitclip = modelContributions("edifier-fitclip-ultra")
-        assertEquals(listOf(33, 54), fitclip.map { it.pull })
-        assertEquals(listOf(Credit.AUTHOR, Credit.GAME), fitclip.map { it.role })
+        assertEquals(listOf("pull/33", "pull/54", "pull/61"), fitclip.take(3).map { it.source })
+        assertEquals(listOf(Credit.AUTHOR, Credit.GAME, Credit.SINGLE_BATTERY), fitclip.take(3).map { it.role })
         assertEquals("aodianjun", fitclip.map { it.login }.distinct().single())
-        assertEquals(listOf(34, 100), modelContributions("moondrop-pudding").map { it.pull })
-        assertEquals(listOf(39, 76), modelContributions("rose-luli-x-gatt").map { it.pull })
-        assertEquals(Credit.AMBIENT, modelContributions("sony-wh-1000xm6").single().role)
-        assertEquals(Credit.PROTOCOL, modelContributions("huawei-freebuds-4").single().role)
-        assertTrue(modelContributions("vivo-tws-3e").isEmpty())
+        assertEquals(listOf("pull/34", "pull/100"), modelContributions("moondrop-pudding").take(2).map { it.source })
+        val rose = modelContributions("rose-luli-x-gatt")
+        assertEquals(listOf("pull/39", "pull/76"), rose.take(2).map { it.source })
+        assertEquals(Credit.REPORT, rose.last().role)
+        val wh = modelContributions("sony-wh-1000xm6")
+        assertEquals(listOf(Credit.IMPLEMENTATION, Credit.AMBIENT), wh.map { it.role })
+        assertEquals("sammary114", modelContributions("huawei-freebuds-4").first().login)
+        assertEquals(Credit.AUTHOR, modelContributions("huawei-freebuds-4").first().role)
+        assertEquals(Credit.AUTHOR, modelContributions("sony-wf-1000xm6").first().role)
+    }
+
+    @Test
+    fun issuesCanDocumentProtocolEvidenceAndTestingWithoutAssigningCodeAuthorship() {
+        val onePlus = modelContributions("oneplus-buds-4")
+        assertEquals(Credit.IMPLEMENTATION, onePlus.first().role)
+        assertTrue(onePlus.first().sourceUrl.startsWith("$PROJECT/commit/a28e8b2"))
+        val tester = onePlus.single { it.role == Credit.VERIFICATION }
+        assertEquals("zyanvan", tester.login)
+        assertEquals("Issue #94", tester.reference)
+        assertEquals("$PROJECT/issues/94#issuecomment-6558665113", tester.sourceUrl)
+        val robin = modelContributions("moondrop-robin").single { it.role == Credit.CAPTURE }
+        assertEquals("Star-ZER0", robin.login)
+        assertEquals("$PROJECT/issues/28", robin.sourceUrl)
+        val mo3 = modelContributions("swarmoo-mo3-pro").filter { it.login == "ZaneZhang111" }
+        assertEquals(listOf(Credit.CAPTURE, Credit.VERIFICATION, Credit.SINGLE_CHECK), mo3.map { it.role })
+        assertEquals(3, mo3.distinctBy { it.source }.size)
+        assertTrue(modelContributions("edifier-headphones-family").single { it.reference == "Issue #156" }.role.report)
+        assertEquals(Credit.REFERENCE, modelContributions("qcy-crossky-c50s").single { it.source == "pull/21" }.role)
     }
 
     @Test
@@ -85,6 +110,15 @@ class DirectoryTest {
         for (entry in required) assertTrue(entry.id, protocolSources.any { entry.id in it.models })
         assertEquals("ScrewVivoTWS", protocolSources.single { "vivo-tws-3e" in it.models }.name)
         assertTrue(protocolSources.none { "standard-bluetooth-headset" in it.models })
+    }
+
+    @Test
+    fun referencePurposeDependsOnTheModelAndTheMaterialUsed() {
+        fun purpose(name: String, id: String) = protocolSources.single { it.name == name && id in it.models }.purpose
+        assertEquals(dev.hyperears.R.string.source_check, purpose("OpenFreebuds", "huawei-freebuds-5i"))
+        assertEquals(dev.hyperears.R.string.source_protocol, purpose("OpenFreebuds", "huawei-freebuds-pro3"))
+        assertEquals(dev.hyperears.R.string.source_behavior, purpose("HyperOriG", "nicehck-yuandao-orig-in"))
+        assertEquals(dev.hyperears.R.string.source_protocol, purpose("OppoPods · 1812z", "oppo-enco-air2-pro"))
     }
 
     @Test

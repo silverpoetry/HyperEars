@@ -38,21 +38,26 @@ internal enum class DeviceForm(@StringRes val title: Int) {
     MIXED(R.string.catalog_multiple),
 }
 
-internal enum class DeviceFilter(@StringRes val title: Int) {
-    ALL(R.string.catalog_all),
-    WIRELESS(R.string.catalog_wireless),
-    HEADPHONES(R.string.headset_shape_over_ear),
-    CLIP(R.string.headset_shape_clip),
-    NECKBAND(R.string.headset_shape_neckband);
+/** Selection behavior is independent of test coverage and the currently connected device. */
+internal enum class MatchKind(@StringRes val title: Int) {
+    MODEL(R.string.catalog_exact),
+    SERIES(R.string.catalog_probe),
+    REFINE(R.string.catalog_refine),
+    FALLBACK(R.string.catalog_auto_fallback),
+    BASIC(R.string.standard_fallback),
+}
 
-    fun includes(entry: SupportEntry): Boolean = when (this) {
-        ALL -> true
-        WIRELESS -> entry.form == DeviceForm.TWS && entry.shape != HeadsetShape.NECKBAND
-        HEADPHONES -> entry.shape == HeadsetShape.OVER_EAR ||
-            entry.shape == null && entry.form == DeviceForm.HEADPHONES
-        CLIP -> entry.shape == HeadsetShape.CLIP
-        NECKBAND -> entry.shape == HeadsetShape.NECKBAND
-    }
+internal enum class Connection(val kind: MatchKind, @StringRes val detail: Int) {
+    DIRECT(MatchKind.MODEL, R.string.catalog_direct_note),
+    FAMILY(MatchKind.SERIES, R.string.catalog_family),
+    SONY_MODES(MatchKind.SERIES, R.string.catalog_sony_modes),
+    SONY_BATTERY(MatchKind.SERIES, R.string.catalog_sony_battery),
+    BMAP(MatchKind.REFINE, R.string.catalog_bmap),
+    BMAP_DISCOVERY(MatchKind.REFINE, R.string.catalog_bmap_discovery),
+    AUTO_STANDARD(MatchKind.FALLBACK, R.string.catalog_auto_standard),
+    AUTO_BRAND(MatchKind.FALLBACK, R.string.catalog_auto_brand),
+    BRAND(MatchKind.BASIC, R.string.catalog_brand_fallback),
+    STANDARD(MatchKind.BASIC, R.string.catalog_standard_note),
 }
 
 private fun String.displayText() = if (startsWith('@')) localizedText(catalogLabel(drop(1))) else this
@@ -76,6 +81,7 @@ internal class SupportEntry(
     val battery: BatteryCapability,
     @StringRes private val controlRes: Int,
     val document: String,
+    val connection: Connection,
 ) {
     val brandName: String get() = brand.displayText()
     val name: String get() = model.displayText()
@@ -111,17 +117,49 @@ internal class SupportEntry(
         else -> controlRes
     }
 
+    val wireless: Boolean get() = form == DeviceForm.TWS && shape != HeadsetShape.NECKBAND
+
+    // Derive filters from the same mode groups as the summary, never by parsing a translation.
+    val features: Set<CatalogFeature> = buildSet {
+        when (battery) {
+            BatteryCapability.COMPONENT -> { add(CatalogFeature.EARBUDS); add(CatalogFeature.CASE) }
+            BatteryCapability.LEFT_RIGHT -> add(CatalogFeature.EARBUDS)
+            BatteryCapability.DEVICE -> add(CatalogFeature.DEVICE)
+            BatteryCapability.SYSTEM -> add(CatalogFeature.SYSTEM)
+            else -> Unit
+        }
+        when (summaryLabel) {
+            R.string.catalog_anc_ambient, R.string.catalog_wind,
+            R.string.catalog_game_ambient, R.string.catalog_game_wind -> {
+                add(CatalogFeature.ANC)
+                add(CatalogFeature.AMBIENT)
+            }
+            R.string.catalog_anc_wind, R.string.noise_cancellation -> add(CatalogFeature.ANC)
+            R.string.ambient -> add(CatalogFeature.AMBIENT)
+            R.string.catalog_effects -> add(CatalogFeature.EFFECTS)
+        }
+        when (summaryLabel) {
+            R.string.catalog_wind, R.string.catalog_anc_wind, R.string.catalog_game_wind -> add(CatalogFeature.WIND)
+        }
+        when (summaryLabel) {
+            R.string.catalog_game, R.string.catalog_game_ambient, R.string.catalog_game_wind -> add(CatalogFeature.GAME)
+        }
+    }
+
     private val terms by lazy {
         buildList {
             addAll(brand.searchTerms())
             addAll(model.searchTerms())
             addAll(aliases)
             addAll(adapterIds)
-            if (form == DeviceForm.TWS && shape != HeadsetShape.NECKBAND) {
+            if (wireless) {
                 add("TWS")
                 addAll(appStrings.variants(form.title))
             }
             addAll(appStrings.variants(typeLabel))
+            addAll(appStrings.variants(connection.kind.title))
+            if (connection.kind == MatchKind.REFINE) addAll(appStrings.variants(R.string.catalog_refine_alias))
+            if (CatalogFeature.CASE in features) addAll(appStrings.variants(R.string.catalog_case))
             addAll(appStrings.variants(evidence.labelRes))
             addAll(appStrings.variants(battery.labelRes))
             addAll(appStrings.variants(controlRes))
@@ -153,7 +191,7 @@ internal val supportBrands: List<SupportBrand> by lazy {
             SupportEntry(
                 row[0], brand, row[2], row[3].split('|').filter { it != "-" }, row[4].split(','),
                 DeviceForm.valueOf(row[5]), EvidenceLevel.valueOf(row[6]),
-                BatteryCapability.valueOf(row[7]), catalogLabel(row[8]), row[9],
+                BatteryCapability.valueOf(row[7]), catalogLabel(row[8]), row[9], Connection.valueOf(row[10]),
             )
         })
     }
@@ -162,16 +200,15 @@ internal val supportBrands: List<SupportBrand> by lazy {
 internal fun filterSupportBrands(
     query: String,
     brands: List<SupportBrand> = supportBrands,
-    filter: DeviceFilter = DeviceFilter.ALL,
 ): List<SupportBrand> {
     val terms = query.trim().lowercase().split(spaces).filter(String::isNotBlank)
-    if (terms.isEmpty() && filter == DeviceFilter.ALL) return brands
+    if (terms.isEmpty()) return brands
     val tokens = terms.map { it to it.replace(separators, "") }
     val model = query.lowercase().replace(separators, "")
     val exact = model.isNotEmpty() && brands.any { brand -> brand.entries.any { it.exactModel(model) } }
     return brands.mapNotNull { brand ->
         val entries = brand.entries.filter { item ->
-            filter.includes(item) && if (exact) item.exactModel(model)
+            if (exact) item.exactModel(model)
             else tokens.all { (term, compact) -> item.matches(term, compact) }
         }
         if (entries.isEmpty()) null else brand.copy(entries = entries)

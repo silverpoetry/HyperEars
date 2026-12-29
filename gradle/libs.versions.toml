@@ -3,6 +3,7 @@ agp = "9.5.3"
 kotlin = "2.4.21"
 compose-bom = "2026.11.01"
 activity = "1.13.0"
+browser = "1.10.0"
 core = "1.19.1"
 lifecycle = "2.11.0"
 coroutines = "1.11.0"
@@ -15,6 +16,7 @@ miuix = "0.9.5-rc06"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
+androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }

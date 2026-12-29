@@ -14,17 +14,23 @@
 | 元素 | Miuix | Material 3 |
 | --- | --- | --- |
 | 页面、分组 | `MiuixHyperEarsPage` 提供边距与顶栏，`MiuixSectionTitle`、`MiuixGroupRow` 负责分组，组内用原生行间距 | `HyperEarsPage`、主题容器色与分隔线 |
-| 内部导航、外链 | `ArrowPreference` 处理内部导航，`BasicComponent` 配合系统外链符号处理外链 | 共用 Material 列表行，区分前进和外链图标 |
+| 内部导航、外链 | `ArrowPreference` 处理内部导航，`BasicComponent` 的外链使用单个圆角右上箭头，与前进箭头右侧对齐 | 共用 Material 列表行，区分前进和外链图标 |
 | 文字 | 行标题沿用 `headline1`，摘要用 `body2`，脚注用 `footnote1`，型号标题用 `title3` | `titleMedium`、`bodyMedium`、`labelMedium`、`titleLarge` |
-| 搜索与筛选 | `SearchBar`、`TabRowWithContour`、`GlassDialog` 和 `RadioButtonPreference` | `TextField`、`SecondaryScrollableTabRow` 与 `AlertDialog` |
+| 搜索与筛选 | `MiuixListSearch`、`TabRowWithContour`、`GlassBottomSheet` 和 `Button` | `TextField`、`SecondaryScrollableTabRow` 与 `ModalBottomSheet` |
 
 页面通过 `Link`、`Label` 和 `Paragraph` 使用主题文字。新增文字层级先在共享组件定义，
-由主题决定字号、字重和颜色。标题、摘要、行高随系统字体缩放，长编号允许换到下一行。
+由主题决定字号、字重和颜色。型号详情的 `propertyValue` 用于右侧属性值。
+Miuix 取 `body2` 与 `body1` 的中间字号，沿用摘要的字重与颜色，Material 3 沿用 `bodyMedium`。
+标题、摘要、行高随系统字体缩放，长编号允许换到下一行。
 依赖列表按名称、版本与许可展示，许可的适用范围放在第三方声明中。
 
+兼容性与强制适配器搜索共用 Miuix 搜索组件。胶囊取 `surfaceContainerHighest`，放大镜和占位文字使用摘要色，输入文字使用正文色。
+站内页面沿用主题箭头。Miuix 站外链接统一使用圆角斜箭头，图形与站内箭头对齐。项目链接通过 AndroidX Browser 打开，关闭后应回到同一条记录。
+
 二级页弹层从当前页面的 `overlay` 插槽打开，与记录背景的列表同级。
-测试路径为“兼容性 → 颈挂式 → 按品牌筛选”。开启模糊，来回滚动至列表两端，
-检查右侧圆角、两侧亮度、选中标记与长名称。再关闭模糊、放大字体并切换横屏复测。
+筛选面板内只有选项区滚动，标题、分类、重置和结果按钮固定。手势导航与三键导航都要留出底部安全区。
+列表和面板共用款式与结果计算。切换分组保留草稿，点应用后更新列表，返回或下滑收起时放弃修改。
+测试组合筛选、重置、无结果、逐个移除和“型号 → 来源 → 返回”。用深浅两种主题、横屏、放大字体和关闭模糊复测。
 
 | 操作 | 实现位置 | 约定 |
 | --- | --- | --- |
