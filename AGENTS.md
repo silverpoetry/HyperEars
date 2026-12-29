@@ -15,3 +15,12 @@ PR while revalidation is pending. An explicit maintainer exception applies only 
 
 The premature #72 merge and #62 closure are recorded in `docs/maintenance-history.md`. On 2026-09-08 the
 maintainer chose to retain that merge; this does not authorize repeating the exception.
+
+## Local maintenance and release closeout
+
+Follow [the closeout procedure](docs/release-signing.md#本地构建与归档收尾) after a build,
+device review or release. Stage disposable outputs and cold evidence separately under
+`.analysis/runs/YYYY-MM-DD-purpose/`. Keep active samples, worktrees, local changes,
+incremental build caches and signing material out of cleanup selections. Retain the last
+verified APK until its replacement has passed verification. Keep private evidence and backups
+outside version control and release artifacts. If backup verification fails, keep the originals.

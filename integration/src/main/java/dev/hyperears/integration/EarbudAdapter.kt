@@ -41,7 +41,7 @@ abstract class EarbudAdapter(
     open val formFactor: HeadsetFormFactor = HeadsetFormFactor.TWS
 
     /** Presentation metadata only; overriding artwork never confirms protocol capabilities. */
-    open val artwork: HeadsetArtwork get() = HeadsetArtwork.defaultFor(formFactor)
+    open val artwork: HeadsetArtwork get() = HeadsetArtwork.defaultFor(formFactor, id)
 
     open val capabilities: EarbudCapabilities = EarbudCapabilities()
     open val miLinkCardPresentationId: MiLinkCardPresentationId? = null
