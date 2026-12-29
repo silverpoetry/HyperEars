@@ -53,6 +53,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
 import dev.hyperears.localization.localizedText
+import dev.hyperears.ui.components.HeadsetIcon
 import dev.hyperears.ui.components.InterfaceMotion
 import dev.hyperears.ui.theme.UiStyle
 
@@ -74,6 +75,7 @@ internal data class DashboardCardStyle(
 
 internal enum class DashboardDetail(@StringRes private val titleRes: Int, val observationKind: DeviceObservationKind? = null) {
     DEVICE(R.string.device_information),
+    FINISH(R.string.headset_appearance),
     INTEGRATION(R.string.integrated_device_center),
     SESSION_HISTORY(R.string.headset_events),
     STATE_RECEIVED(R.string.headset_status, DeviceObservationKind.STATE_RECEIVED),
@@ -96,14 +98,21 @@ internal fun DashboardDeviceContent(
     modeContent: @Composable (NoiseControlUiModel, Boolean) -> Unit,
 ) {
     Column {
-        DashboardDeviceHeader(session, style, onShowDetail)
-        if (session.adapterName != session.deviceName) {
-            BasicText(
-                session.adapterName,
-                style = style.body.copy(color = style.secondary),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            session.appearance?.let { appearance ->
+                HeadsetIcon(style.uiStyle, appearance) { onShowDetail(DashboardDetail.FINISH) }
+            }
+            Column(Modifier.weight(1f)) {
+                DashboardDeviceHeader(session, style, onShowDetail)
+                if (session.adapterName != session.deviceName) {
+                    BasicText(
+                        session.adapterName,
+                        style = style.body.copy(color = style.secondary),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
         Spacer(Modifier.height(16.dp))
         DashboardReadings(session, style, modeContent)

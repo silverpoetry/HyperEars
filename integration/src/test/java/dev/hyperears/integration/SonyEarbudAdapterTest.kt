@@ -241,6 +241,37 @@ class SonyEarbudAdapterTest {
     }
 
     @Test
+    fun wh1000xm6UnlocksNoiseControlFromModernAmbientFrames() {
+        // WH-1000XM6 firmware 3.x, captured in #183.
+        val adapter = resolve("WH-1000XM6")
+
+        adapter.beginHandshake()
+        val handshake = adapter.receive(command(0, "01 00 03 00 30 32 00 00"))
+        assertEquals(HandshakeResult.Ready, handshake.handshake)
+        assertFalse(adapter.snapshot().capabilities.noiseControl)
+
+        // The headset's own notify, verbatim: 69 19 <status> <on> <asm> <voice> <level> <auto>
+        // <sensitivity> — here on, transparency, level 20. Nine bytes, no more.
+        adapter.receive(command(0, "69 19 00 01 01 00 14 00 00"))
+        assertTrue(adapter.snapshot().capabilities.noiseControl)
+        assertEquals(
+            setOf(NoiseMode.ANC, NoiseMode.OFF, NoiseMode.TRANSPARENCY),
+            adapter.snapshot().supportedNoiseModes,
+        )
+    }
+
+    @Test
+    fun wh1000xm6IgnoresTheSeventeenStandInReply() {
+        // The separate 0x17 probe in #183 returned a placeholder with five zero data bytes.
+        val adapter = resolve("WH-1000XM6")
+        adapter.beginHandshake()
+        adapter.receive(command(0, "01 00 03 00 30 32 00 00"))
+
+        adapter.receive(command(0, "67 17 00 00 00 00 00"))
+        assertFalse(adapter.snapshot().capabilities.noiseControl)
+    }
+
+    @Test
     fun modernAmbientEvidenceIsStrictlyScopedToXm6AndValidBooleanFields() {
         val xm6 = resolve("WF-1000XM6")
         xm6.beginHandshake()
@@ -318,6 +349,25 @@ class SonyEarbudAdapterTest {
                 .single()
                 .mode,
         )
+    }
+
+    @Test
+    fun wh1000xm6KeepsSingleBatteryAndUsesModernQueriesAndWritesOnlyForXm6() {
+        for ((model, query) in listOf("WH-1000XM5" to "66 15", "WH-1000XM6" to "66 19")) {
+            val session = requireNotNull(resolve(model).protocolSession)
+            session.initialReadCommands()
+            session.offer(command(0, "01 00 03 00 30 32 00 00"))
+            session.drainImmediateCommands()
+            session.offer(ack(1))
+            assertArrayEquals(bytes("22 00"), decode(session.drainImmediateCommands().single()).payload)
+            session.offer(ack(0))
+            assertArrayEquals(bytes(query), decode(session.drainImmediateCommands().single()).payload)
+            if (model == "WH-1000XM6") {
+                session.offer(ack(1))
+                val commands = session.encode(StandardControlRequest.SetNoiseMode(NoiseMode.ANC))
+                assertArrayEquals(bytes("68 19 01 01 00 00 14 00 00"), decode(commands.single()).payload)
+            }
+        }
     }
 
     @Test
