@@ -36,21 +36,24 @@ private class T60Session : ProtocolSession {
     private var sequence = 0
     private var confirmed = false
 
-    override fun initialReadCommands() = queryPower()
+    override fun initialReadCommands(): List<ByteArray> {
+        sequence = 1
+        return listOf(ZhuAudioT60Wire.initialQuery(), nextPowerQuery())
+    }
 
-    private fun queryPower(): List<ByteArray> {
+    private fun nextPowerQuery(): ByteArray {
         val request = ZhuAudioT60Wire.powerQuery(sequence)
         sequence = (sequence + 1) and 15
-        return listOf(request)
+        return request
     }
 
     override fun encode(request: ControlRequest) =
-        if (request == StandardControlRequest.Refresh) queryPower() else emptyList()
+        if (request == StandardControlRequest.Refresh) listOf(nextPowerQuery()) else emptyList()
 
     override fun query(request: TelemetryQuery) = when (request) {
-        TelemetryQuery.RefreshAll -> queryPower()
+        TelemetryQuery.RefreshAll -> listOf(nextPowerQuery())
         is TelemetryQuery.RefreshFeature ->
-            if (request.featureId == BatteryFeatureState.FEATURE_ID) queryPower() else emptyList()
+            if (request.featureId == BatteryFeatureState.FEATURE_ID) listOf(nextPowerQuery()) else emptyList()
     }
 
     override fun offer(bytes: ByteArray): List<ProtocolEvent> = buildList {
@@ -61,9 +64,9 @@ private class T60Session : ProtocolSession {
                 confirmed = true
             }
             val battery = EarbudBattery(
-                left = BatteryReading(power.left.percent, false),
-                right = BatteryReading(power.right.percent, false),
-                case = BatteryReading(power.case.percent, false),
+                left = BatteryReading(power.left.percent, power.left.charging),
+                right = BatteryReading(power.right.percent, power.right.charging),
+                case = BatteryReading(power.case.percent, power.case.charging),
             )
             add(ProtocolEvent.FeatureStateChanged(BatteryFeatureState(battery)))
         }

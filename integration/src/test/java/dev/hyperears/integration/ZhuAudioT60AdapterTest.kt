@@ -25,8 +25,12 @@ class ZhuAudioT60AdapterTest {
     @Test
     fun bothTracesAndUnsolicitedReportsUseIndependentCounters() {
         val adapter = ZhuAudioT60Adapter()
-        val query = adapter.beginHandshake().commands.single()
-        assertTrue(query.contentEquals(frame("00 27 01 00 02 01 00")))
+        val commands = adapter.beginHandshake().commands
+        assertEquals(2, commands.size)
+        assertTrue(commands[0].contentEquals(frame("00 27 01 00 02 ff 00")))
+        assertTrue(commands[1].contentEquals(frame("01 27 01 00 02 01 00")))
+        adapter.receive(frame("00 27 02 00 03 ff 01 ff"))
+        assertEquals(BatterySource.SYSTEM_AGGREGATE, adapter.effectiveBatterySource())
         val first = frame("02 27 02 00 05 01 03 3b 1c 1d")
         adapter.receive(first.take(6).toByteArray())
         assertEquals(BatterySource.SYSTEM_AGGREGATE, adapter.effectiveBatterySource())
@@ -43,6 +47,28 @@ class ZhuAudioT60AdapterTest {
         adapter.receive(frame("09 27 02 00 05 01 03 ff 58 43"))
         assertEquals(listOf(99, 88, 67), levels())
         assertFalse(adapter.executeControl(StandardControlRequest.SetNoiseMode(NoiseMode.ANC)).accepted)
+    }
+
+    @Test
+    fun chargingBitsSurviveFragmentedReportsAndDoNotTurnUnknownIntoAReading() {
+        val adapter = ZhuAudioT60Adapter()
+        adapter.beginHandshake()
+        fun battery() = adapter.runtimeState().features.get<BatteryFeatureState>()!!.battery
+        adapter.receive(frame("01 27 02 00 05 01 03 e4"))
+        assertEquals(HandshakeResult.Ready, adapter.receive(frame("64 2b")).handshake)
+        assertEquals(BatteryReading(100, true), battery().left)
+        assertEquals(BatteryReading(100, false), battery().right)
+        assertEquals(BatteryReading(43, false), battery().case)
+        adapter.receive(frame("00 28 03 00 05 01 03 df e4 64"))
+        assertEquals(BatteryReading(95, true), battery().left)
+        assertEquals(BatteryReading(100, true), battery().right)
+        val accepted = battery()
+        adapter.receive(frame("02 27 02 00 05 01 03 ff e4 64"))
+        assertEquals(accepted, battery())
+        adapter.resetProtocolSession()
+        val restart = adapter.beginHandshake().commands
+        assertTrue(restart.first().contentEquals(frame("00 27 01 00 02 ff 00")))
+        assertTrue(restart.last().contentEquals(frame("01 27 01 00 02 01 00")))
     }
 
     @Test

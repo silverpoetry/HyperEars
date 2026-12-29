@@ -14,6 +14,7 @@
 | 打开子页面、返回或取消返回 | [HyperEarsApp](../system-module/src/main/java/dev/hyperears/ui/navigation/HyperEarsApp.kt) | 两种界面共用 `NavDisplay`。由 miuix-nav 处理进退场和遮罩。新页面注册独立的可序列化路由，参数只传重建页面所需的标识。 |
 | 展开分组、增删设备、显示权限入口 | [InterfaceMotion](../system-module/src/main/java/dev/hyperears/ui/components/InterfaceMotion.kt) | 列表行使用稳定键和局部位移动画。短内容按高度展开。切换箭头只改图层旋转，状态点只在绘制时读取进度。 |
 | 模式、连接与电量变化 | [DashboardCardContent](../system-module/src/main/java/dev/hyperears/ui/dashboard/DashboardCardContent.kt) | 模式文字淡入淡出，操作可用性跟随最新状态。电量直接显示设备读数，保留未知值和缓存标记。 |
+| 耳机选色 | [FinishImage](../system-module/src/main/java/dev/hyperears/ui/components/FinishImage.kt) | 耳机和盒子共用一条 210 毫秒的颜色过渡。连点从当前色继续，停下 240 毫秒或关闭面板时保存最后一次选择。自定义颜色跟随拖动，点应用后保存。图像位置和透明度保持不变。 |
 | 弹窗与菜单 | 当前页面的主题组件 | 使用组件自己的进退场。关闭时保留退场内容，避免先清空标题或正文。 |
 
 切换页面只改变导航状态。蓝牙指令、权限申请、历史读取和更新检查由交互或明确的生命周期事件触发。
@@ -31,6 +32,13 @@
 二级页的玻璃返回键采样本页列表。弹层由根 Scaffold 显示在底栏之上。关闭模糊时省去背景采样，
 保留同样的菜单进退场和点击区域。设置选项使用 `GlassDropdownPreference`，弹出时只有选中的行和菜单改变外观。
 悬浮和常规底栏共用实际高度测量，外观预览复用同一组件。Material 保留自己的标题栏、底栏、菜单和字体层级。
+
+## 弹窗
+
+设备信息、配色与记录使用相同的操作区。布局先测量关闭按钮，正文在剩余高度内滚动。
+短内容按实际高度显示。Material 保留 AlertDialog 的独立操作区。
+在横屏、窄分屏和大字体下分别打开三类弹窗，检查按钮文字、触摸范围及滚动到最后一行的能力。
+噪声模式列表也要能在短窗口内滚动。
 
 ## 渲染与回归
 

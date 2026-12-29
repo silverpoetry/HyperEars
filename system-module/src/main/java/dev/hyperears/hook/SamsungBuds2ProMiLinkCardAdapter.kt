@@ -12,18 +12,12 @@ internal object SamsungBuds2ProMiLinkCardAdapter : NativeAncToggleMiLinkCardAdap
     toggles = listOf(SamsungTouchLockToggleSpec, SamsungVoiceDetectToggleSpec),
 )
 
-internal object SamsungTouchLockToggleSpec : MiLinkToggleDetailsSpec {
+internal object SamsungTouchLockToggleSpec : MiLinkToggleSpec {
     override val label: String get() = dev.hyperears.localization.cardText("touch_controls")
     override fun render(state: EarbudState): MiLinkToggleState = state.samsungToggle { !touchpadLocked }
     override fun request(state: EarbudState, checked: Boolean): SamsungControlRequest.SetTouchpadLock? =
         state.samsungRequest(checked) { !touchpadLocked }
             ?.let { touchEnabled -> SamsungControlRequest.SetTouchpadLock(!touchEnabled) }
-
-    override fun openDetails(
-        anchor: android.view.View,
-        address: String,
-        environment: MiLinkCardEnvironment,
-    ): MiLinkToggleDetails = SamsungTouchControlDetails.open(anchor, address, environment)
 }
 
 internal object SamsungVoiceDetectToggleSpec : MiLinkToggleSpec {

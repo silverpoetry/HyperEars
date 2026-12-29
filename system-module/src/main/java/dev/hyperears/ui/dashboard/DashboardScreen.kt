@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
+import dev.hyperears.settings.HeadsetFinish
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.ui.components.HyperEarsPage
 import dev.hyperears.ui.components.motionItem
@@ -53,6 +54,7 @@ fun DashboardScreen(
     onRefresh: () -> Unit,
     onSetNoiseMode: (address: String, sessionToken: String, mode: NoiseMode) -> Unit,
     onRequestSessionHistory: (address: String, sessionToken: String) -> Unit,
+    onFinish: (String, HeadsetFinish) -> Unit,
     bottomContentPadding: Dp = 0.dp,
 ) {
     HyperEarsPage(title = "HyperEars") { pagePadding, scrollBehavior ->
@@ -88,6 +90,7 @@ fun DashboardScreen(
                     session = session,
                     modifier = Modifier.motionItem(this, UiStyle.MATERIAL3),
                     onRequestHistory = { onRequestSessionHistory(session.address, session.sessionToken) },
+                    onFinish = { onFinish(session.address, it) },
                     onSetNoiseMode = { mode -> onSetNoiseMode(session.address, session.sessionToken, mode) },
                 )
             }
@@ -140,6 +143,7 @@ private fun DeviceCard(
     session: DeviceSessionUiModel,
     modifier: Modifier,
     onRequestHistory: () -> Unit,
+    onFinish: (HeadsetFinish) -> Unit,
     onSetNoiseMode: (NoiseMode) -> Unit,
 ) {
     val style = materialDashboardStyle()
@@ -166,7 +170,7 @@ private fun DeviceCard(
             onDismissRequest = { detail = null },
             title = { Text(selected.title) },
             text = {
-                DashboardDetailContent(selected, session, style, onRequestHistory)
+                DashboardDetailContent(selected, session, style, onRequestHistory, onFinish)
             },
             confirmButton = { TextButton(onClick = { detail = null }) { Text(stringResource(R.string.close_dialog)) } },
         )

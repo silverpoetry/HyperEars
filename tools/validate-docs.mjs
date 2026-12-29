@@ -190,15 +190,84 @@ for (const coreScope of coreScopes) {
   if (!visiblePackages.has(coreScope)) failures.push(`AndroidManifest.xml queries: missing core package ${coreScope}`);
 }
 
-// Labels consumed in MiLink travel via the module class loader. Android Lint only
-// sees direct R references, so compare those labels with the host's actual calls.
-const hookRoot = path.join(repositoryRoot, "system-module/src/main/java/dev/hyperears/hook") + path.sep;
-const usedCards = new Set(files.filter(f => f.startsWith(hookRoot) && f.endsWith(".kt"))
-  .flatMap(file => [...readFileSync(file, "utf8").matchAll(/\bcardText\("(\w+)"\)/g)].map(m => m[1])));
+// Check provenance at review time. The app resolves bundled drawables without a runtime index.
+const artwork = new Set();
+const registry = readFileSync("docs/headset-artwork.md", "utf8");
+for (const line of registry.split(/\r?\n/)) {
+  const match = /^\|\s*\x60(headset_[a-z0-9_]{1,100})\x60\s*\|([^|]*)\|([^|]*)\|/.exec(line);
+  if (!match) continue;
+  const [, id, author, license] = match;
+  if (artwork.has(id)) failures.push("Duplicate artwork entry: " + id);
+  if (!author.trim() || !license.trim()) failures.push("Missing author or license: " + id);
+  artwork.add(id);
+}
+const drawables = new Set();
+for (const file of files) {
+  const name = relative(file);
+  if (!/^system-module\/src\/main\/res\/drawable[^/]*\/headset_/.test(name)) continue;
+  const id = path.parse(name).name;
+  if (!artwork.has(id)) failures.push(name + ": document author, source and distribution rights in docs/headset-artwork.md");
+  const ext = path.extname(name);
+  if (![".webp", ".png"].includes(ext) || name !== "system-module/src/main/res/drawable-nodpi/" + id + ext) {
+    failures.push(name + ": expected bundled WebP or PNG artwork in drawable-nodpi");
+    continue;
+  }
+  if (drawables.has(id)) failures.push(name + ": duplicate artwork name");
+  drawables.add(id);
+  const bytes = readFileSync(file);
+  const webp = ext === ".webp" && bytes.length >= 30 && bytes.toString("ascii", 0, 4) === "RIFF" &&
+    bytes.toString("ascii", 8, 16) === "WEBPVP8X" && bytes.readUInt32LE(4) + 8 === bytes.length &&
+    (bytes[20] & 0x10) !== 0 && [24, 27].every(offset => bytes.readUIntLE(offset, 3) < 4096);
+  const png = ext === ".png" && bytes.length >= 33 && bytes.toString("hex", 0, 8) === "89504e470d0a1a0a" &&
+    bytes.toString("ascii", 12, 16) === "IHDR" &&
+    [16, 20].every(offset => bytes.readUInt32BE(offset) >= 1 && bytes.readUInt32BE(offset) <= 4096);
+  if (!webp && !png) failures.push(name + ": invalid transparent artwork or dimensions outside 1–4096 px");
+}
+for (const id of artwork) if (!drawables.has(id)) failures.push("Missing bundled artwork: " + id);
+for (const file of files) {
+  if (!relative(file).startsWith("integration/src/main/") || !file.endsWith(".kt")) continue;
+  for (const [, id] of readFileSync(file, "utf8").matchAll(/HeadsetArtworkId\("([^"]+)"\)/g)) {
+    if (!drawables.has(id)) failures.push(relative(file) + ": missing drawable " + id);
+  }
+}
+
+// Android merges all values files into R. Keep screen labels independent of MiLink-only exports.
+const moduleRoot = "system-module/src/main/";
+const cardKeys = new Set();
+const appUses = new Map();
+const uiLabels = new Set();
+for (const file of files) {
+  const name = relative(file);
+  if (!name.startsWith(moduleRoot) || !/\.(kt|java|xml)$/.test(name)) continue;
+  const source = readFileSync(file, "utf8");
+  for (const [, key] of source.matchAll(/\bcardText\(\s*"(\w+)"\s*\)/g)) {
+    if (!name.startsWith(moduleRoot + "java/dev/hyperears/hook/")) {
+      failures.push(name + ": use Android resources outside MiLink for " + key);
+    }
+    cardKeys.add(key);
+  }
+  if (name === moduleRoot + "res/values/strings.xml") {
+    for (const [, kind, key] of source.matchAll(/<(string|plurals)\b[^>]*\bname="(\w+)"/g)) {
+      uiLabels.add(kind + "." + key);
+    }
+  }
+  for (const [, kind, key] of source.matchAll(/(?:(?<!android\.)\bR\.|@)(string|plurals)[./](\w+)/g)) {
+    appUses.set(kind + "." + key, name);
+  }
+}
 for (const file of files.filter(f => f.endsWith(path.sep + "card_strings.xml"))) {
-  const keys = new Set([...readFileSync(file, "utf8").matchAll(/<string name="(\w+)">/g)].map(m => m[1]));
-  for (const key of usedCards) if (!keys.has(key)) failures.push(`${relative(file)}: missing MiLink label ${key}`);
-  for (const key of keys) if (!usedCards.has(key)) failures.push(`${relative(file)}: unused MiLink label ${key}`);
+  const keys = new Set([...readFileSync(file, "utf8").matchAll(/<string\b[^>]*\bname="(\w+)"/g)].map(m => m[1]));
+  for (const key of cardKeys) if (!keys.has(key)) failures.push(`${relative(file)}: missing MiLink label ${key}`);
+  for (const key of keys) {
+    if (!cardKeys.has(key)) failures.push(`${relative(file)}: unused MiLink label ${key}`);
+  }
+}
+for (const key of cardKeys) {
+  const file = appUses.get("string." + key);
+  if (file) failures.push(`${file}: Android UI uses MiLink-only label ${key}`);
+}
+for (const label of uiLabels) {
+  if (!appUses.has(label)) failures.push("Unused Android UI label " + label);
 }
 
 if (failures.length > 0) {
