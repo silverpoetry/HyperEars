@@ -78,6 +78,27 @@ class SettingsSynchronizationTest {
         assertFalse(ModuleSettingsRuntime.current.modulePaused)
     }
 
+    @Test
+    fun legacySelectionsAndOfflineAppearanceChangesUseOneSettingsTransaction() {
+        val address = "AA:BB:CC:DD:EE:01"
+        remote.entries["forced_adapter_ids"] = hashSetOf("$address=vivo-tws-air3-pro")
+        val previous = sync()
+        assertEquals("vivo-tws-air3-pro", previous.device(address).forcedAdapterId)
+        val changed = previous.withFinish(address, HeadsetFinish.Custom(0x005afe))
+            .withShape(address, dev.hyperears.integration.HeadsetShape.CLIP)
+        assertEquals(SettingsCommit.PENDING, ModuleSettingsStore.save(local.prefs, null, changed).status)
+        assertEquals(changed, ModuleSettingsStore.read(local.prefs))
+        repeat(2) { assertEquals(changed, sync()) }
+        assertEquals(changed, ModuleSettingsStore.read(remote.prefs))
+        for (key in listOf("forced_adapter_ids", "headset_shapes", "headset_finishes")) {
+            assertTrue(key, remote.entries[key] is java.util.HashSet<*>)
+        }
+        ModuleSettingsStore.save(local.prefs, remote.prefs, previous)
+        assertEquals(previous, sync())
+        assertEquals(emptySet<String>(), remote.entries["headset_finishes"])
+        assertEquals(emptySet<String>(), remote.entries["headset_shapes"])
+    }
+
     private fun sync() = ModuleSettingsStore.synchronizeRemote(local.prefs, remote.prefs).settings
 
     private class MemoryPreferences {

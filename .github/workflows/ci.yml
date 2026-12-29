@@ -23,6 +23,9 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v7
 
+      - name: Test private archive and cleanup safeguards
+        run: python3 -B tools/test_closeout.py
+
       - name: Set up Node.js 22
         uses: actions/setup-node@v7
         with:
