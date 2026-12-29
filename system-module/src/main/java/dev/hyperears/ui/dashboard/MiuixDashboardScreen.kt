@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.CheckCircleOutline
@@ -184,8 +187,14 @@ private fun MiuixDeviceCard(
         onDismissRequest = { showDetail = false },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            DashboardDetailContent(detail, session, style, onRequestHistory, onFinish)
-            GlassDialogButton(onClick = { showDetail = false }, modifier = Modifier.fillMaxWidth()) {
+            // Measure the action first. Each detail owns its own scrolling content.
+            Box(Modifier.weight(1f, fill = false)) {
+                DashboardDetailContent(detail, session, style, onRequestHistory, onFinish)
+            }
+            GlassDialogButton(
+                onClick = { showDetail = false },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
                 Text(stringResource(R.string.close_dialog))
             }
         }
@@ -207,7 +216,7 @@ private fun MiuixModeControl(
         title = stringResource(R.string.noise_control_modes),
         onDismissRequest = { showModes = false },
     ) {
-        Column {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
             control.supportedModes.forEach { mode ->
                 RadioButtonPreference(
                     title = mode.displayName(),
