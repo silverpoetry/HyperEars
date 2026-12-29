@@ -13,14 +13,15 @@ class ForcedAdapterSettingsTest {
         assertEquals("oppo-enco-family", both.forcedAdapterIds["AA:BB:CC:DD:EE:01"])
         assertEquals(mapOf("AA:BB:CC:DD:EE:02" to "sony-family"),
             both.withForcedAdapter("AA:BB:CC:DD:EE:01", null).forcedAdapterIds)
-        assertEquals(both.forcedAdapterIds, ForcedAdapterSettings.decode(ForcedAdapterSettings.encode(both.forcedAdapterIds)))
+        val legacy = DevicePreferenceEntries.write(both.devices) { it.forcedAdapterId }
+        assertEquals(both.devices, DevicePreferenceEntries.read(legacy, emptySet(), emptySet()))
     }
 
     @Test
     fun malformedAndConflictingEntriesAreIgnoredWithoutChoosingAPrivateProtocol() {
-        assertEquals(emptyMap<String, String>(), ForcedAdapterSettings.decode(setOf(
+        assertEquals(emptyMap<String, DevicePreferences>(), DevicePreferenceEntries.read(setOf(
             "not-an-address=oppo-enco-family", "AA:BB:CC:DD:EE:01=", "AA:BB:CC:DD:EE:02=has spaces",
             "AA:BB:CC:DD:EE:03=first", "aa:bb:cc:dd:ee:03=second", "missing-separator",
-        )))
+        ), emptySet(), emptySet()))
     }
 }

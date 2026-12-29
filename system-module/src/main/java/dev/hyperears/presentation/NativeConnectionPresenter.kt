@@ -9,6 +9,8 @@ internal sealed interface NativeHintSource {
 }
 
 internal interface NativeConnectionPresenter {
+    fun prepare(projection: NativeHeadsetProjection) = Unit
+
     /** The supplier revalidates the connection and returns its latest accepted state at dispatch. */
     fun show(
         projection: NativeHeadsetProjection,

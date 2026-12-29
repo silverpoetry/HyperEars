@@ -25,6 +25,7 @@ import dev.hyperears.bridge.NativePresentationContract
 import dev.hyperears.hook.HookContext
 import dev.hyperears.hook.ModuleLog
 import dev.hyperears.hook.maskBluetoothAddress
+import dev.hyperears.integration.ControlOwnership
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.StandardControlRequest
 import dev.hyperears.settings.HeadsetConnectionPresentation
@@ -138,7 +139,7 @@ internal class NativePresentationRuntime(
         val withDetails = settings.headsetDetailNotification && !settings.modulePaused
         detailResolutionStarted = withDetails
         thread(name = "HyperEars-native-host") {
-            NativeHostScan(context.applicationInfo.sourceDir).use { scan ->
+            NativeHostScan(context).use { scan ->
                 resolveHost(scan)
                 if (withDetails) resolveDetails(scan)
             }
@@ -155,6 +156,7 @@ internal class NativePresentationRuntime(
         val resolved = SystemClock.elapsedRealtime() - started
         val timings = scan.timingsMs()
         val opened = scan.opened
+        val cacheHits = scan.cacheHits
         handler.post {
             result.onSuccess { symbols ->
                 symbols.ownership.onSuccess { ownershipStore = it }
@@ -162,14 +164,14 @@ internal class NativePresentationRuntime(
                 legacyVerified = symbols.legacyVerified
                 val hintResult = symbols.connectionHint.mapCatching { source ->
                     val bridge = when (source) {
-                        is NativeHintSource.AirPods -> NativeConnectionHint(source.stateReader)
+                        is NativeHintSource.AirPods -> NativeConnectionHint(context, source.stateReader)
                         is NativeHintSource.LegacyXiaomi -> LegacyNativeConnectionHint(context, source.notificationType, source.inlineBoundaries)
                     }
                     configure(bridge, context.classLoader)
                     bridge.install()
                     hint = bridge as NativeConnectionPresenter
                 }
-                hostAvailability.complete(environment + " resolveMs=$resolved hostDex=$opened legacyFingerprint=${symbols.legacyFingerprint}", linkedMapOf(
+                hostAvailability.complete(environment + " resolveMs=$resolved hostDex=$opened cacheHits=$cacheHits legacyFingerprint=${symbols.legacyFingerprint}", linkedMapOf(
                     "ownership" to symbols.ownership.map { Unit },
                     "circulation" to symbols.flow.map { Unit },
                     "connection-hint" to hintResult.map { Unit },
@@ -371,15 +373,16 @@ internal class NativePresentationRuntime(
         if (uiProcess || settings.modulePaused || !settings.headsetDetailNotification || detailResolutionStarted) return
         detailResolutionStarted = true
         thread(name = "HyperEars-notification") {
-            NativeHostScan(context.applicationInfo.sourceDir).use(::resolveDetails)
+            NativeHostScan(context).use(::resolveDetails)
         }
     }
 
     private fun resolveDetails(scan: NativeHostScan) {
         val started = SystemClock.elapsedRealtime()
         val reused = scan.opened
-        val result = runCatching { NativeDetailNotificationResolver.resolve(scan.dex, context.classLoader) }
-        ModuleLog.debug(TAG) { "notification DEX reused=$reused opened=${scan.opened}" }
+        val hits = scan.cacheHits
+        val result = runCatching { NativeDetailNotificationResolver.resolve(scan) }
+        ModuleLog.debug(TAG) { "notification cacheHit=${scan.cacheHits > hits} reused=$reused opened=${scan.opened}" }
         handler.post {
             val installed = result.mapCatching { methods ->
                 NativeDetailNotification(context, methods, ::openNotificationSettings).also {
@@ -416,13 +419,17 @@ internal class NativePresentationRuntime(
     @SuppressLint("MissingPermission")
     private fun render(record: Record, allowTransient: Boolean) {
         if (uiProcess || settings.modulePaused || !record.active) return
-        val p = NativeHeadsetProjection.from(record.state) ?: return
+        val p = NativeHeadsetProjection.from(record.state, settings) ?: return
         if (record.metadata.replay || record.metadata.admission != NativeAdmission.HYPEREARS) {
             attemptPresentation(record)
         }
         if (checkNativeOwnership(record) != NativeAdmission.HYPEREARS) return
         if (record.metadata.admission != NativeAdmission.HYPEREARS) return
         val device = context.getSystemService(BluetoothManager::class.java)?.adapter?.getRemoteDevice(p.address) ?: return
+        val mode = settings.headsetConnectionPresentation
+        if ((mode == HeadsetConnectionPresentation.SMART || mode == HeadsetConnectionPresentation.SYSTEM_HINT) &&
+            record.state.lifecycle.controlOwnership == ControlOwnership.MODULE && p.canShowConnectionHint
+        ) hint?.prepare(p)
         if (settings.headsetDetailNotification) {
             runCatching { details?.update(p, device, record.metadata.connection.id) }
                 .onFailure { ModuleLog.warn(TAG, "detail notification update failed", it) }
@@ -486,7 +493,7 @@ internal class NativePresentationRuntime(
     @SuppressLint("MissingPermission")
     private fun presentResolved(record: Record, mode: HeadsetConnectionPresentation, manual: Boolean): NativePresentationResult {
         if (settings.modulePaused || mode == HeadsetConnectionPresentation.OFF) return NativePresentationResult.PAUSED
-        val p = NativeHeadsetProjection.from(record.state) ?: return NativePresentationResult.NO_DEVICE
+        val p = NativeHeadsetProjection.from(record.state, settings) ?: return NativePresentationResult.NO_DEVICE
         if (p.hasBattery && !p.hasLiveBattery && !manual) return NativePresentationResult.NO_BATTERY
         val power = context.getSystemService(PowerManager::class.java)
         val keyguard = context.getSystemService(KeyguardManager::class.java)
@@ -525,12 +532,13 @@ internal class NativePresentationRuntime(
                 val latest = records[p.address]
                 if (ModuleSettingsRuntime.current.modulePaused ||
                     ModuleSettingsRuntime.current.headsetConnectionPresentation != selectedSetting ||
+                    !power.isInteractive || keyguard.isKeyguardLocked || !user.isUserForeground ||
                     !record.producer.isBinderAlive || latest == null ||
                     latest.producer != record.producer || latest.session != record.session ||
                     latest.metadata.connection != record.metadata.connection ||
                     latest.metadata.admission != NativeAdmission.HYPEREARS || !latest.state.sessionActive ||
                     registrations?.read(p.address) != NativeAdmission.HYPEREARS
-                ) null else NativeHeadsetProjection.from(latest.state)
+                ) null else NativeHeadsetProjection.from(latest.state, ModuleSettingsRuntime.current)
             } ?: NativePresentationResult.HOST_UNAVAILABLE
             NativePresentationTarget.POPUP -> {
                 if (!popupCompatible) {
