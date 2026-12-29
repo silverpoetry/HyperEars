@@ -37,9 +37,7 @@ open class SimgotEarbudAdapter(
  * aggregate battery and no private capabilities, and opens private battery / game-mode controls
  * only after a valid vendor response is observed in [SimgotFld200ProtocolSession].
  *
- * All protocol facts here come from static analysis of the official SIMGOT Control APK. Frames,
- * command ids and field semantics are documented in `docs/simgot-fld200-protocol.md`; real-device
- * revalidation is still required before this adapter can be considered verified.
+ * The power exchange comes from #185. Other fields still require device evidence.
  */
 class SimgotFld200Adapter : SimgotEarbudAdapter() {
     override val id: String = ID

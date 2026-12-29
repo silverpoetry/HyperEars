@@ -224,7 +224,7 @@
 | 品牌 | 目录条目 | 搜索词 |
 | --- | --- | --- |
 | OnePlus / 一加 | Buds / Buds Pro 数字代际（经典 OPO） | OnePlus Buds Pro 2、OnePlus Buds Pro 3、OnePlus Buds 3、OnePlus Buds Pro、一加 Buds Pro 2 |
-| SIMGOT / 兴戈 | OnClip ONE | SIMGOT OneClip One |
+| SIMGOT / 兴戈 | OnClip ONE | SIMGOT OnClip ONE、SIMGOT OneClip One |
 | Bose | QuietComfort Headphones | QC Headphones、QC 4075 |
 | Bose | QuietComfort 35 / 35 II | QC35、QC35 II、Bose QuietComfort 35、Bose QuietComfort 35 II |
 | Bose | Noise Cancelling Headphones 700 | NC700 |
@@ -251,6 +251,7 @@
 | Sony | LinkBuds | WF-L900 |
 | SIMGOT / 兴戈 | EH500 | SIMGOT EH500 |
 | SIMGOT / 兴戈 | EH500 (旧版) | EH500_OLD |
+| SIMGOT / 兴戈 | FLD200（空岚） | SIMGOT FLD200 |
 
 ## 分项复核记录
 

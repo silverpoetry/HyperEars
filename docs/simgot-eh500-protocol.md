@@ -125,12 +125,12 @@ FE DC BA | flags | opcode | len(2 BE) | body[len] | EF
 - 构建与文档：完整 CI（单测 + `protocol-test` + `lintRelease` + `assembleRelease`）、
   `validate-docs.mjs` 与 markdownlint 均通过。
 
-**未覆盖、不得外推**：仅 EH500 当前版在 `8190d85` 上完成上述复核。`EH500_OLD`
-（pid 15986）、workMode `+1` 偏移、抗风噪、低延迟开关、多点/回盒重连后的重认证行为，以及
-FLD200 均未做实机复核，仍属静态分析候选协议；按 `CONTRIBUTING.md`，单元测试、CI 和签名构建
-不构成这些范围的实机复核。复核记录见[维护记录](maintenance-history.md)。
-
 ## 维护版复核范围
 
-维护版等待设备报告产品 ID 后才解读模式。切换到对应版本时保留同一个会话和已收到的电量、降噪状态。
-请在当前版确认重连、整机电量、三态回读、系统卡片同步和 SIMGOT Control 的控制权交接。旧版与 FLD200 分开记录。
+旧版 EH500（产品 ID 15986）、游戏模式偏移、抗风噪和重连仍需分别核对。
+[设备反馈](https://github.com/silverpoetry/HyperEars/pull/177#issuecomment-8092783214)中，
+返回产品 ID 0 的 EH500 在 08f64950 上握手失败。修订后此类设备保留通用电量与三态控制，
+等待版本证据后再开放专属功能。切换版本保留当前会话和已接收状态。
+
+实测请核对重连、整机电量、三态回读、系统卡片同步和 SIMGOT Control 的控制权交接。
+[FLD200 的电量抓包](simgot-fld200-protocol.md)单独记录。

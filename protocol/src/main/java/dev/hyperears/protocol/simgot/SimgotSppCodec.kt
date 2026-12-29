@@ -4,10 +4,8 @@ import dev.hyperears.protocol.bluetrum.BluetrumPower
 /**
  * Wire codec for the JieLi/Bluetrum RCSP-style SPP protocol used by SIMGOT FLD200.
  *
- * Evidence level: STATIC ANALYSIS ONLY of the official SIMGOT Control APK
- * (`com.simgotcontrol.audio`, local `base.apk`, downloaded 2026-12-09). No Frida dump or HCI
- * capture exists yet. Every command value here is from decompiled vendor SDK code and must be
- * confirmed on real hardware before the adapter exposes private capabilities.
+ * See #185 for a captured power query and reply. Fragmentation and control semantics
+ * are based on SIMGOT Control and remain subject to device verification.
  *
  * Identity branch: `Product.java` maps FLD200 (product id 6) to `ChipType.BT`, so
  * `DeviceViewModel` selects `DeviceModelBTImpl`, which uses the `com.bluetrum` device manager.
