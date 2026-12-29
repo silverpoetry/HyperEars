@@ -89,7 +89,7 @@ enum class HeadsetShape(id: HeadsetArtworkId, form: HeadsetFormFactor = HeadsetF
                 "sennheiser-momentum-4", "sennheiser-accentum", "bose-quietcomfort-headphones-4075",
                 "bose-quietcomfort-35-400c", "bose-quietcomfort-35-ii-4020", "bose-nc-headphones-700-4024",
                 "bose-quietcomfort-45-4039", "bose-quietcomfort-ultra-headphones-4066",
-                "bose-quietcomfort-ultra-headphones-2-4082", "bose-proflight-4021", "edifier-w860nb-pro",
+                "bose-quietcomfort-ultra-headphones-2-4082", "bose-proflight-4021", "edifier-w860nb-pro", "edifier-w820nb",
                 "sony-wh-1000xm2", "sony-wh-1000xm3", "sony-wh-1000xm4", "sony-wh-1000xm5", "sony-wh-1000xm6",
                 "sony-wh-ch720n", "sony-wh-ult900n",
             )

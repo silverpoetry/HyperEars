@@ -13,11 +13,10 @@
 > - **FitBuds Turbo** — Contributor device verification in
 >   [PR #62](https://github.com/silverpoetry/HyperEars/pull/62): plaintext payloads, `0xF2` left/right
 >   battery, `0x1B` four-mode control and `0x08/0x09` game mode. Case readings remain unverified.
-> - **Other Edifier models (W820NB, W830NB, STAX, etc.)** — Based on BES/Edifier family protocol
->   speculation, **not yet verified on real hardware**. The same SPP UUID, channel 1, XOR 0xA5
->   encryption, and D0/CC/D8 commands are shared across the family, but individual firmware versions
->   may differ in channel, encryption, command set, and response structure. Contributions and Issue
->   reports for specific models are welcome.
+> - **W820NB** — V1 status frames on the base and Double Gold models. Double Gold battery
+>   and noise readback verified on `0617c094`. See the V1 section below.
+> - **Other models** — W830NB and STAX have family candidates. The V2 transport and
+>   commands below describe candidates until confirmed by valid responses.
 
 ## SPP Connection
 
@@ -220,3 +219,47 @@ display uses a dash for missing readings and includes readable case telemetry.
     evidence is confirmed, HyperEars exposes WIND as a switch beside that native section. The same
     CardAdapter recognizes both the original ANC row and HyperOS 4's select-card row; the switch is
     rendered from authoritative Adapter state and keeps no duplicate UI state.
+
+## W820NB V1 dialect (bleVersion = 1, confirmed by RFCOMM capture)
+
+The W820NB units in [#140](https://github.com/silverpoetry/HyperEars/issues/140) and
+[#156](https://github.com/silverpoetry/HyperEars/issues/156) sent the following V1 framing:
+
+```text
+Send:    [0xAA][LEN][CMD_INDEX][PAYLOAD...][CHECKSUM_H][CHECKSUM_L]
+Receive: [0xBB][LEN][CMD_INDEX][PAYLOAD...][CHECKSUM_H][CHECKSUM_L]
+```
+
+- `LEN` = `payload.size + 1`; the command byte is counted and no separate length field follows.
+- Payloads are plaintext; there is no XOR `0xA5` step.
+- The 16-bit checksum is `(8217 + sum of all preceding bytes) & 0xFFFF`, transmitted big-endian.
+
+A retail `EDIFIER W820NB` session captured while HyperEars 3.3.0 was connected shows the mismatch
+directly: every BES v2 query (`AA EC D0 00 00 66`, `AA EC CC 00 00 62`, `AA EC D8 00 00 6E`) on
+the `EDF00000-…` RFCOMM channel is ignored, while the headset pushes a V1 frame on its own:
+
+```text
+BB 02 C3 03 21 9C      A2DP state push, 8217 + BB + 02 + C3 + 03 = 0x219C
+```
+
+| Command | Index | Wire example |
+|---|---|---|
+| battery_query | `0xD0` | `AA 01 D0 21 94` → `BB 02 D0 35 21 DB`, payload `0x35` = 53% |
+| anc_query | `0xCC` | `AA 01 CC 21 90` → `BB 03 CC 02 06 21 AB`, payload `[mode][level]` |
+| anc_set | `0xC1` | `AA 02 C1 02 21 88` (mode) or `AA 03 C1 03 06 21 90` (mode + level) |
+| a2dp_state (device) | `0xC3` | `BB 02 C3 03 21 9C` |
+
+The unsolicited C3 report identifies framing only. Each capability needs its own read reply.
+A valid D0 supplies battery. CC reports 1 (off), 2 (ANC) or 3 (transparency).
+Read CC after a C1 write. Use the vendor service through SDP only, since #140 negotiated
+channel 14. Never guess a fixed channel for this profile.
+
+| Name | Transport and evidence |
+| --- | --- |
+| W820NB, with or without EDIFIER / 漫步者 | RFCOMM V1. [#140](https://github.com/silverpoetry/HyperEars/issues/140) still needs verification with class 0x1f00. |
+| W820NB 双金标版 | Same profile. [Signed build 0617c094](https://github.com/silverpoetry/HyperEars/issues/156#issuecomment-8066643274) read 53% then 52% and noise modes without the previous restart loop. |
+| W820NB Plus / 三金标版 / other suffixes | Standard audio only. [Plus 2025 BLE](https://github.com/mechanig/edifier-control) needs separate transport evidence for each version. |
+| W830NB / W860NB | Keep V2 family candidates and the exact W860NB PRO configuration separate. |
+
+Only a complete registered alias on an active A2DP connection can compensate for an absent
+device class. The vendor SPP service alone cannot distinguish W820 revisions.

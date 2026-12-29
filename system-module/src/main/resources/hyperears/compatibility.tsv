@@ -29,9 +29,10 @@ bose-quietcomfort-earbuds-ii-4064	Bose	QuietComfort Earbuds II	-	bose-quietcomfo
 bose-quietcomfort-ultra-earbuds-4072	Bose	QuietComfort Ultra Earbuds	-	bose-quietcomfort-ultra-earbuds-4072	TWS	REFERENCE_PROTOCOL	COMPONENT	noise_cancellation_ambient	bose-bmap-protocol.md
 bose-quietcomfort-ultra-earbuds-2-4062	Bose	QuietComfort Ultra Earbuds (2nd Gen)	-	bose-quietcomfort-ultra-earbuds-2-4062	TWS	REFERENCE_PROTOCOL	COMPONENT	noise_cancellation_ambient	bose-bmap-protocol.md
 bose-headphones-family	Bose	@other_bose_bmap_headsets	Bose Hearphones|Bose ProFlight|Bose Hearphones II|Bose SoundSport|Bose SoundSport Pulse|Bose QuietControl 30|Bose SoundSport Free|Bose Sport Earbuds|Bose Sport Open Earbuds|Bose Ultra Open Earbuds	bose-headphones-family,bose-bmap-family,bose-hearphones-4015,bose-proflight-4021,bose-hearphones-ii-402b,bose-soundsport-4012,bose-soundsport-pulse-4013,bose-quietcontrol-30-4014,bose-soundsport-free-4018,bose-sport-earbuds-402d,bose-sport-open-earbuds-403a,bose-ultra-open-earbuds-4068	MIXED	FAMILY_PROBE	DEVICE_OR_COMPONENT	modes_wind_by_model	bose-bmap-protocol.md
+edifier-w820nb	@edifier	W820NB / W820NB 双金标版	EDIFIER W820NB|漫步者 W820NB|W820NB 双金标版	edifier-w820nb	HEADPHONES	VERIFIED	DEVICE	noise_cancellation_off_ambient	edifier-bes-protocol.md
 edifier-w860nb-pro	@edifier	W860NB PRO	-	edifier-w860nb-pro	HEADPHONES	VERIFIED	DEVICE	modes_wind	edifier-bes-protocol.md
 edifier-evo-pro	@edifier	@huazai_evo_pro	-	edifier-evo-pro	TWS	VERIFIED	LEFT_RIGHT	modes_wind	edifier-bes-protocol.md
-edifier-headphones-family	@edifier	@w820_w830_w860_series	W820NB|W830NB|W860NB	edifier-headphones-family	HEADPHONES	FAMILY_PROBE	DEVICE	modes_wind	edifier-bes-protocol.md
+edifier-headphones-family	@edifier	@w830_w860_series	W830NB|W860NB	edifier-headphones-family	HEADPHONES	FAMILY_PROBE	DEVICE	modes_wind	edifier-bes-protocol.md
 edifier-fitclip-ultra	@edifier	FitClip Ultra	-	edifier-fitclip-ultra	TWS	VERIFIED	COMPONENT	none_game_mode_supported	edifier-bes-protocol.md
 edifier-fitbuds-turbo	@edifier	FitBuds Turbo	-	edifier-fitbuds-turbo	TWS	ORIGINAL	LEFT_RIGHT	modes_wind_game	edifier-bes-protocol.md
 edifier-family	@edifier	@other_edifier_headsets	-	edifier-family	TWS	FAMILY_PROBE	DEVICE_OR_AGGREGATE	modes_wind	edifier-bes-protocol.md

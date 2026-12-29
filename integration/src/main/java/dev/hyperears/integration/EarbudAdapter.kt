@@ -7,8 +7,20 @@ data class EarbudIdentity(
     val deviceAddress: String? = null,
     val bluetoothDeviceClass: Int? = null,
     val serviceUuids: Set<String> = emptySet(),
+    val a2dpConnected: Boolean = false,
 ) {
     internal val normalizedName: String = deviceName.orEmpty().lowercase().filter(Char::isLetterOrDigit)
+
+    // Only complete, model-owned aliases may compensate for an absent Bluetooth class.
+    // 0x0400 is uncategorized audio/video, 0x1f00 is an uncategorized device.
+    internal fun matchesHeadsetModel(names: Set<String>): Boolean {
+        if (nativeSystemEarbud || normalizedName !in names) return false
+        return when (bluetoothDeviceClass) {
+            null, 0, 0x0400, 0x1f00 -> standardHeadset || a2dpConnected
+            0x0404, 0x0408, 0x0418 -> standardHeadset
+            else -> false
+        }
+    }
 }
 
 /**

@@ -33,7 +33,7 @@
 | 耳夹式 CLIP | 从侧面夹住耳廓 | [华为 FreeClip 2](https://consumer.huawei.com/cn/headphones/freeclip2/specs/)、[漫步者 FitClip Ultra](https://cnweb.edifier.com/product/product-875.html)、[水月雨 PILL](https://moondroplab.com/en/products/pill)、[Bose Ultra Open](https://www.bose.com/pressroom/bose-ultra-open-earbuds) |
 | 开放式环形 RING | 中央有贯通开孔 | [索尼 LinkBuds](https://www.sony.com/en/SonyInfo/design/gallery/LinkBuds/)。LinkBuds S 使用豆式耳塞 |
 | 耳挂式 HOOK | 左右独立，绕过耳廓上方 | [Bose Sport Open](https://www.bose.com/pressroom/bose-sport-open-earbuds) |
-| 头戴式 OVER_EAR | 有头梁 | [索尼 WH-1000XM6](https://www.sony.com/electronics/support/wireless-headphones-bluetooth-headphones/wh-1000xm6/specifications)、[漫步者 W860NB Pro](https://www.edifier.com/cn/product/product-557.html)、[Bose QuietComfort](https://support.bose.com/article/quietcomfort-headphones-specifications) |
+| 头戴式 OVER_EAR | 有头梁 | [索尼 WH-1000XM6](https://www.sony.com/electronics/support/wireless-headphones-bluetooth-headphones/wh-1000xm6/specifications)、[漫步者 W860NB Pro](https://www.edifier.com/cn/product/product-557.html)、[Bose QuietComfort](https://support.bose.com/article/quietcomfort-headphones-specifications) [漫步者 W820NB](https://www.edifier.com/global/p/over-ear-on-ear-headphones/w820nb) 及[双金标版](https://www.edifier.com/cn/product/product-552.html)共用头戴外观，型号修订由协议单独判断。 |
 | 颈挂式 NECKBAND | 两边由后挂或线缆相连 | [索尼 WI-C100](https://electronics.sony.com/audio/headphones/all-headphones/p/wic100-l)、[Bose QC30 和 SoundSport](https://www.bose.com/pressroom/bose_introduces_wireless_qc_noise_cancelling_headphones_and_wireless_sport_headphones) |
 
 ### 形态容易混淆的型号

@@ -77,7 +77,7 @@ internal class BluetoothProcessHook : HookContext() {
         runCatching { device.address }.getOrNull()?.let(EarbudSessionService::onPhysicalConnected)
         if (ModuleRuntimeGate.paused) return
 
-        val identity = device.toEarbudIdentity()
+        val identity = device.toEarbudIdentity(a2dpConnected = true)
         val address = runCatching { device.address }.getOrNull()
         if (PlatformReservedHeadsetPolicy.reserves(identity)) {
             ModuleLog.debug(
@@ -90,6 +90,7 @@ internal class BluetoothProcessHook : HookContext() {
         ModuleLog.debug(
             "Bluetooth",
             "A2DP state=$state registered=$registered " +
+                "class=${identity.bluetoothDeviceClass?.toString(16)} headset=${identity.standardHeadset} " +
                 "forced=${address?.let { ModuleSettingsRuntime.current.forcedAdapterIds[it] }} " +
                 "address=${maskBluetoothAddress(address)}",
         )
