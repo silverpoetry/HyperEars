@@ -20,12 +20,14 @@ class FeatureStateTransportTest {
                 ),
             )
             .update(NoiseModeFeatureState(NoiseMode.WIND))
+            .update(SpatialAudioFeatureState(enabled = true))
 
         val encoded = FeatureStateTransport.encode(snapshot)
 
         assertTrue(encoded.contains("\"schemaVersion\":1"))
         assertTrue(encoded.contains("\"feature\":\"standard.battery\""))
         assertTrue(encoded.contains("\"feature\":\"standard.noise_mode\""))
+        assertTrue(encoded.contains("\"feature\":\"standard.spatial_audio\""))
         assertEquals(snapshot, FeatureStateTransport.decode(encoded))
     }
 

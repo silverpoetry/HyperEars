@@ -28,16 +28,26 @@ object SennheiserGaiaWireCodec {
     const val MAX_PAYLOAD_SIZE = 512
 
     const val COMMAND_REGISTER_NOTIFICATION = 0x0007
+    const val COMMAND_BATTERY_CHARGING = 0x0602
     const val COMMAND_BATTERY = 0x0603
     const val COMMAND_MODEL_ID = 0x1206
     const val COMMAND_TRANSPARENCY_TOGGLE = 0x1804
     const val COMMAND_COMBINED_NOISE_MODE = 0x1A00
     const val COMMAND_ANC_TOGGLE = 0x1A04
+    const val COMMAND_SPATIAL_AUDIO_INFO = 0x3601
+    const val COMMAND_SPATIAL_AUDIO_HEAD_TRACKING = 0x3603
+    const val COMMAND_SPATIAL_AUDIO_TOGGLE = 0x3604
+    const val COMMAND_SPATIAL_AUDIO_INIT = 0x3606
+    const val COMMAND_SPATIAL_AUDIO_AUX = 0x360E
 
     /** Feature ids accepted by [COMMAND_REGISTER_NOTIFICATION]. */
     const val FEATURE_TRANSPARENT_HEARING = 12
     const val FEATURE_ANC = 13
     const val FEATURE_BATTERY = 3
+    const val FEATURE_SPATIAL_AUDIO = 27
+
+    /** Sentinel reported by TWS models for an earbud resting in the charging case. */
+    const val TWS_BATTERY_UNAVAILABLE = 0xFF
 
     /**
      * Sub-selectors carried inside the combined noise-mode payload.
@@ -75,6 +85,19 @@ object SennheiserGaiaWireCodec {
         val state: Int,
     )
 
+    /** Three-byte `[left, right, case]` battery reading reported by TWS models. */
+    data class TwsBatteryPercent(
+        val left: Int?,
+        val right: Int?,
+        val case: Int?,
+    )
+
+    /** Two-byte `[leftCharging, rightCharging]` charging status reported by TWS models. */
+    data class TwsBatteryCharging(
+        val leftCharging: Boolean,
+        val rightCharging: Boolean,
+    )
+
     fun encode(
         vendorId: Int,
         commandId: Int,
@@ -99,6 +122,17 @@ object SennheiserGaiaWireCodec {
     }
 
     val queryBattery: ByteArray = encode(VENDOR_SENNHEISER, COMMAND_BATTERY)
+
+    val queryBatteryCharging: ByteArray = encode(VENDOR_SENNHEISER, COMMAND_BATTERY_CHARGING)
+
+    val initSpatialAudio: ByteArray = encode(
+        VENDOR_SENNHEISER,
+        COMMAND_SPATIAL_AUDIO_INIT,
+        byteArrayOf(1, 0, 0, 0, 0, 0, 0),
+    )
+
+    val querySpatialAudioState: ByteArray =
+        encode(VENDOR_SENNHEISER, COMMAND_SPATIAL_AUDIO_TOGGLE + GET_OFFSET)
 
     val queryCombinedNoiseMode: ByteArray =
         encode(VENDOR_SENNHEISER, COMMAND_COMBINED_NOISE_MODE + GET_OFFSET)
@@ -134,6 +168,12 @@ object SennheiserGaiaWireCodec {
         byteArrayOf((if (enabled) STATE_ON else STATE_OFF).toByte()),
     )
 
+    fun setSpatialAudio(enabled: Boolean): ByteArray = encode(
+        VENDOR_SENNHEISER,
+        COMMAND_SPATIAL_AUDIO_TOGGLE,
+        byteArrayOf((if (enabled) STATE_ON else STATE_OFF).toByte()),
+    )
+
     fun registerNotification(featureId: Int): ByteArray {
         require(featureId in 0..0xFF) { "feature id must fit in a byte: $featureId" }
         return encode(
@@ -166,6 +206,48 @@ object SennheiserGaiaWireCodec {
         return raw.takeIf { it in 0..100 }
     }
 
+    /**
+     * Parses the three-byte `[left, right, case]` battery payload carried by TWS models.
+     *
+     * `0xFF` means the reading is unavailable (for example, an earbud inside the charging case).
+     */
+    fun parseTwsBatteryPercent(payload: ByteArray): TwsBatteryPercent? {
+        if (payload.size != TWS_BATTERY_PAYLOAD_SIZE) return null
+        val left = parseTwsBatteryByte(payload[0].toInt() and BYTE_MASK) ?: return null
+        val right = parseTwsBatteryByte(payload[1].toInt() and BYTE_MASK) ?: return null
+        val case = parseTwsBatteryByte(payload[2].toInt() and BYTE_MASK) ?: return null
+        if (left == -1 && right == -1 && case == -1) return null
+        return TwsBatteryPercent(
+            left = left.takeIf { it >= 0 },
+            right = right.takeIf { it >= 0 },
+            case = case.takeIf { it >= 0 },
+        )
+    }
+
+    private fun parseTwsBatteryByte(raw: Int): Int? = when (raw) {
+        in 0..100 -> raw
+        TWS_BATTERY_UNAVAILABLE -> -1
+        else -> null
+    }
+
+    /**
+     * Parses the two-byte `[leftCharging, rightCharging]` payload carried by `0x0602`.
+     *
+     * `0` is not charging, `1` is charging, and `2` is charging complete.
+     */
+    fun parseTwsBatteryCharging(payload: ByteArray): TwsBatteryCharging? {
+        if (payload.size != TWS_CHARGING_PAYLOAD_SIZE) return null
+        val left = parseChargingByte(payload[0].toInt() and BYTE_MASK) ?: return null
+        val right = parseChargingByte(payload[1].toInt() and BYTE_MASK) ?: return null
+        return TwsBatteryCharging(leftCharging = left, rightCharging = right)
+    }
+
+    private fun parseChargingByte(raw: Int): Boolean? = when (raw) {
+        0, 2 -> false
+        1 -> true
+        else -> null
+    }
+
     /** Master switches report one byte: 0 off, 1 on. Other values carry no confirmed state. */
     fun parseToggle(payload: ByteArray): Boolean? = when (payload.singleOrNull()?.toInt()) {
         STATE_OFF -> false
@@ -194,6 +276,8 @@ object SennheiserGaiaWireCodec {
     private const val BYTE_MASK = 0xFF
     private const val NOISE_MODE_ENTRY_SIZE = 2
     private const val COMBINED_NOISE_MODE_PAYLOAD_SIZE = 6
+    private const val TWS_BATTERY_PAYLOAD_SIZE = 3
+    private const val TWS_CHARGING_PAYLOAD_SIZE = 2
 }
 
 /** One decoded GAIA frame, pairing the raw fields with their derived type and base command. */

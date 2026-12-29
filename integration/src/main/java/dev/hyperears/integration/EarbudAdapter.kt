@@ -222,6 +222,12 @@ abstract class EarbudAdapter(
                 is ProtocolEvent.CapabilitiesIdentified -> {
                     onCapabilitiesIdentified(event.battery, event.noiseModes)
                         ?.let { handshake = it }
+                    if (event.spatialAudio) {
+                        val base = effectiveCapabilities()
+                        if (!base.spatialAudio) {
+                            confirmedCapabilities = base.copy(spatialAudio = true)
+                        }
+                    }
                 }
 
                 else -> Unit
@@ -445,6 +451,7 @@ abstract class EarbudAdapter(
         runtimeState = runtimeState.copy(
             features = runtimeState.features
                 .remove(NoiseModeFeatureState.FEATURE_ID)
+                .remove(SpatialAudioFeatureState.FEATURE_ID)
                 .let { features ->
                     if (
                         previousBatterySource == BatterySource.SYSTEM_AGGREGATE &&

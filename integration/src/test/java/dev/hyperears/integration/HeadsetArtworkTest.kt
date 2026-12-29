@@ -43,6 +43,7 @@ class HeadsetArtworkTest {
         checkShape("bose-quietcontrol-30-4014", HeadsetShape.NECKBAND)
         checkShape("bose-ultra-open-earbuds-4068", HeadsetShape.CLIP)
         checkShape("bose-sport-open-earbuds-403a", HeadsetShape.HOOK)
+        checkShape("sennheiser-momentum-tw-5", HeadsetShape.BUD)
         assertEquals(HeadsetShape.IN_EAR, HeadsetShape.forModel(HeadsetFormFactor.TWS, "unknown"))
         assertEquals(HeadsetShape.OVER_EAR, HeadsetShape.forModel(HeadsetFormFactor.HEADPHONES, null))
     }

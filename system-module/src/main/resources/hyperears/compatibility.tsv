@@ -15,6 +15,7 @@ dailing-t3	@dailing	T3	-	dailing-t3	TWS	VERIFIED	LEFT_RIGHT	noise_cancellation_o
 swarmoo-mo3-pro	@swarmoo	MO3 PRO	-	swarmoo-mo3-pro	TWS	VERIFIED	COMPONENT	modes_wind	swarmoo-mo3-protocol.md
 swarmoo-family	@swarmoo	@other_swarmoo_headsets	-	swarmoo-family	MIXED	STANDARD_FALLBACK	SYSTEM	none	swarmoo-mo3-protocol.md
 sennheiser-momentum-4	@sennheiser	MOMENTUM 4	-	sennheiser-momentum-4	HEADPHONES	ORIGINAL	DEVICE	modes_wind	sennheiser-gaia-protocol.md
+sennheiser-momentum-tw-5	@sennheiser	MOMENTUM TW 5	MOMENTUM True Wireless 5|MTW5	sennheiser-momentum-tw-5	TWS	ORIGINAL	COMPONENT	noise_cancellation_off_ambient_spatial_audio	sennheiser-gaia-protocol.md
 sennheiser-accentum-tws	@sennheiser	ACCENTUM True Wireless	-	sennheiser-accentum-tws	TWS	REFERENCE_PROTOCOL	DEVICE	noise_cancellation_off_ambient	sennheiser-gaia-protocol.md
 sennheiser-accentum	@sennheiser	ACCENTUM	-	sennheiser-accentum	HEADPHONES	REFERENCE_PROTOCOL	DEVICE	noise_cancellation_off_ambient	sennheiser-gaia-protocol.md
 sennheiser-family	@sennheiser	@other_sennheiser_headsets	-	sennheiser-family	MIXED	STANDARD_FALLBACK	SYSTEM	none	sennheiser-gaia-protocol.md

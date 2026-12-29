@@ -68,7 +68,7 @@ enum class HeadsetShape(id: HeadsetArtworkId, form: HeadsetFormFactor = HeadsetF
             register(
                 BUD,
                 "samsung-galaxy-buds2-pro", "samsung-galaxy-buds2", "samsung-galaxy-buds-fe",
-                "samsung-galaxy-buds-core", "samsung-galaxy-buds-pro", "sennheiser-accentum-tws",
+                "samsung-galaxy-buds-core", "samsung-galaxy-buds-pro", "sennheiser-accentum-tws", "sennheiser-momentum-tw-5",
                 "technics-eah-az", "bose-quietcomfort-earbuds-402f", "bose-quietcomfort-earbuds-ii-4064",
                 "bose-quietcomfort-ultra-earbuds-4072", "bose-quietcomfort-ultra-earbuds-2-4062",
                 "bose-soundsport-free-4018", "bose-sport-earbuds-402d", "sony-wf-1000xm3", "sony-wf-1000xm4",

@@ -15,6 +15,8 @@ class ControlRequestTransportTest {
             StandardControlRequest.SetNoiseMode(NoiseMode.OFF),
             StandardControlRequest.SetNoiseMode(NoiseMode.TRANSPARENCY),
             StandardControlRequest.SetNoiseMode(NoiseMode.WIND),
+            StandardControlRequest.SetSpatialAudio(true),
+            StandardControlRequest.SetSpatialAudio(false),
         )
 
         requests.forEach { request ->
@@ -26,6 +28,11 @@ class ControlRequestTransportTest {
         )
         assertTrue(encoded.contains("\"command\":\"standard.set_noise_mode\""))
         assertTrue(encoded.contains("\"mode\":\"anc\""))
+        val spatialEncoded = ControlRequestTransport.encode(
+            StandardControlRequest.SetSpatialAudio(true),
+        )
+        assertTrue(spatialEncoded.contains("\"command\":\"standard.set_spatial_audio\""))
+        assertTrue(spatialEncoded.contains("\"enabled\":true"))
     }
 
     @Test

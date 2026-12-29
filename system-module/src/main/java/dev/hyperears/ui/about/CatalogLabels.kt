@@ -29,6 +29,7 @@ internal fun catalogLabel(key: String): Int = when (key) {
     "noise_cancellation_off" -> R.string.noise_cancellation_off
     "noise_cancellation_off_ambient" -> R.string.noise_cancellation_off_ambient
     "noise_cancellation_off_ambient_game_mode" -> R.string.noise_cancellation_off_ambient_game_mode
+    "noise_cancellation_off_ambient_spatial_audio" -> R.string.noise_cancellation_off_ambient_spatial_audio
     "none" -> R.string.none
     "none_four_sound_effect_levels" -> R.string.none_four_sound_effect_levels
     "none_game_mode_supported" -> R.string.none_game_mode_supported
