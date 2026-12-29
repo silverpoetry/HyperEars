@@ -26,14 +26,14 @@
 
 | 款式 | 识别特征 | 参考机型及依据 |
 | --- | --- | --- |
-| 入耳式 IN_EAR | 带柄，有耳帽 | [vivo TWS 3e](https://www.vivo.com/eu/products/tws-3e)、[OnePlus Buds 4](https://www.oneplus.com/us/oneplus-buds-4/specs)、[OPPO Enco X3](https://www.oppo.com/cn/accessories/oppo-enco-x3/)、[三星 Buds3 Pro、3 FE](https://www.samsung.com/us/support/answer/ANS10003519/) |
+| 入耳式 IN_EAR | 带柄，有耳帽 | [vivo TWS 3e](https://www.vivo.com/eu/products/tws-3e)、[OnePlus Buds 4](https://www.oneplus.com/us/oneplus-buds-4/specs)、[OPPO Enco X3](https://www.oppo.com/cn/accessories/oppo-enco-x3/)、[三星 Buds3 Pro、3 FE](https://www.samsung.com/us/support/answer/ANS10003519/) [兴戈 FLD200](https://post.smzdm.com/p/admv3r4d/) 按入耳式登记。 |
 | 半入耳式 OPEN_STEM | 带柄，开放出音口 | [vivo TWS Air3 Pro](https://bbs.vivo.com.cn/newbbs/thread/38687609)、[华为 FreeBuds 4](https://consumer.huawei.com/cn/support/content/zh-cn15815443/)、[三星 Buds4 标准版](https://www.samsung.com/us/support/answer/ANS10007667/)、[弱水时砂 Budsfeel MK2](https://sspai.com/post/111424) |
 | 豆式耳塞 BUD | 无长柄，入耳耳帽 | [三星 Buds2 系列](https://www.samsung.com/us/support/answer/ANS10003618/)、[Technics EAH-AZ](https://www.technics.com/content/dam/Panasonic/technics-sg/en/pdf/Operating-Instructions-EAH-AZ80.pdf)、[Bose QC Earbuds](https://support.bose.com/article/wearing-and-adjusting-your-earbuds-quietcomfort-earbuds)、[森海塞尔 ACCENTUM TWS](https://cdn.sennheiser-hearing.com/product-documents/product-downloads/accentum-true-wireless/Instruction%20manual%20Accentum%20True%20Wireless/Instruction_manual_Accentum_True_Wireless.pdf) |
 | 开放式豆形 BEAN | 耳廓内的扁豆形机身 | [三星 Buds Live](https://www.samsung.com/us/support/answer/ANS10003621/) |
-| 耳夹式 CLIP | 从侧面夹住耳廓 | [华为 FreeClip 2](https://consumer.huawei.com/cn/headphones/freeclip2/specs/)、[漫步者 FitClip Ultra](https://cnweb.edifier.com/product/product-875.html)、[水月雨 PILL](https://moondroplab.com/en/products/pill)、[Bose Ultra Open](https://www.bose.com/pressroom/bose-ultra-open-earbuds) |
+| 耳夹式 CLIP | 从侧面夹住耳廓 | [华为 FreeClip 2](https://consumer.huawei.com/cn/headphones/freeclip2/specs/)、[漫步者 FitClip Ultra](https://cnweb.edifier.com/product/product-875.html)、[水月雨 PILL](https://moondroplab.com/en/products/pill)、[Bose Ultra Open](https://www.bose.com/pressroom/bose-ultra-open-earbuds) [兴戈 OnClip ONE](https://post.smzdm.com/p/aomo3686/) 为耳夹式。 |
 | 开放式环形 RING | 中央有贯通开孔 | [索尼 LinkBuds](https://www.sony.com/en/SonyInfo/design/gallery/LinkBuds/)。LinkBuds S 使用豆式耳塞 |
 | 耳挂式 HOOK | 左右独立，绕过耳廓上方 | [Bose Sport Open](https://www.bose.com/pressroom/bose-sport-open-earbuds) |
-| 头戴式 OVER_EAR | 有头梁 | [索尼 WH-1000XM6](https://www.sony.com/electronics/support/wireless-headphones-bluetooth-headphones/wh-1000xm6/specifications)、[漫步者 W860NB Pro](https://www.edifier.com/cn/product/product-557.html)、[Bose QuietComfort](https://support.bose.com/article/quietcomfort-headphones-specifications) |
+| 头戴式 OVER_EAR | 有头梁 | [索尼 WH-1000XM6](https://www.sony.com/electronics/support/wireless-headphones-bluetooth-headphones/wh-1000xm6/specifications)、[漫步者 W860NB Pro](https://www.edifier.com/cn/product/product-557.html)、[Bose QuietComfort](https://support.bose.com/article/quietcomfort-headphones-specifications) [兴戈 EH500](https://weibo.com/ttarticle/p/show?id=2309405323766908977307) 为头戴式，旧版与当前版共用轮廓。 |
 | 颈挂式 NECKBAND | 两边由后挂或线缆相连 | [索尼 WI-C100](https://electronics.sony.com/audio/headphones/all-headphones/p/wic100-l)、[Bose QC30 和 SoundSport](https://www.bose.com/pressroom/bose_introduces_wireless_qc_noise_cancelling_headphones_and_wireless_sport_headphones) |
 
 ### 形态容易混淆的型号

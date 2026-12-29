@@ -131,7 +131,7 @@ sealed interface SimgotControlRequest : ControlRequest {
  */
 private class SimgotFld200ProtocolSession : ProtocolSession {
     private val decoder = SimgotSppCodec.Decoder()
-    private var sequence = 0
+    private var sequence = 1
     private var handshakePublished = false
     private var batteryConfirmed = false
     private var gameModeConfirmed = false
@@ -191,7 +191,7 @@ private class SimgotFld200ProtocolSession : ProtocolSession {
 
     override fun reset() {
         decoder.reset()
-        sequence = 0
+        sequence = 1
         handshakePublished = false
         batteryConfirmed = false
         gameModeConfirmed = false
@@ -200,11 +200,12 @@ private class SimgotFld200ProtocolSession : ProtocolSession {
     private fun nextInfoQuery(): List<ByteArray> {
         val command = SimgotSppCodec.request(
             command = SimgotSppCodec.COMMAND_DEVICE_INFO,
-            payload = byteArrayOf(
-                SimgotSppCodec.INFO_DEVICE_POWER.toByte(), 0,
-                SimgotSppCodec.INFO_WORK_MODE.toByte(), 0,
-                SimgotSppCodec.INFO_ANC_MODE.toByte(), 0,
-            ),
+            // The FLD200 trace starts with power only. Request mode readback after proof.
+            payload = if (gameModeConfirmed) {
+                byteArrayOf(SimgotSppCodec.INFO_DEVICE_POWER.toByte(), 0, SimgotSppCodec.INFO_WORK_MODE.toByte(), 0)
+            } else {
+                byteArrayOf(SimgotSppCodec.INFO_DEVICE_POWER.toByte(), 0)
+            },
             sequence = sequence,
         )
         advance()

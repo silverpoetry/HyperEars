@@ -294,3 +294,5 @@
 | OnClip ONE | 左右耳与充电盒百分比、左右耳充电状态 | 实机记录 | Android 15 HyperOS | — | [详情](simgot-onclip-one-protocol.md) |
 | OnClip ONE | 充电盒充电状态 | 设备不提供（官方 App 对照确认） | Android 15 HyperOS / SIMGOT Control 1.1.4 | — | [详情](simgot-onclip-one-protocol.md) |
 | EH500 | 私有整机 60% 电量、设备信息、降噪/关闭/通透写入与设备回读、原生面板同步、更多设置与退避恢复 | 原版实测（当前版，协议未报告产品 ID） | 小米 25102RKBEC / Android 17 | [8190d85](https://github.com/silverpoetry/HyperEars/commit/8190d85) | [详情](simgot-eh500-protocol.md) |
+| OnClip ONE | 自动识别、三路电量、单耳入盒充电映射、SPP 重连与控制权交接 | 维护版实测，超级岛仅显示一个百分比 | SIMGOT Control | [08f64950](https://github.com/silverpoetry/HyperEars/commit/08f64950) | [详情](simgot-onclip-one-protocol.md) |
+| FLD200（空岚） | 单独查询电量、左右耳 62% 和 70%、盒字段 0 | 厂商应用抓包，维护版待实机核对 | Redmi K70 / Android 17 / SIMGOT Control 1.1.6 | — | [详情](simgot-fld200-protocol.md) |

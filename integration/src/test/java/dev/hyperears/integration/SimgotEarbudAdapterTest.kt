@@ -44,6 +44,28 @@ class SimgotEarbudAdapterTest {
     }
 
     @Test
+    fun fld200CapturedPowerOnlyHandshakeSurvivesSplitReadsAndReconnect() {
+        val query = byteArrayOf(1, 0x27, 1, 0, 2, 1, 0)
+        val reply = byteArrayOf(1, 0x27, 2, 0, 5, 1, 3, 0x3e, 0x46, 0)
+        for (split in 1 until reply.size) {
+            val adapter = SimgotFld200Adapter()
+            assertArrayEquals(query, adapter.beginHandshake().commands.single())
+            adapter.receive(reply.copyOfRange(0, split))
+            assertEquals(BatterySource.SYSTEM_AGGREGATE, adapter.effectiveBatterySource())
+            assertEquals(HandshakeResult.Ready, adapter.receive(reply.copyOfRange(split, reply.size)).handshake)
+            val state = adapter.runtimeState().features
+            val power = requireNotNull(state.get<BatteryFeatureState>()).battery
+            assertEquals(BatteryReading(62, false), power.left)
+            assertEquals(BatteryReading(70, false), power.right)
+            assertEquals(BatteryReading(0, false), power.case)
+            assertNull(state.get<SimgotGameModeFeatureState>())
+            assertFalse(adapter.effectiveCapabilities().noiseControl)
+            adapter.resetProtocolSession()
+            assertArrayEquals(query, adapter.beginHandshake().commands.single())
+        }
+    }
+
+    @Test
     fun batteryEvidencePromotesToPrivateSourceAndOpensBattery() {
         val adapter = SimgotFld200Adapter()
         adapter.beginHandshake()
