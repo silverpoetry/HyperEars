@@ -38,3 +38,49 @@ apksigner verify --verbose --print-certs .\HyperEars-vX.Y.Z.apk
 
 早期本地测试包使用开发证书，与上述公开证书不兼容。迁移方法见
 [安装指南](installation.md#5-从开发测试包迁移)。
+
+## 本地构建与归档收尾
+
+完成[构建与测试](../CONTRIBUTING.md#开发环境)后，按任务单独收尾。以下命令使用 Python 3.11
+或更新版本，默认只预览。在确认构建、签名和实测记录已保存后再加 `--apply`。
+
+每次任务用一个新目录，例如 `.analysis/runs/2026-12-29-headset/`。先退出占用文件的工具。
+
+| 子目录 | 放什么 | 收尾时如何处理 |
+| --- | --- | --- |
+| `scratch` | 临时解包、可再生成的日志、重复下载和对照输出 | 确认用途后移除 |
+| `cold` | 不再使用的原始抓包、实机证据及来源说明 | 在私有归档盘保存并逐文件解压校验后移除本地副本 |
+| `active` | 在查问题、回归样本、未通过复核的签名包 | 保留到问题结束 |
+
+将来源、设备和宿主版本、测试提交、复现步骤及结论写入同批次的 `cold/README.md`。
+原始隐私材料只存放在受控的本机和私有备份盘。不要把密钥、凭据、源码工作树、未提交修改、
+增量编译缓存或仍有依赖的工具放进 `scratch` 或 `cold`。用途待确认的文件留在原处。
+
+在本机设置 `HYPEREARS_ARCHIVE_ROOT` 指向仓库外已有的私有备份目录，也可以传入
+`--archive-root`。有冷数据时，备份盘不可用、同名备份内容不一致或校验失败均保留原件。
+
+```powershell
+python -B tools/closeout.py finish 2026-12-29-headset
+python -B tools/closeout.py finish 2026-12-29-headset --apply
+$archive = Join-Path $env:HYPEREARS_ARCHIVE_ROOT '2026-12-29/headset.zip'
+python -B tools/closeout.py verify $archive
+python -B tools/closeout.py restore $archive .analysis/restored-headset
+```
+
+每个压缩包内的清单记录源提交、相对路径、大小与 SHA-256。恢复命令要求目标目录尚不存在，
+写入后再次核对文件。重复执行空批次不会删除其他任务的产物。
+
+发布时先将正式页下载的 APK 和同名 `.apk.sha256` 放入
+`.analysis/release-版本/github/`，核对两个发布渠道的下载与覆盖安装。以下示例核对正式签名、
+包名、版本、Git 标签、归档完整性和文件摘要。只清理同版本 `lsposed`、`actions`、`distribution`
+中与正式包逐字节一致的 APK 及匹配的校验文件。保留最新正式包和未解决问题需要的复测包。
+
+```powershell
+$tools = Join-Path $env:ANDROID_SDK_ROOT 'build-tools/36.0.0'
+python -B tools/closeout.py release 5.100.0 --build-tools $tools
+python -B tools/closeout.py release 5.100.0 --build-tools $tools --apply
+```
+
+确认旧正式包不再用于升级测试后，可在两次命令中都传入 `--previous 5.0.0`。只有新包的
+版本号更高、两包验证通过且旧包与校验文件已成功归档时，才移除指定旧版的本地副本。
+其他历史目录逐项核对。不要对整个工程、`.analysis` 或全部构建目录执行递归清理。

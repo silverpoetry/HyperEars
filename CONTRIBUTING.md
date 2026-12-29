@@ -35,6 +35,9 @@ npx --yes markdownlint-cli2@0.18.1 "*.md" "docs/**/*.md" "changes/**/*.md" ".git
 node tools/validate-docs.mjs
 ```
 
+构建、实机验证和发布完成后，按[本地构建与归档收尾](docs/release-signing.md#本地构建与归档收尾)
+清理临时解包、旧测试输出和重复下载。公开记录只附脱敏样本、版本、提交与结论。
+
 ## 设计规则
 
 修改页面、导航或交互前，先看[界面动效与渲染](docs/interface-motion.md)中的组件选择与回归路径。
