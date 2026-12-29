@@ -60,6 +60,7 @@ Air3 Pro、3e 和其他 TWS 家族候选使用 GAIA RFCOMM 服务 `0837`，3e �
 
 使用标准 SPP 的设备先按名称选型，再校验握手。标准 SPP 被多个品牌共用。精确型号握手暂时失败时会按原型号恢复连接。
 
+- [ENDLESS SUMMER 无尽夏](moondrop-endless-summer-protocol.md) 依次确认握手、功能列表和实际电量或模式回读。支持三路电量与降噪、关闭、通透。
 - [Robin](moondrop-robin-protocol.md) 的蓝牙名可能是 `Robin's Earphones`。Robin 和 [Pudding](moondrop-pudding-protocol.md) 切换模式后会主动查询回读。Pudding 写入自适应降噪档，基础降噪回报也显示为“降噪”。[MIRAGE](moondrop-mirage-protocol.md) 使用基础档。
 - [ZZZ-ANGELS-OWS](moondrop-zzz-angels-protocol.md) 使用完整名称识别，跳过 `-LEA` 身份。[PILL](moondrop-pill-protocol.md) 同样只查询电量。单耳入盒后读数可能暂时不变，出盒后以新回复为准。
 

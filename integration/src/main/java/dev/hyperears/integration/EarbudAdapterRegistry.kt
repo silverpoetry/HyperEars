@@ -68,7 +68,11 @@ internal class AdapterDefinition(
 
 object EarbudAdapterRegistry {
     private data class GroupMetadata(val id: String, val displayName: String)
-    private class Registration(val group: GroupMetadata, val definition: AdapterDefinition)
+    private class Registration(
+        val group: GroupMetadata,
+        val definition: AdapterDefinition,
+        val manualProbe: Boolean = true,
+    )
 
     private val vivoGroup = GroupMetadata("vivo", "vivo / iQOO")
     private val oppoGroup = GroupMetadata("oppo", "OPPO Enco")
@@ -127,6 +131,7 @@ object EarbudAdapterRegistry {
         add(Registration(roseGroup, RoseEarbudAdapter.definition))
         add(Registration(niceHckGroup, NiceHckYuanDaoOrigAdapter.definition))
         add(Registration(niceHckGroup, NiceHckEarbudAdapter.definition))
+        add(Registration(moondropGroup, EndlessSummerAdapter.definition, manualProbe = false))
         add(Registration(moondropGroup, MoondropPuddingAdapter.definition))
         add(Registration(moondropGroup, MoondropRobinAdapter.definition))
         add(Registration(moondropGroup, MoondropMirageAdapter.definition))
@@ -165,7 +170,8 @@ object EarbudAdapterRegistry {
     }
 
     /** Only fresh, capability-locked entry adapters may be selected for a manual probe. */
-    val probeGroups: List<EarbudAdapterGroup> by lazy { groupsFor(initialRegistrations) }
+    private val probeRegistrations = initialRegistrations.filter { it.manualProbe }
+    val probeGroups: List<EarbudAdapterGroup> by lazy { groupsFor(probeRegistrations) }
 
     private fun groupsFor(registrations: List<Registration>): List<EarbudAdapterGroup> =
         registrations
@@ -189,7 +195,7 @@ object EarbudAdapterRegistry {
         catalogRegistrations.mapTo(linkedSetOf()) { it.definition.id }
     }
 
-    private val byId = initialRegistrations.associateBy({ it.definition.id }, { it.definition.selection })
+    private val byId = probeRegistrations.associateBy({ it.definition.id }, { it.definition.selection })
 
     fun resolve(identity: EarbudIdentity, disabledAdapterIds: Set<String> = emptySet()): EarbudAdapter? =
         select(identity, disabledAdapterIds)?.create()
