@@ -66,3 +66,8 @@ MOMENTUM 4 原版实测记录。维护版模式行为仍待实机复核，ACCENT
 - #154（Issue #97）接受 MO3 PRO 单耳关闭时的特殊子档。反馈者已测试右耳、左耳及双耳的卡片、电量与模式控制。
 - #152（原 PR #136）作者复核 `3e9fb726`，首代 FreeClip 自动识别、三项电量及重连正常，未发送降噪查询。
 - #131（原 PR #129）作者复核 `d31582c6`，戴灵 T3 固件 1.6.0 的连接、左右耳电量、三态、游戏模式、更多设置与退避恢复正常。未确认盒电量或充电标志。
+2026-12-26，维护者决定将 [#137](https://github.com/silverpoetry/HyperEars/pull/137)
+提出的三星手势详情清理单独合入。保留触控总开关和语音检测，详细设置由 Galaxy Wearable 提供。
+触控回读与偏好保留已通过自动化测试，实机反馈另记。按设备退避和佩戴限制继续由
+[#166](https://github.com/silverpoetry/HyperEars/pull/166) 和
+[#175](https://github.com/silverpoetry/HyperEars/pull/175) 单独复核。

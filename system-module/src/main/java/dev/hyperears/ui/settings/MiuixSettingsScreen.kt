@@ -194,7 +194,7 @@ internal fun <T> MiuixChoice(
         title = title,
         summary = detail,
         onSelectedIndexChange = { index ->
-            choices.getOrNull(index)?.takeIf { it != selected }?.let(onSelected)
+            if (index in choices.indices && choices[index] != selected) onSelected(choices[index])
         },
     )
 }
