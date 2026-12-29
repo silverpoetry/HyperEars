@@ -43,7 +43,6 @@ private data class Library(
 private const val ANDROIDX = "https://github.com/androidx/androidx/tree/androidx-main"
 private val libraries = listOf(
     Library("AndroidX Activity", BuildConfig.ACTIVITY_VERSION, "$ANDROIDX/activity"),
-    Library("AndroidX Browser", BuildConfig.BROWSER_VERSION, "$ANDROIDX/browser"),
     Library("AndroidX Core", BuildConfig.CORE_VERSION, "$ANDROIDX/core"),
     Library("AndroidX Lifecycle", BuildConfig.LIFECYCLE_VERSION, "$ANDROIDX/lifecycle"),
     Library("Compose · Material 3", "BOM ${BuildConfig.COMPOSE_BOM_VERSION}", "$ANDROIDX/compose"),

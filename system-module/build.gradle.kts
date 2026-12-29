@@ -68,7 +68,7 @@ android {
         // The About screen shows the same pinned versions as this build.
         val catalog = versionCatalogs.named("libs")
         listOf(
-            "activity", "browser", "core", "lifecycle", "compose-bom", "kotlin", "coroutines", "serialization",
+            "activity", "core", "lifecycle", "compose-bom", "kotlin", "coroutines", "serialization",
             "dexkit", "miuix", "libxposed-api", "libxposed-service",
         ).forEach { key ->
             val field = key.uppercase().replace('-', '_') + "_VERSION"
@@ -184,7 +184,6 @@ dependencies {
     implementation(project(":integration"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.browser)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

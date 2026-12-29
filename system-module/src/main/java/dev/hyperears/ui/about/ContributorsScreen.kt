@@ -84,7 +84,9 @@ internal val contributions: List<Contribution> by lazy {
 internal fun modelContributions(id: String): List<Contribution> =
     contributions.filter { id in it.models }
         .sortedBy { !it.role.primary }
-        .groupBy { it.githubId }.values.flatten()
+
+internal fun List<Contribution>.byContributor(): List<List<Contribution>> =
+    groupBy { it.githubId }.values.toList()
 
 @Composable
 internal fun ContributorsScreen(style: UiStyle, back: () -> Unit) {
@@ -92,7 +94,7 @@ internal fun ContributorsScreen(style: UiStyle, back: () -> Unit) {
     val people by produceState<List<List<Contribution>>?>(null) {
         value = withContext(Dispatchers.IO) {
             contributions.filterNot { it.role == Credit.IMPLEMENTATION }
-                .groupBy { it.githubId }.values.sortedBy { it.first().role != Credit.PROJECT }
+                .byContributor().sortedBy { it.first().role != Credit.PROJECT }
         }
     }
     DirectoryPage(stringResource(R.string.contributors_title), style, back, loading = people == null) { design ->

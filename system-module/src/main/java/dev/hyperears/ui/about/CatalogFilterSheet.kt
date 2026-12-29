@@ -1,7 +1,5 @@
 package dev.hyperears.ui.about
 
-import androidx.activity.addCallback
-import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
 import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
@@ -10,45 +8,32 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,11 +45,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
 import dev.hyperears.ui.components.InterfaceMotion
-import dev.hyperears.ui.components.LocalMiuixBackdrop
 import dev.hyperears.ui.theme.UiStyle
 import dev.hyperears.ui.theme.isHyperEarsDarkTheme
-import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -83,7 +65,6 @@ private enum class Section(@StringRes val title: Int) {
     SUPPORT(R.string.catalog_support_tab),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CatalogFilterSheet(
     style: UiStyle,
@@ -95,20 +76,13 @@ internal fun CatalogFilterSheet(
     confirm: (CatalogFilter) -> Unit,
 ) {
     val title = stringResource(R.string.catalog_filters)
-    val content: @Composable (PaddingValues, (CatalogFilter) -> Unit) -> Unit = { padding, apply ->
+    DirectorySheet(style, visible, title, dismiss) { close ->
         val design = directoryStyle(style)
         var draft by rememberSaveable(applied) { mutableStateOf(applied) }
         var tab by rememberSaveable { mutableStateOf(Section.TYPE) }
         val count = remember(searched, draft) { draft.applyTo(searched).sumOf { it.entries.size } }
         val height = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-        val insets = if (style == UiStyle.MIUIX) {
-            Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                .padding(bottom = 12.dp)
-        } else Modifier
-        Column(Modifier.fillMaxWidth().padding(padding).then(insets).height(minOf(476.dp, height * 0.68f))) {
-            if (style == UiStyle.MATERIAL3) {
-                design.Label(title, Modifier.fillMaxWidth(), style = design.heading, textAlign = TextAlign.Center)
-            }
+        Column(Modifier.fillMaxWidth().height(minOf(476.dp, height * 0.68f))) {
             design.CatalogTabs(Section.entries.map { stringResource(it.title) }, tab.ordinal) {
                 tab = Section.entries[it]
             }
@@ -120,38 +94,7 @@ internal fun CatalogFilterSheet(
                     design.Options(section, catalog, draft) { draft = it }
                 }
             }
-            design.Actions(count, reset = { draft = CatalogFilter() }, apply = { apply(draft) })
-        }
-    }
-    if (style == UiStyle.MIUIX) {
-        GlassBottomSheet(
-            show = visible, title = title, onDismissRequest = dismiss,
-            backdrop = LocalMiuixBackdrop.current,
-        ) { padding -> content(padding, confirm) }
-    } else if (visible) {
-        val state = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
-        val scope = rememberCoroutineScope()
-        fun close(after: () -> Unit) {
-            scope.launch {
-                state.hide()
-                if (!state.isVisible) after()
-            }
-        }
-        ModalBottomSheet(onDismissRequest = dismiss, sheetState = state) {
-            // The dialog has its own dispatcher. Navigation events from the activity target the page below.
-            val view = LocalView.current
-            val cancel by rememberUpdatedState { close(dismiss) }
-            DisposableEffect(view) {
-                val callback = view.findViewTreeOnBackPressedDispatcherOwner()?.onBackPressedDispatcher
-                    ?.addCallback { cancel() }
-                onDispose { callback?.remove() }
-            }
-            content(PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp)) { selected ->
-                close { confirm(selected) }
-            }
+            design.Actions(count, reset = { draft = CatalogFilter() }, apply = { close { confirm(draft) } })
         }
     }
 }

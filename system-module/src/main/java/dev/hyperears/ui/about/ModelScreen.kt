@@ -14,14 +14,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
@@ -107,8 +112,8 @@ internal val protocolSources by lazy {
 
 private data class ModelDetails(
     val entry: SupportEntry?,
-    val credits: List<Contribution>,
-    val reports: List<Contribution>,
+    val credits: List<List<Contribution>>,
+    val reports: List<List<Contribution>>,
     val links: List<String>,
     val sources: List<ProtocolSource>,
 )
@@ -127,13 +132,37 @@ internal fun ModelScreen(id: String, style: UiStyle, back: () -> Unit) {
                 testLinks(it, entry)
             }
             ModelDetails(
-                entry, credits, reports,
+                entry, credits.byContributor(), reports.byContributor(),
                 links.filterNot { link -> contributions.any { it.sourceUrl == link } },
                 protocolSources.filter { id in it.models },
             )
         }
     }
-    DirectoryPage(stringResource(R.string.catalog_detail), style, back, loading = result == null) { design ->
+    // Keep the selected records composed while the sheet plays its exit animation.
+    var selectedSource by rememberSaveable(id) { mutableStateOf<String?>(null) }
+    var showingRecords by rememberSaveable(id) { mutableStateOf(false) }
+    val showRecords: (String) -> Unit = {
+        selectedSource = it
+        showingRecords = true
+    }
+    DirectoryPage(
+        stringResource(R.string.catalog_detail), style, back, loading = result == null,
+        overlay = {
+            val details = result ?: return@DirectoryPage
+            val selected = selectedSource ?: return@DirectoryPage
+            val records = (details.credits + details.reports).firstOrNull { it.first().source == selected }
+                ?: return@DirectoryPage
+            DirectorySheet(style, showingRecords, records.first().login, { showingRecords = false }) {
+                val sheet = directoryStyle(style)
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    records.forEachIndexed { index, record ->
+                        if (index > 0) sheet.Rule()
+                        sheet.Link(record.label(), record.reference) { open(record.sourceUrl) }
+                    }
+                }
+            }
+        },
+    ) { design ->
         val details = result ?: return@DirectoryPage
         val model = details.entry
         if (model == null) {
@@ -190,8 +219,8 @@ internal fun ModelScreen(id: String, style: UiStyle, back: () -> Unit) {
                 )
             }
         }
-        credits(design, "people", R.string.catalog_credits, details.credits)
-        credits(design, "reports", R.string.catalog_feedback, details.reports)
+        credits(design, "people", R.string.catalog_credits, details.credits, showRecords)
+        credits(design, "reports", R.string.catalog_feedback, details.reports, showRecords)
         item(key = "technical") {
             design.Heading(stringResource(R.string.catalog_sources))
             design.Panel {
@@ -228,30 +257,41 @@ internal fun ModelScreen(id: String, style: UiStyle, back: () -> Unit) {
     }
 }
 
+@Composable
+private fun Contribution.label(): String {
+    val roleTitle = stringResource(role.title)
+    return if (role.report) "$description · $roleTitle" else roleTitle
+}
+
 private fun LazyListScope.credits(
     design: DirectoryStyle,
     key: String,
     @StringRes heading: Int,
-    records: List<Contribution>,
+    people: List<List<Contribution>>,
+    showRecords: (String) -> Unit,
 ) {
-    if (records.isEmpty()) return
+    if (people.isEmpty()) return
     item(key = key) {
         val open = rememberLinkOpener()
         design.Heading(stringResource(heading))
         design.Panel {
-            records.forEachIndexed { index, record ->
+            people.forEachIndexed { index, records ->
                 if (index > 0) design.Rule(72.dp)
-                val repeat = records.getOrNull(index - 1)?.githubId == record.githubId
-                val role = stringResource(record.role.title)
+                val first = records.first()
+                val single = records.size == 1
+                val summary = if (single) {
+                    "${first.label()} · ${first.reference}"
+                } else {
+                    records.map { it.label() }.distinct().joinToString(" · ")
+                }
                 design.Link(
-                    title = record.login.takeUnless { repeat },
-                    subtitle = listOfNotNull(
-                        record.description.takeIf { record.role.report },
-                        role, record.reference,
-                    ).joinToString(" · "),
-                    leading = { if (repeat) Spacer(Modifier.size(AvatarSize)) else design.Avatar(record) },
-                    clickLabel = record.login + " · " + role + " · " + record.reference,
-                ) { open(record.sourceUrl) }
+                    title = first.login,
+                    subtitle = summary,
+                    external = single,
+                    leading = { design.Avatar(first) },
+                ) {
+                    if (single) open(first.sourceUrl) else showRecords(first.source)
+                }
             }
         }
     }

@@ -196,7 +196,7 @@ internal fun DirectoryStyle.Panel(
 
 @Composable
 internal fun DirectoryStyle.Link(
-    title: String?,
+    title: String,
     subtitle: String? = null,
     external: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
@@ -223,7 +223,7 @@ internal fun DirectoryStyle.Link(
                 onClick = onClick,
             )
         } else {
-            ArrowPreference(title = requireNotNull(title), summary = subtitle, startAction = leading, onClick = onClick)
+            ArrowPreference(title = title, summary = subtitle, startAction = leading, onClick = onClick)
         }
         return
     }
@@ -235,7 +235,7 @@ internal fun DirectoryStyle.Link(
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (title != null) Text(title, style = this@Link.title, color = ink)
+            Text(title, style = this@Link.title, color = ink)
             if (!subtitle.isNullOrBlank()) Text(subtitle, style = body, color = secondary)
         }
         Icon(

@@ -79,6 +79,29 @@ class DirectoryTest {
     }
 
     @Test
+    fun eachModelShowsOneRowPerPersonWithEverySourceStillReachable() {
+        val t3 = modelContributions("dailing-t3").byContributor().single()
+        assertEquals("Jgckm", t3.first().login)
+        assertEquals(listOf("pull/129", "pull/132"), t3.map { it.source })
+        assertEquals(listOf(Credit.AUTHOR, Credit.HANDSHAKE), t3.map { it.role })
+
+        val mo3 = modelContributions("swarmoo-mo3-pro").byContributor()
+        assertEquals(listOf("silverpoetry", "ZaneZhang111"), mo3.map { it.first().login })
+        assertEquals(listOf("Issue #97"), mo3.last().map { it.reference }.distinct())
+        assertEquals(3, mo3.last().map { it.sourceUrl }.distinct().size)
+
+        for (id in models.keys) {
+            for (records in modelContributions(id).groupBy { it.role.report }.values) {
+                val people = records.byContributor()
+                assertEquals(id, records.map { it.githubId }.distinct(), people.map { it.first().githubId })
+                for (person in people) {
+                    assertEquals(id, records.filter { it.githubId == person.first().githubId }, person)
+                }
+            }
+        }
+    }
+
+    @Test
     fun issuesCanDocumentProtocolEvidenceAndTestingWithoutAssigningCodeAuthorship() {
         val onePlus = modelContributions("oneplus-buds-4")
         assertEquals(Credit.IMPLEMENTATION, onePlus.first().role)
