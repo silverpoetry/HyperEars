@@ -207,17 +207,21 @@ for (const file of files) {
   if (!/^system-module\/src\/main\/res\/drawable[^/]*\/headset_/.test(name)) continue;
   const id = path.parse(name).name;
   if (!artwork.has(id)) failures.push(name + ": document author, source and distribution rights in docs/headset-artwork.md");
-  if (name !== "system-module/src/main/res/drawable-nodpi/" + id + ".png") {
-    failures.push(name + ": expected a bundled PNG in drawable-nodpi");
+  const ext = path.extname(name);
+  if (![".webp", ".png"].includes(ext) || name !== "system-module/src/main/res/drawable-nodpi/" + id + ext) {
+    failures.push(name + ": expected bundled WebP or PNG artwork in drawable-nodpi");
     continue;
   }
+  if (drawables.has(id)) failures.push(name + ": duplicate artwork name");
   drawables.add(id);
   const bytes = readFileSync(file);
-  if (bytes.length < 33 || bytes.toString("hex", 0, 8) !== "89504e470d0a1a0a" ||
-      bytes.toString("ascii", 12, 16) !== "IHDR" ||
-      [16, 20].some(offset => bytes.readUInt32BE(offset) < 1 || bytes.readUInt32BE(offset) > 4096)) {
-    failures.push(name + ": invalid PNG header or dimensions outside 1–4096 px");
-  }
+  const webp = ext === ".webp" && bytes.length >= 30 && bytes.toString("ascii", 0, 4) === "RIFF" &&
+    bytes.toString("ascii", 8, 16) === "WEBPVP8X" && bytes.readUInt32LE(4) + 8 === bytes.length &&
+    (bytes[20] & 0x10) !== 0 && [24, 27].every(offset => bytes.readUIntLE(offset, 3) < 4096);
+  const png = ext === ".png" && bytes.length >= 33 && bytes.toString("hex", 0, 8) === "89504e470d0a1a0a" &&
+    bytes.toString("ascii", 12, 16) === "IHDR" &&
+    [16, 20].every(offset => bytes.readUInt32BE(offset) >= 1 && bytes.readUInt32BE(offset) <= 4096);
+  if (!webp && !png) failures.push(name + ": invalid transparent artwork or dimensions outside 1–4096 px");
 }
 for (const id of artwork) if (!drawables.has(id)) failures.push("Missing bundled artwork: " + id);
 for (const file of files) {
@@ -231,6 +235,7 @@ for (const file of files) {
 const moduleRoot = "system-module/src/main/";
 const cardKeys = new Set();
 const appUses = new Map();
+const uiLabels = new Set();
 for (const file of files) {
   const name = relative(file);
   if (!name.startsWith(moduleRoot) || !/\.(kt|java|xml)$/.test(name)) continue;
@@ -241,8 +246,13 @@ for (const file of files) {
     }
     cardKeys.add(key);
   }
-  for (const [, key] of source.matchAll(/(?:(?<!android\.)\bR\.string\.|@string\/)(\w+)/g)) {
-    appUses.set(key, name);
+  if (name === moduleRoot + "res/values/strings.xml") {
+    for (const [, kind, key] of source.matchAll(/<(string|plurals)\b[^>]*\bname="(\w+)"/g)) {
+      uiLabels.add(kind + "." + key);
+    }
+  }
+  for (const [, kind, key] of source.matchAll(/(?:(?<!android\.)\bR\.|@)(string|plurals)[./](\w+)/g)) {
+    appUses.set(kind + "." + key, name);
   }
 }
 for (const file of files.filter(f => f.endsWith(path.sep + "card_strings.xml"))) {
@@ -253,7 +263,11 @@ for (const file of files.filter(f => f.endsWith(path.sep + "card_strings.xml")))
   }
 }
 for (const key of cardKeys) {
-  if (appUses.has(key)) failures.push(`${appUses.get(key)}: Android UI uses MiLink-only label ${key}`);
+  const file = appUses.get("string." + key);
+  if (file) failures.push(`${file}: Android UI uses MiLink-only label ${key}`);
+}
+for (const label of uiLabels) {
+  if (!appUses.has(label)) failures.push("Unused Android UI label " + label);
 }
 
 if (failures.length > 0) {

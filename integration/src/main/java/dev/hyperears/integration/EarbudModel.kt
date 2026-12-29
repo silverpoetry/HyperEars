@@ -562,7 +562,7 @@ data class AdapterSnapshot(
     val presentationId: MiLinkCardPresentationId?,
     val transportKinds: Set<TransportKind>,
     val controlApps: List<ControlAppSpec> = emptyList(),
-    val artwork: HeadsetArtwork = HeadsetArtwork.defaultFor(formFactor),
+    val artwork: HeadsetArtwork = HeadsetArtwork.defaultFor(formFactor, id),
     /** 当前是否允许切换噪声模式，与支持的模式列表和当前选中项无关。 */
     val noiseControlWritable: Boolean = true,
 )

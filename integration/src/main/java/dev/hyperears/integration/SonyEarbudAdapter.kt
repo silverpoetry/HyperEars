@@ -114,7 +114,8 @@ object SonyAdapterRegistry {
             preHandshakeInitRetryLimit = 1,
         ),
         sonyHeadphones("wh-1000xm5", "Sony WH-1000XM5", "wh1000xm5", ambient = SonyAmbientDialect.STANDARD),
-        sonyHeadphones("wh-1000xm6", "Sony WH-1000XM6", "wh1000xm6", ambient = SonyAmbientDialect.STANDARD),
+        // WH-1000XM6 firmware 3.x reports the same nine-byte 0x19 state as WF-1000XM6 (#183).
+        sonyHeadphones("wh-1000xm6", "Sony WH-1000XM6", "wh1000xm6", ambient = SonyAmbientDialect.MODERN),
         sonyHeadphones("wh-ch720n", "Sony WH-CH720N", "whch720n", ambient = SonyAmbientDialect.STANDARD),
         sonyHeadphones(
             id = "wh-ult900n",

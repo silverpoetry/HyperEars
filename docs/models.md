@@ -275,5 +275,6 @@
 | EAH-AZ80 | 组件电量、三态切换与回读 | 贡献者实测 | — | — | [详情](technics-race-protocol.md) |
 | Galaxy Buds2 Pro | 电量和模式 | 原版实测，维护版待复核 | — | — | [详情](samsung-buds2-pro-protocol.md) |
 | WH-1000XM4 | 握手重试、重连、整机电量、降噪 / 关闭 / 环境声 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
+| WH-1000XM6 | 环境声查询、通透状态通知与卡片三态显示，写入待复核 | 贡献者实测 | 小米 17 Ultra / HyperOS 4.0.7.0 / 耳机固件 3.x | — | [详情](https://github.com/silverpoetry/HyperEars/pull/183) |
 | WF-1000XM6 | 左右耳与盒电量、三态切换与耳机按键回读 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | QCY MeloBuds N20 | 重连、双耳电量与单耳入盒、三态控制及回读、QCY Audio 跳转与退避恢复 | 维护版实测 | REDMI K80 Pro / HyperOS 4.0.4.0 / QCY Audio 1.2.3 | [5ed61dfe](https://github.com/silverpoetry/HyperEars/commit/5ed61dfe) | [详情](https://github.com/silverpoetry/HyperEars/pull/171#issuecomment-8027013945) |
