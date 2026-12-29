@@ -24,7 +24,7 @@ HyperEars 根据其中的 UUID、帧格式、状态字段、MTU 与应答行为�
 ## OPPOPods
 
 - 1812z/OppoPods: <https://github.com/1812z/OppoPods>
-- Leaf-lsgtky/OppoPods: <https://github.com/Leaf-lsgtky/OppoPods>
+- Leaf-tk/OppoPods (formerly Leaf-lsgtky): <https://github.com/Leaf-tk/OppoPods>
 
 用于理解 OPPO 私有 RFCOMM 帧、电量、降噪和 HyperOS 系统集成路径。1812z 项目
 README 声明 GPL-3.0。HyperEars 不随 APK 分发该项目的代码、应用或资源；本项目许可证

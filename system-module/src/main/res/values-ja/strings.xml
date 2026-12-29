@@ -10,7 +10,7 @@
     <string name="all_adapters">すべてのアダプター</string>
     <string name="ambient">外音取り込み</string>
     <string name="android_device_battery">Android が取得した全体の残量</string>
-    <string name="app_summary">他社製 Bluetooth イヤホンを HyperOS と MiLink に連携させます。</string>
+    <string name="app_summary">他社製イヤホンを HyperOS のデバイスセンターに接続します。</string>
     <string name="appearance">表示</string>
     <string name="automatic_detection">自動判別</string>
     <string name="automatically_check_for_updates">更新を自動的に確認</string>
@@ -411,8 +411,17 @@
     <string name="catalog_record">実機検証記録</string>
     <string name="catalog_sources">技術情報</string>
     <string name="catalog_family">同シリーズで共通のプロトコルを使用し、機器の応答に応じて機能が有効になります。</string>
-    <string name="catalog_maintenance">メンテナンスと貢献</string>
-    <string name="catalog_participated">機種対応 · PR #%1$d</string>
+    <string name="catalog_credits">対応機種の開発者</string>
+    <string name="catalog_references">参考資料</string>
+    <string name="credit_author">初期実装</string>
+    <string name="credit_protocol">共通プロトコルの実装</string>
+    <string name="credit_game">ケース残量とゲームモード</string>
+    <string name="credit_handshake">接続手順の修正</string>
+    <string name="credit_wind">自動ノイズキャンセリングと風切り音低減</string>
+    <string name="credit_ambient">外音取り込みの修正</string>
+    <string name="credit_firmware">ファームウェア互換性対応</string>
+    <string name="credit_single">片耳使用時のモード切替修正</string>
+    <string name="credit_verification">実機確認の記録</string>
     <string name="catalog_missing">このモデルは一覧にありません。</string>
     <string name="project_maintenance">プロジェクト管理</string>
     <string name="project_documentation">ドキュメント</string>
@@ -431,7 +440,6 @@
     <string name="licenses_local">ライセンス全文</string>
     <string name="licenses_libraries">ライブラリとソース</string>
     <string name="licenses_references">出典と謝辞</string>
-    <string name="licenses_dexkit">DexKit 2.3.1 の Core は LGPL-3.0、その他は Apache-2.0 です。</string>
     <string name="licenses_upstream">原文を開く</string>
     <string name="licenses_offline">このバージョンの第三者表記</string>
     <string name="licenses_source">このバージョンのソース</string>

@@ -53,6 +53,7 @@ export function renderCatalog() {
   ];
   const modelNames = new Map();
   const missingEvidence = new Set();
+  const missingSource = new Set();
   const names = new Set();
   const groups = new Map();
   const aliases = [];
@@ -65,6 +66,7 @@ export function renderCatalog() {
     if (modelNames.has(id) || names.has(identity)) throw Error("Duplicated catalog entry " + id);
     modelNames.set(id, name);
     if (evidence === "VERIFIED" || evidence === "ORIGINAL") missingEvidence.add(id);
+    if (evidence === "PUBLIC_IMPLEMENTATION" || evidence === "REFERENCE_PROTOCOL") missingSource.add(id);
     names.add(identity);
     if (!["HEADPHONES", "TWS", "MIXED"].includes(form)) throw Error("Invalid form " + id);
     if (!groups.has(title)) groups.set(title, []);
@@ -95,22 +97,49 @@ export function renderCatalog() {
     const environment = row.environment === "-" ? "—" : row.environment;
     lines.push("| " + [modelNames.get(row.id), row.feature, row.status, environment, ref, "[详情](" + row.source + ")"].join(" | ") + " |");
   }
-  const contributors = records(resources + "/contributors.tsv");
+  const contributorCode = read("system-module/src/main/java/dev/hyperears/ui/about/ContributorsScreen.kt");
+  const roles = new Map([...contributorCode.matchAll(/^    ([A-Z_]+)\(R\.string\.(\w+)\)/gm)].map(m => [m[1], m[2]]));
+  const accounts = new Map();
+  const logins = new Map();
   const credits = new Set();
-  for (const { login, work, pull, models } of contributors) {
-    if (!/^[A-Za-z0-9-]+$/.test(login) || !/^(-|[1-9]\d*)$/.test(pull)) {
-      throw Error("Invalid contributor or PR for " + login);
+  for (const { login, githubId, work, pull, role, models } of records(resources + "/contributors.tsv")) {
+    if (!/^[A-Za-z0-9-]+$/.test(login) || !/^[1-9]\d*$/.test(githubId) || !roles.has(role)) {
+      throw Error("Invalid contributor, numeric GitHub ID or role for " + login);
     }
-    const identity = login.toLowerCase() + "/" + pull;
-    if (credits.has(identity)) throw Error("Duplicate contribution " + identity);
-    credits.add(identity);
+    const key = login.toLowerCase();
+    if ((accounts.get(key) ?? githubId) !== githubId || (logins.get(githubId) ?? key) !== key) {
+      throw Error("Inconsistent GitHub identity for " + login);
+    }
+    accounts.set(key, githubId);
+    logins.set(githubId, key);
     display(work);
-    if (models === "-") continue;
-    if (pull === "-") throw Error("Model contribution needs a source PR: " + login);
+    label(roles.get(role));
+    if ((role === "PROJECT" ? pull !== "-" : !/^[1-9]\d*$/.test(pull)) ||
+        (models === "-") !== ["PROJECT", "COMMUNITY"].includes(role)) {
+      throw Error("Check role, PR and model scope for " + login);
+    }
     for (const id of models.split(",")) {
-      if (!modelNames.has(id)) throw Error("Unknown model in contributors.tsv: " + id);
+      if (id !== "-" && !modelNames.has(id)) throw Error("Unknown model in contributors.tsv: " + id);
+      const identity = githubId + "/" + pull + "/" + id;
+      if (credits.has(identity)) throw Error("Duplicate contribution " + identity);
+      credits.add(identity);
     }
   }
+  const sources = new Set();
+  for (const { project, url, models } of records(resources + "/protocol-sources.tsv")) {
+    const link = new URL(url);
+    if (link.protocol !== "https:" || link.username || link.password || sources.has(url)) {
+      throw Error("Expected a unique public HTTPS reference for " + project);
+    }
+    sources.add(url);
+    const ids = models.split(",");
+    if (new Set(ids).size !== ids.length) throw Error("Duplicate model for " + project);
+    for (const id of ids) {
+      if (!modelNames.has(id)) throw Error("Unknown model in protocol-sources.tsv: " + id);
+      missingSource.delete(id);
+    }
+  }
+  if (missingSource.size) throw Error("Models missing public sources: " + [...missingSource].join(", "));
   if (missingEvidence.size) throw Error("Missing records in docs/verification.tsv: " + [...missingEvidence].join(", "));
   return lines.join("\n") + "\n";
 }

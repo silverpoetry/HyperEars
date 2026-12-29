@@ -3,11 +3,9 @@ package dev.hyperears.ui.about
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hyperears.BuildConfig
@@ -56,12 +54,12 @@ internal fun AboutScreen(
     ) { design ->
         item(key = "header") {
             DirectoryWidth {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    design.Label(
                         "HyperEars ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                        style = design.title, color = design.ink, fontWeight = FontWeight.SemiBold,
+                        style = design.title,
                     )
-                    Text(stringResource(R.string.app_summary), style = design.body, color = design.secondary)
+                    design.Label(stringResource(R.string.app_summary), style = design.body, color = design.secondary)
                 }
             }
         }
@@ -81,7 +79,7 @@ internal fun AboutScreen(
             }
         }
         item(key = "links") {
-            design.Panel(modifier = Modifier.padding(top = 14.dp)) {
+            design.Panel(modifier = Modifier.padding(top = 12.dp)) {
                 design.Link(stringResource(R.string.source_code), stringResource(R.string.github_repository)) {
                     open(PROJECT)
                 }
@@ -101,7 +99,7 @@ internal fun AboutScreen(
         }
         item(key = "copyright") {
             DirectoryWidth {
-                Text(
+                design.Label(
                     stringResource(R.string.copyright_notice), Modifier.padding(16.dp),
                     style = design.caption, color = design.secondary,
                 )

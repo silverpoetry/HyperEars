@@ -39,7 +39,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,7 +51,15 @@ import dev.hyperears.ui.components.MiuixGroupRow
 import dev.hyperears.ui.components.MiuixHyperEarsPage
 import dev.hyperears.ui.components.MiuixSectionTitle
 import dev.hyperears.ui.theme.UiStyle
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.OpenWithOtherApp
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
 
 @Immutable
 internal data class DirectoryStyle(
@@ -57,6 +67,7 @@ internal data class DirectoryStyle(
     val ink: Color,
     val secondary: Color,
     val accent: Color,
+    val heading: TextStyle,
     val title: TextStyle,
     val body: TextStyle,
     val caption: TextStyle,
@@ -68,14 +79,38 @@ internal data class DirectoryStyle(
 private fun directoryStyle(style: UiStyle): DirectoryStyle = when (style) {
     UiStyle.MIUIX -> DirectoryStyle(
         style, MiuixTheme.colorScheme.onSurface, MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        MiuixTheme.colorScheme.primary, MiuixTheme.textStyles.body1,
+        MiuixTheme.colorScheme.primary, MiuixTheme.textStyles.title3.copy(fontWeight = FontWeight.Medium),
+        MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium),
         MiuixTheme.textStyles.body2, MiuixTheme.textStyles.footnote1,
     )
     UiStyle.MATERIAL3 -> DirectoryStyle(
         style, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurfaceVariant,
-        MaterialTheme.colorScheme.primary, MaterialTheme.typography.titleMedium,
+        MaterialTheme.colorScheme.primary, MaterialTheme.typography.titleLarge,
+        MaterialTheme.typography.titleMedium,
         MaterialTheme.typography.bodyMedium, MaterialTheme.typography.labelMedium,
     )
+}
+
+@Composable
+internal fun DirectoryStyle.Label(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = body,
+    color: Color = ink,
+    textAlign: TextAlign? = null,
+) {
+    if (this.style == UiStyle.MIUIX) {
+        MiuixText(text, modifier, style = style, color = color, textAlign = textAlign)
+    } else {
+        Text(text, modifier, style = style, color = color, textAlign = textAlign)
+    }
+}
+
+@Composable
+internal fun DirectoryStyle.Paragraph(text: AnnotatedString, modifier: Modifier, isHeading: Boolean) {
+    val type = if (isHeading) title else body
+    if (style == UiStyle.MIUIX) MiuixText(text, modifier, style = type, color = ink)
+    else Text(text, modifier, style = type, color = ink)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -86,11 +121,12 @@ internal fun DirectoryPage(
     back: (() -> Unit)?,
     state: LazyListState = rememberLazyListState(),
     bottom: Dp = 28.dp,
+    overlay: @Composable () -> Unit = {},
     content: LazyListScope.(DirectoryStyle) -> Unit,
 ) {
     val design = directoryStyle(style)
     if (style == UiStyle.MIUIX) {
-        MiuixHyperEarsPage(title, back, state, top = 8.dp, bottom = bottom, spacing = 0.dp) {
+        MiuixHyperEarsPage(title, back, state, bottom = bottom, spacing = 0.dp, overlay = overlay) {
             content(design)
         }
     } else {
@@ -101,6 +137,7 @@ internal fun DirectoryPage(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom),
             ) { content(design) }
         }
+        overlay()
     }
 }
 
@@ -148,13 +185,36 @@ internal fun DirectoryStyle.Panel(
 
 @Composable
 internal fun DirectoryStyle.Link(
-    title: String,
+    title: String?,
     subtitle: String? = null,
     external: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
     clickLabel: String? = null,
     onClick: () -> Unit,
 ) {
+    if (style == UiStyle.MIUIX) {
+        if (external) {
+            BasicComponent(
+                title = title,
+                summary = subtitle,
+                startAction = leading,
+                endActions = {
+                    MiuixIcon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.OpenWithOtherApp, weight = SymbolWeights.Light),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    )
+                },
+                role = Role.Button,
+                onClickLabel = clickLabel,
+                onClick = onClick,
+            )
+        } else {
+            ArrowPreference(title = requireNotNull(title), summary = subtitle, startAction = leading, onClick = onClick)
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
             .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 13.dp),
@@ -163,7 +223,7 @@ internal fun DirectoryStyle.Link(
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = this@Link.title, color = ink, fontWeight = FontWeight.Medium)
+            if (title != null) Text(title, style = this@Link.title, color = ink)
             if (!subtitle.isNullOrBlank()) Text(subtitle, style = body, color = secondary)
         }
         Icon(
@@ -190,5 +250,7 @@ internal fun rememberLinkOpener(): (String) -> Unit {
 
 @Composable
 internal fun DirectoryStyle.Rule(start: Dp = 16.dp) {
-    Spacer(Modifier.fillMaxWidth().padding(start = start, end = 16.dp).height(1.dp).background(rule))
+    if (style == UiStyle.MATERIAL3) {
+        Spacer(Modifier.fillMaxWidth().padding(start = start, end = 16.dp).height(1.dp).background(rule))
+    }
 }

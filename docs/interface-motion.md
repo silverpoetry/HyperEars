@@ -8,6 +8,24 @@
 
 ## 页面与控件
 
+以同主题设置页为基准。共享业务数据和导航，各主题用自己的文字样式、列表控件与反馈。
+关于、兼容性、型号详情、贡献者和许可页从 [DirectoryPage](../system-module/src/main/java/dev/hyperears/ui/about/DirectoryPage.kt) 进入。
+
+| 元素 | Miuix | Material 3 |
+| --- | --- | --- |
+| 页面、分组 | `MiuixHyperEarsPage` 提供边距与顶栏，`MiuixSectionTitle`、`MiuixGroupRow` 负责分组，组内用原生行间距 | `HyperEarsPage`、主题容器色与分隔线 |
+| 内部导航、外链 | `ArrowPreference` 处理内部导航，`BasicComponent` 配合系统外链符号处理外链 | 共用 Material 列表行，区分前进和外链图标 |
+| 文字 | 行标题沿用 `headline1`，摘要用 `body2`，脚注用 `footnote1`，型号标题用 `title3` | `titleMedium`、`bodyMedium`、`labelMedium`、`titleLarge` |
+| 搜索与筛选 | `SearchBar`、`TabRowWithContour`、`GlassDialog` 和 `RadioButtonPreference` | `TextField`、`SecondaryScrollableTabRow` 与 `AlertDialog` |
+
+页面通过 `Link`、`Label` 和 `Paragraph` 使用主题文字。新增文字层级先在共享组件定义，
+由主题决定字号、字重和颜色。标题、摘要、行高随系统字体缩放，长编号允许换到下一行。
+依赖列表按名称、版本与许可展示，许可的适用范围放在第三方声明中。
+
+二级页弹层从当前页面的 `overlay` 插槽打开，与记录背景的列表同级。
+测试路径为“兼容性 → 颈挂式 → 按品牌筛选”。开启模糊，来回滚动至列表两端，
+检查右侧圆角、两侧亮度、选中标记与长名称。再关闭模糊、放大字体并切换横屏复测。
+
 | 操作 | 实现位置 | 约定 |
 | --- | --- | --- |
 | 切换主页、设置和关于 | [TopLevelNavigation](../system-module/src/main/java/dev/hyperears/ui/navigation/TopLevelNavigation.kt) | 分页器持有唯一的页码。Miuix 标签使用 `springAnimateToPage`，Material 使用主题的空间动画。横滑交给 `pagerGestureOverride`，纵向拖动和速度留给列表。 |

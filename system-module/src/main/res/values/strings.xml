@@ -12,7 +12,7 @@
     <string name="all_adapters">All adapters</string>
     <string name="ambient">Ambient</string>
     <string name="android_device_battery">Android device battery</string>
-    <string name="app_summary">Integrates third-party Bluetooth headsets with HyperOS and MiLink.</string>
+    <string name="app_summary">Connect third-party headsets to the HyperOS device center.</string>
     <string name="appearance">Interface</string>
     <string name="automatic_detection">Automatic detection</string>
     <string name="automatically_check_for_updates">Automatically check for updates</string>
@@ -416,8 +416,17 @@
     <string name="catalog_record">Test record</string>
     <string name="catalog_sources">Technical details</string>
     <string name="catalog_family">This family shares a protocol. Available features depend on the response from your headset.</string>
-    <string name="catalog_maintenance">Maintenance and contributions</string>
-    <string name="catalog_participated">Device integration · PR #%1$d</string>
+    <string name="catalog_credits">Device support credits</string>
+    <string name="catalog_references">Protocol references</string>
+    <string name="credit_author">Original adapter author</string>
+    <string name="credit_protocol">Shared protocol implementation</string>
+    <string name="credit_game">Case battery and game mode</string>
+    <string name="credit_handshake">Connection handshake fix</string>
+    <string name="credit_wind">Adaptive ANC and wind reduction</string>
+    <string name="credit_ambient">Ambient mode fix</string>
+    <string name="credit_firmware">Firmware compatibility</string>
+    <string name="credit_single">Single-earbud mode switching fix</string>
+    <string name="credit_verification">Device verification record</string>
     <string name="catalog_missing">This model is no longer listed.</string>
     <string name="project_maintenance">Project maintainer</string>
     <string name="project_documentation">Documentation</string>
@@ -436,7 +445,6 @@
     <string name="licenses_local">License texts</string>
     <string name="licenses_libraries">Libraries and source code</string>
     <string name="licenses_references">Sources and acknowledgments</string>
-    <string name="licenses_dexkit">DexKit 2.3.1 uses LGPL-3.0 for Core and Apache-2.0 for the rest of the project.</string>
     <string name="licenses_upstream">View upstream license</string>
     <string name="licenses_offline">Third-party notices in this build</string>
     <string name="licenses_source">Source code for this build</string>

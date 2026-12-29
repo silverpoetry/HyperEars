@@ -65,6 +65,17 @@ android {
 
     defaultConfig {
         applicationId = "dev.hyperears"
+        // The About screen shows the same pinned versions as this build.
+        val catalog = versionCatalogs.named("libs")
+        listOf(
+            "activity", "core", "lifecycle", "compose-bom", "kotlin", "coroutines", "serialization",
+            "dexkit", "miuix", "libxposed-api", "libxposed-service",
+        ).forEach { key ->
+            val field = key.uppercase().replace('-', '_') + "_VERSION"
+            val version = catalog.findVersion(key).get().requiredVersion
+            buildConfigField("String", field, "\"$version\"")
+        }
+
         minSdk = 35
         targetSdk = 36
         versionCode = 51002

@@ -16,7 +16,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -27,10 +26,8 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.hyperears.R
 import dev.hyperears.integration.HeadsetShape
 import dev.hyperears.presentation.NativeArtworkLoader
@@ -84,10 +81,19 @@ internal fun testLinks(lines: Sequence<String>, entry: SupportEntry): List<Strin
         }
     }.distinct().toList()
 
+internal data class ProtocolSource(val name: String, val url: String, val models: List<String>)
+
+internal val protocolSources by lazy {
+    catalogRows("protocol-sources").map { (name, url, models) ->
+        ProtocolSource(name, url, models.split(','))
+    }
+}
+
 private data class ModelDetails(
     val entry: SupportEntry?,
     val authors: List<Contribution>,
     val links: List<String>,
+    val sources: List<ProtocolSource>,
 )
 
 @Composable
@@ -97,12 +103,16 @@ internal fun ModelScreen(id: String, style: UiStyle, back: () -> Unit) {
     val result by produceState<ModelDetails?>(null, id) {
         value = withContext(Dispatchers.IO) {
             val entry = supportBrands.asSequence().flatMap { it.entries }.find { it.id == id }
-                ?: return@withContext ModelDetails(null, emptyList(), emptyList())
-            val authors = contributions.filter { it.pull == null || id in it.models }
+                ?: return@withContext ModelDetails(null, emptyList(), emptyList(), emptyList())
+            val authors = modelContributions(id)
             val links = assets.open("about/verification.tsv").bufferedReader().useLines {
                 testLinks(it, entry)
             }
-            ModelDetails(entry, authors, links)
+            ModelDetails(
+                entry, authors,
+                links.filterNot { link -> authors.any { it.pullUrl == link } },
+                protocolSources.filter { id in it.models },
+            )
         }
     }
     DirectoryPage(stringResource(R.string.catalog_detail), style, back) { design ->
@@ -111,7 +121,7 @@ internal fun ModelScreen(id: String, style: UiStyle, back: () -> Unit) {
         if (model == null) {
             item {
                 DirectoryWidth {
-                    Text(stringResource(R.string.catalog_missing), style = design.body, color = design.secondary)
+                    design.Label(stringResource(R.string.catalog_missing), style = design.body, color = design.secondary)
                 }
             }
             return@DirectoryPage
@@ -124,11 +134,11 @@ internal fun ModelScreen(id: String, style: UiStyle, back: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     design.HeadsetImage(model, Modifier.size(142.dp), thumbnail = false)
-                    Text(
-                        model.name, style = design.title.copy(fontSize = 21.sp, lineHeight = 28.sp),
-                        fontWeight = FontWeight.SemiBold, color = design.ink, textAlign = TextAlign.Center,
+                    design.Label(
+                        model.name, style = design.heading,
+                        textAlign = TextAlign.Center,
                     )
-                    Text(
+                    design.Label(
                         model.brandName + "  ·  " + stringResource(model.typeLabel),
                         style = design.body, color = design.secondary, textAlign = TextAlign.Center,
                     )
@@ -150,11 +160,29 @@ internal fun ModelScreen(id: String, style: UiStyle, back: () -> Unit) {
                 design.Rule()
                 design.Property(stringResource(R.string.catalog_verification), model.evidence.label)
                 if (model.evidence == EvidenceLevel.FAMILY_PROBE) {
-                    Text(
+                    design.Label(
                         stringResource(R.string.catalog_family),
                         Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                         style = design.body, color = design.secondary,
                     )
+                }
+            }
+        }
+        if (details.authors.isNotEmpty()) {
+            item(key = "people") {
+                design.Heading(stringResource(R.string.catalog_credits))
+                design.Panel {
+                    details.authors.forEachIndexed { index, author ->
+                        if (index > 0) design.Rule(72.dp)
+                        val samePerson = details.authors.getOrNull(index - 1)?.githubId == author.githubId
+                        design.Link(
+                            title = author.login.takeUnless { samePerson },
+                            subtitle = stringResource(author.role.title) + " · PR #" + author.pull,
+                            leading = {
+                                if (samePerson) Spacer(Modifier.size(AvatarSize)) else design.Avatar(author)
+                            },
+                        ) { open(author.pullUrl) }
+                    }
                 }
             }
         }
@@ -180,18 +208,14 @@ internal fun ModelScreen(id: String, style: UiStyle, back: () -> Unit) {
                 }
             }
         }
-        item(key = "people") {
-            design.Heading(stringResource(R.string.catalog_maintenance))
-            design.Panel {
-                details.authors.forEachIndexed { index, author ->
-                    if (index > 0) design.Rule(72.dp)
-                    val pr = author.pull
-                    design.Link(
-                        author.login,
-                        if (pr != null) stringResource(R.string.catalog_participated, pr)
-                        else stringResource(R.string.project_maintenance),
-                        leading = { design.Monogram(author.login) },
-                    ) { open(if (pr != null) "$PROJECT/pull/$pr" else author.profile) }
+        if (details.sources.isNotEmpty()) {
+            item(key = "sources") {
+                design.Heading(stringResource(R.string.catalog_references))
+                design.Panel {
+                    details.sources.forEachIndexed { index, source ->
+                        if (index > 0) design.Rule()
+                        design.Link(source.name) { open(source.url) }
+                    }
                 }
             }
         }
@@ -205,9 +229,10 @@ private fun DirectoryStyle.Property(label: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
-        Text(label, Modifier.padding(end = 16.dp), style = body, color = secondary)
-        SelectionContainer(if ('\n' in value) Modifier.fillMaxWidth() else Modifier) {
-            Text(value, style = body, color = ink)
+        Label(label, Modifier.align(Alignment.CenterVertically).padding(end = 16.dp), style = title)
+        val field = Modifier.align(Alignment.CenterVertically)
+        SelectionContainer(if ('\n' in value) field.fillMaxWidth() else field) {
+            Label(value, style = body, color = secondary)
         }
     }
 }

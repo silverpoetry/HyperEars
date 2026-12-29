@@ -3,7 +3,6 @@ package dev.hyperears.ui.about
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -16,16 +15,16 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import dev.hyperears.BuildConfig
 import dev.hyperears.R
 import dev.hyperears.ui.theme.UiStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val DEXKIT = "https://github.com/LuckyPray/DexKit"
-private const val DEXKIT_VERSION = "2.3.1"
+private const val DEXKIT_VERSION = BuildConfig.DEXKIT_VERSION
 
 internal enum class LegalDocument(val file: String, val title: String, val original: String) {
     GPL("LICENSE", "GNU GPL 3.0", "$PROJECT/blob/main/LICENSE"),
@@ -34,19 +33,31 @@ internal enum class LegalDocument(val file: String, val title: String, val origi
     NOTICES("THIRD_PARTY_NOTICES.md", "", "$PROJECT/blob/main/THIRD_PARTY_NOTICES.md"),
 }
 
-private data class Library(val name: String, val license: String, val url: String)
+private data class Library(
+    val name: String,
+    val version: String,
+    val url: String,
+    val license: String = "Apache-2.0",
+)
 
+private const val ANDROIDX = "https://github.com/androidx/androidx/tree/androidx-main"
 private val libraries = listOf(
-    Library("DexKit · Core", "$DEXKIT_VERSION · LGPL-3.0", "$DEXKIT/tree/$DEXKIT_VERSION/Core"),
-    Library("DexKit · Android", "$DEXKIT_VERSION · Apache-2.0", "$DEXKIT/tree/$DEXKIT_VERSION"),
-    Library("Miuix", "Apache-2.0", "https://github.com/compose-miuix-ui/miuix"),
-    Library("AndroidX · Compose · Material 3", "Apache-2.0", "https://github.com/androidx/androidx"),
-    Library("Kotlin", "Apache-2.0", "https://github.com/JetBrains/kotlin"),
-    Library("Kotlin Coroutines", "Apache-2.0", "https://github.com/Kotlin/kotlinx.coroutines"),
-    Library("Kotlin Serialization", "Apache-2.0", "https://github.com/Kotlin/kotlinx.serialization"),
-    Library("libxposed · Service", "Apache-2.0", "https://github.com/libxposed/service"),
-    Library("libxposed · API", "Apache-2.0", "https://github.com/libxposed/api"),
-    Library("JieLi RCSP", "Apache-2.0", "https://github.com/Jieli-Tech/WeChat-Mini-Program-OTA/tree/fbaeecdf9b1eb15bb5cffbe6ea98303948805969"),
+    Library("AndroidX Activity", BuildConfig.ACTIVITY_VERSION, "$ANDROIDX/activity"),
+    Library("AndroidX Core", BuildConfig.CORE_VERSION, "$ANDROIDX/core"),
+    Library("AndroidX Lifecycle", BuildConfig.LIFECYCLE_VERSION, "$ANDROIDX/lifecycle"),
+    Library("Compose · Material 3", "BOM ${BuildConfig.COMPOSE_BOM_VERSION}", "$ANDROIDX/compose"),
+    Library("DexKit · Android", DEXKIT_VERSION, "$DEXKIT/tree/$DEXKIT_VERSION"),
+    Library("DexKit · Core", DEXKIT_VERSION, "$DEXKIT/tree/$DEXKIT_VERSION/Core", "LGPL-3.0"),
+    Library(
+        "JieLi RCSP", "2.0.0",
+        "https://github.com/Jieli-Tech/WeChat-Mini-Program-OTA/tree/fbaeecdf9b1eb15bb5cffbe6ea98303948805969",
+    ),
+    Library("Kotlin", BuildConfig.KOTLIN_VERSION, "https://github.com/JetBrains/kotlin"),
+    Library("Kotlin Coroutines", BuildConfig.COROUTINES_VERSION, "https://github.com/Kotlin/kotlinx.coroutines"),
+    Library("Kotlin Serialization", BuildConfig.SERIALIZATION_VERSION, "https://github.com/Kotlin/kotlinx.serialization"),
+    Library("libxposed · API", BuildConfig.LIBXPOSED_API_VERSION, "https://github.com/libxposed/api"),
+    Library("libxposed · Service", BuildConfig.LIBXPOSED_SERVICE_VERSION, "https://github.com/libxposed/service"),
+    Library("Miuix", BuildConfig.MIUIX_VERSION, "https://github.com/compose-miuix-ui/miuix/tree/v${BuildConfig.MIUIX_VERSION}"),
 )
 
 @Composable
@@ -81,17 +92,13 @@ internal fun LicensesScreen(style: UiStyle, show: (String) -> Unit, back: () -> 
         }
         item(key = "libraries") {
             design.Heading(stringResource(R.string.licenses_libraries))
-            DirectoryWidth {
-                Text(
-                    stringResource(R.string.licenses_dexkit), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                    style = design.body, color = design.secondary,
-                )
-            }
         }
         itemsIndexed(libraries, key = { _, lib -> lib.name }) { index, library ->
             design.Panel(first = index == 0, last = index == libraries.lastIndex) {
                 if (index > 0) design.Rule()
-                design.Link(library.name, library.license) { open(library.url) }
+                design.Link(library.name, "${library.version} · ${library.license}") {
+                    open(library.url)
+                }
             }
         }
     }
@@ -152,11 +159,7 @@ internal fun LegalTextScreen(key: String, style: UiStyle, back: () -> Unit) {
             }
             DirectoryWidth {
                 SelectionContainer {
-                    Text(
-                        content, Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        style = if (heading) design.title else design.body, color = design.ink,
-                        fontWeight = if (heading) FontWeight.SemiBold else FontWeight.Normal,
-                    )
+                    design.Paragraph(content, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), heading)
                 }
             }
         }

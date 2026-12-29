@@ -56,7 +56,8 @@ HyperEars 支持以下品牌的部分型号。点击品牌，查看对应耳机�
 [贡献指南](CONTRIBUTING.md) · [项目范围](docs/project-scope.md) · [系统架构](docs/system-module-architecture.md) · [看板](docs/dashboard-ui-architecture.md) · [界面动效](docs/interface-motion.md) · [原生提示](docs/native-headset-integration-design.md) · [签名和发布](docs/release-signing.md)
 
 协议和实测记录按型号列在[兼容性文档](docs/compatibility.md)。
-「关于 → 贡献者」列出参与适配、翻译与开发的社区成员。「关于 → 开源与许可」可离线查阅许可全文和第三方声明。
+在「关于 → 兼容性」点开型号，可查看适配作者、原始 PR、实测记录与公开参考资料。
+「贡献者」列出社区成员，公开头像按需加载并缓存。「开源与许可」支持离线查阅许可全文和第三方声明。
 
 ## 品牌与商标声明
 

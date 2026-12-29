@@ -53,7 +53,9 @@ Remove personal Bluetooth addresses, account details and credentials from logs a
 
 ## Contributing and licensing
 
-**About → Contributors** links to community profiles. **About → Open source and licenses** includes offline license texts and third-party notices.
+Open a model in **About → Compatibility** for adapter authors, original pull requests, test reports and public references.
+**Contributors** links to community profiles. The app loads public GitHub thumbnails on demand and caches them locally.
+**Open source and licenses** includes offline license texts and third-party notices.
 
 See the [contribution guide](CONTRIBUTING.md), [project scope](docs/project-scope.md) and [system architecture](docs/system-module-architecture.md).
 For interface changes, see the [dashboard](docs/dashboard-ui-architecture.md), [motion and rendering](docs/interface-motion.md) and [native prompts](docs/native-headset-integration-design.md).

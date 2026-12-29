@@ -56,6 +56,7 @@ internal fun MiuixHyperEarsPage(
     top: Dp = 12.dp,
     bottom: Dp = 12.dp,
     spacing: Dp = 12.dp,
+    overlay: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     val scroll = MiuixScrollBehavior()
@@ -118,6 +119,8 @@ internal fun MiuixHyperEarsPage(
                 verticalArrangement = Arrangement.spacedBy(spacing),
                 content = content,
             )
+            // Sibling of the captured list. Page overlays must sample this page, not the pager behind it.
+            overlay()
         }
     }
 }

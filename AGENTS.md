@@ -16,6 +16,13 @@ PR while revalidation is pending. An explicit maintainer exception applies only 
 The premature #72 merge and #62 closure are recorded in `docs/maintenance-history.md`. On 2026-09-08 the
 maintainer chose to retain that merge; this does not authorize repeating the exception.
 
+## Interface and attribution
+
+Before changing app screens, follow [the shared UI conventions](docs/interface-motion.md#页面与控件).
+Use Settings as the visual reference for each theme. Check secondary overlays with blur enabled.
+For catalog changes, retain original adapter authors, follow-up credits and model-specific public
+references according to [CONTRIBUTING.md](CONTRIBUTING.md). Run `node tools/validate-docs.mjs`.
+
 ## Local maintenance and release closeout
 
 Follow [the closeout procedure](docs/release-signing.md#本地构建与归档收尾) after a build,

@@ -27,6 +27,21 @@ function relative(file) {
   return path.relative(repositoryRoot, file).replaceAll(path.sep, "/");
 }
 
+// Screen content uses the two theme scales defined in DirectoryPage.
+const directory = "system-module/src/main/java/dev/hyperears/ui/about/";
+for (const file of files) {
+  const name = relative(file);
+  if (!name.startsWith(directory) || !name.endsWith(".kt")) continue;
+  const source = readFileSync(file, "utf8");
+  if (/\b\d+(?:\.\d+)?\.sp\b|\bTextStyle\s*\(/.test(source)) {
+    failures.push(name + " should use theme typography from DirectoryPage");
+  }
+  if (!["DirectoryPage.kt", "CompatibilityScreen.kt"].includes(path.basename(file)) &&
+      source.includes("import androidx.compose.material3.Text")) {
+    failures.push(name + " should use the shared Label, Paragraph or Link component");
+  }
+}
+
 function githubHeadingSlugs(file) {
   const occurrences = new Map();
   const slugs = new Set();

@@ -10,7 +10,7 @@
     <string name="all_adapters">모든 어댑터</string>
     <string name="ambient">주변 소리</string>
     <string name="android_device_battery">Android 기기 전체 배터리</string>
-    <string name="app_summary">타사 블루투스 이어폰을 HyperOS 및 MiLink에 연동합니다.</string>
+    <string name="app_summary">타사 이어폰을 HyperOS 기기 센터에 연결합니다.</string>
     <string name="appearance">화면</string>
     <string name="automatic_detection">자동 인식</string>
     <string name="automatically_check_for_updates">업데이트 자동 확인</string>
@@ -411,8 +411,17 @@
     <string name="catalog_record">실기 테스트 기록</string>
     <string name="catalog_sources">기술 자료</string>
     <string name="catalog_family">같은 시리즈의 프로토콜을 사용하며 이어폰 응답에 따라 기능이 결정됩니다.</string>
-    <string name="catalog_maintenance">유지 관리 및 기여</string>
-    <string name="catalog_participated">기기 지원 · PR #%1$d</string>
+    <string name="catalog_credits">기기 지원 기여자</string>
+    <string name="catalog_references">공개 참고 자료</string>
+    <string name="credit_author">최초 구현</string>
+    <string name="credit_protocol">공통 프로토콜 구현</string>
+    <string name="credit_game">케이스 배터리 및 게임 모드</string>
+    <string name="credit_handshake">연결 핸드셰이크 수정</string>
+    <string name="credit_wind">적응형 노이즈 캔슬링 및 바람 소리 감소</string>
+    <string name="credit_ambient">주변 소리 모드 수정</string>
+    <string name="credit_firmware">펌웨어 호환성 개선</string>
+    <string name="credit_single">한쪽 이어폰 모드 전환 수정</string>
+    <string name="credit_verification">실기기 확인 기록</string>
     <string name="catalog_missing">목록에 없는 모델입니다.</string>
     <string name="project_maintenance">프로젝트 유지 관리</string>
     <string name="project_documentation">문서</string>
@@ -431,7 +440,6 @@
     <string name="licenses_local">라이선스 전문</string>
     <string name="licenses_libraries">라이브러리 및 소스</string>
     <string name="licenses_references">출처 및 감사의 말</string>
-    <string name="licenses_dexkit">DexKit 2.3.1의 Core는 LGPL-3.0, 나머지는 Apache-2.0을 사용합니다.</string>
     <string name="licenses_upstream">원문 보기</string>
     <string name="licenses_offline">이 버전의 제3자 고지</string>
     <string name="licenses_source">이 버전의 소스 코드</string>

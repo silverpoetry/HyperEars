@@ -10,7 +10,7 @@
     <string name="all_adapters">全部配接器</string>
     <string name="ambient">通透</string>
     <string name="android_device_battery">Android 整機電量</string>
-    <string name="app_summary">為第三方藍牙耳機補充 HyperOS 與 MiLink 系統整合。</string>
+    <string name="app_summary">讓第三方耳機接入 HyperOS 融合裝置中心。</string>
     <string name="appearance">介面</string>
     <string name="automatic_detection">自動識別</string>
     <string name="automatically_check_for_updates">自動檢查更新</string>
@@ -411,8 +411,17 @@
     <string name="catalog_record">實測紀錄</string>
     <string name="catalog_sources">技術資料</string>
     <string name="catalog_family">同系列共用通訊協定，實際功能以耳機回報為準。</string>
-    <string name="catalog_maintenance">維護與貢獻</string>
-    <string name="catalog_participated">參與適配 · PR #%1$d</string>
+    <string name="catalog_credits">適配貢獻</string>
+    <string name="catalog_references">公開參考資料</string>
+    <string name="credit_author">適配作者</string>
+    <string name="credit_protocol">共用通訊協定實作</string>
+    <string name="credit_game">充電盒電量與遊戲模式</string>
+    <string name="credit_handshake">連線交握修正</string>
+    <string name="credit_wind">自適應降噪與抗風噪</string>
+    <string name="credit_ambient">環境音模式修正</string>
+    <string name="credit_firmware">韌體相容性改進</string>
+    <string name="credit_single">單耳模式切換修正</string>
+    <string name="credit_verification">實機驗證紀錄</string>
     <string name="catalog_missing">目前的目錄中找不到該型號。</string>
     <string name="project_maintenance">專案維護</string>
     <string name="project_documentation">專案文件</string>
@@ -431,7 +440,6 @@
     <string name="licenses_local">授權全文</string>
     <string name="licenses_libraries">相依套件與原始碼</string>
     <string name="licenses_references">來源與致謝</string>
-    <string name="licenses_dexkit">DexKit 2.3.1 的 Core 採用 LGPL-3.0，其餘部分採用 Apache-2.0。</string>
     <string name="licenses_upstream">查看上游授權</string>
     <string name="licenses_offline">此版本第三方聲明原文</string>
     <string name="licenses_source">此版本原始碼</string>

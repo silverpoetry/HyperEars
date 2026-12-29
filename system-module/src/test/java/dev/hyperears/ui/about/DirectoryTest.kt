@@ -41,16 +41,50 @@ class DirectoryTest {
     fun publicCreditsPointToExistingEntriesAndDoNotAssignMaintainerByDefault() {
         val known = models.keys
         assertEquals("silverpoetry", contributions.single { it.pull == null }.login)
-        assertEquals(contributions.size, contributions.distinctBy { it.login to it.pull }.size)
+        assertEquals(contributions.size, contributions.distinctBy { Triple(it.githubId, it.pull, it.role) }.size)
+        assertTrue(contributions.groupBy { it.login }.values.all { entries ->
+            entries.distinctBy { it.githubId }.size == 1
+        })
         for (person in contributions) {
             assertTrue(person.login.matches(Regex("[a-zA-Z0-9-]+")))
             assertTrue(person.description.isNotBlank())
+            assertTrue(person.githubId > 0)
+            assertEquals("https://avatars.githubusercontent.com/u/${person.githubId}?s=128&v=4", avatarUrl(person.githubId))
+            if (person.pull != null) assertEquals("$PROJECT/pull/${person.pull}", person.pullUrl)
             assertTrue(known.containsAll(person.models))
             if (person.models.isNotEmpty()) assertNotNull(person.pull)
         }
         assertEquals(setOf("xibie111", "mimai114514"), contributions.filter {
             "rose-luli-x-gatt" in it.models
         }.map { it.login }.toSet())
+    }
+
+    @Test
+    fun modelCreditsDistinguishOriginalAuthorsFromLaterChanges() {
+        val fitclip = modelContributions("edifier-fitclip-ultra")
+        assertEquals(listOf(33, 54), fitclip.map { it.pull })
+        assertEquals(listOf(Credit.AUTHOR, Credit.GAME), fitclip.map { it.role })
+        assertEquals("aodianjun", fitclip.map { it.login }.distinct().single())
+        assertEquals(listOf(34, 100), modelContributions("moondrop-pudding").map { it.pull })
+        assertEquals(listOf(39, 76), modelContributions("rose-luli-x-gatt").map { it.pull })
+        assertEquals(Credit.AMBIENT, modelContributions("sony-wh-1000xm6").single().role)
+        assertEquals(Credit.PROTOCOL, modelContributions("huawei-freebuds-4").single().role)
+        assertTrue(modelContributions("vivo-tws-3e").isEmpty())
+    }
+
+    @Test
+    fun publicAndReferenceProfilesHaveExplicitSources() {
+        val entries = models
+        val required = entries.values.filter {
+            it.evidence in setOf(EvidenceLevel.PUBLIC_IMPLEMENTATION, EvidenceLevel.REFERENCE_PROTOCOL)
+        }
+        for (source in protocolSources) {
+            assertTrue(source.url.startsWith("https://"))
+            assertTrue(entries.keys.containsAll(source.models))
+        }
+        for (entry in required) assertTrue(entry.id, protocolSources.any { entry.id in it.models })
+        assertEquals("ScrewVivoTWS", protocolSources.single { "vivo-tws-3e" in it.models }.name)
+        assertTrue(protocolSources.none { "standard-bluetooth-headset" in it.models })
     }
 
     @Test
