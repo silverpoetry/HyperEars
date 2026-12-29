@@ -17,6 +17,11 @@ internal enum class EvidenceLevel(@StringRes val labelRes: Int) {
     ;
 
     val label: String get() = localizedText(labelRes)
+
+    companion object {
+        // Standard Bluetooth already has its own matching path, independent of validation.
+        val filters = entries.filterNot { it == STANDARD_FALLBACK }
+    }
 }
 
 internal enum class BatteryCapability(@StringRes val labelRes: Int) {

@@ -218,7 +218,7 @@ private fun DirectoryStyle.Options(
             }
             Hint(R.string.catalog_verification, heading = true)
             Choices {
-                EvidenceLevel.entries.forEach { level ->
+                EvidenceLevel.filters.forEach { level ->
                     Choice(stringResource(level.labelRes), level in filter.evidence) {
                         change(filter.copy(evidence = filter.evidence.toggle(level)))
                     }

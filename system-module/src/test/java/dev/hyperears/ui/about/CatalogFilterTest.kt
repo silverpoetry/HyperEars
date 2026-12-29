@@ -68,6 +68,17 @@ class CatalogFilterTest {
     }
 
     @Test
+    fun eachVisibleSupportChoiceSelectsADistinctSetOfEntries() {
+        val options = MatchKind.entries.map { CatalogFilter(kinds = setOf(it)) } +
+            EvidenceLevel.filters.map { CatalogFilter(evidence = setOf(it)) }
+        val selections = options.map { it.ids().toSet() }
+        assertTrue(selections.none { it.isEmpty() })
+        assertEquals(options.size, selections.distinct().size)
+        assertFalse(EvidenceLevel.STANDARD_FALLBACK in EvidenceLevel.filters)
+        assertTrue("standard-bluetooth-headset" in CatalogFilter(kinds = setOf(MatchKind.BASIC)).ids())
+    }
+
+    @Test
     fun connectionFiltersRemainIndependentOfTestCoverage() {
         val fallback = CatalogFilter(kinds = setOf(MatchKind.FALLBACK))
         assertTrue("qcy-melobuds-n20" in fallback.ids("回退"))

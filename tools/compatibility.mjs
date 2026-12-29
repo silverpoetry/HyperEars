@@ -45,8 +45,22 @@ export function renderCatalog() {
   const display = text => text.startsWith("@") ? label(text.slice(1)) : text;
   const catalog = read("system-module/src/main/java/dev/hyperears/ui/about/CompatibilityCatalog.kt");
   const labels = new Map([...catalog.matchAll(/^    ([A-Z_]+)\(R\.string\.(\w+)\)/gm)].map(m => [m[1], m[2]]));
-  const paths = new Map([...catalog.matchAll(/^    ([A-Z_]+)\(MatchKind\.(\w+), R\.string\.(\w+)\)/gm)]
-    .map(([, key, kind, text]) => [key, { name: label(labels.get(kind)), note: label(text) }]));
+  // The compact type is shared by several paths. Keep the actual target visible in the table.
+  const pathScope = new Map([
+    ["SONY_MODES", "Sony 电量与模式"],
+    ["SONY_BATTERY", "Sony 电量"],
+    ["BMAP", "BMAP 产品 ID"],
+    ["BMAP_DISCOVERY", "BMAP 能力查询"],
+    ["AUTO_STANDARD", "标准蓝牙"],
+    ["AUTO_BRAND", "优先使用品牌基础适配"],
+    ["BRAND", "品牌基础适配"],
+    ["STANDARD", "通用蓝牙"],
+  ]);
+  const paths = new Map();
+  for (const [, key, kind, text] of catalog.matchAll(/^    ([A-Z_]+)\(MatchKind\.(\w+), R\.string\.(\w+)\)/gm)) {
+    const name = [label(labels.get(kind)), pathScope.get(key)].filter(Boolean).join(" · ");
+    paths.set(key, { name, note: label(text) });
+  }
   const lines = [
     "# 耳机型号速查", "",
     "这里与 HyperEars「关于 → 兼容性」共用一份清单。搜索耳机名称或[型号编号](#型号编号和搜索词)，查看支持的电量显示和模式。", "",

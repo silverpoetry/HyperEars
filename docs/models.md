@@ -38,7 +38,7 @@
 | 型号 | 电量 | 模式 | 证据 | 适配方式 | 实现 |
 | --- | --- | --- | --- | --- | --- |
 | StarRing Ultra | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](starring-ultra-protocol.md) | 型号匹配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/fd43d3631d5d8c897fba6e21853690d0ef4ebe37) |
-| 其他 StarRing / 籁特易耳耳机 | 系统电量 | 无 | [标准回退](starring-ultra-protocol.md) | 标准回退 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/fd43d3631d5d8c897fba6e21853690d0ef4ebe37) |
+| 其他 StarRing / 籁特易耳耳机 | 系统电量 | 无 | [标准回退](starring-ultra-protocol.md) | 标准回退 · 品牌基础适配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/fd43d3631d5d8c897fba6e21853690d0ef4ebe37) |
 
 ## 戴灵 / DAILING
 
@@ -50,8 +50,8 @@
 
 | 型号 | 电量 | 模式 | 证据 | 适配方式 | 实现 |
 | --- | --- | --- | --- | --- | --- |
-| MO3 PRO | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](swarmoo-mo3-protocol.md) | 自动回退 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/be6152e47fc44b54e42cc78ceec705684375ccde) |
-| 其他 SWARMOO 耳机 | 系统电量 | 无 | [标准回退](swarmoo-mo3-protocol.md) | 标准回退 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/be6152e47fc44b54e42cc78ceec705684375ccde) |
+| MO3 PRO | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](swarmoo-mo3-protocol.md) | 自动回退 · 优先使用品牌基础适配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/be6152e47fc44b54e42cc78ceec705684375ccde) |
+| 其他 SWARMOO 耳机 | 系统电量 | 无 | [标准回退](swarmoo-mo3-protocol.md) | 标准回退 · 品牌基础适配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/be6152e47fc44b54e42cc78ceec705684375ccde) |
 
 ## Sennheiser / 森海塞尔
 
@@ -60,33 +60,33 @@
 | MOMENTUM 4 | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [原版实测](sennheiser-gaia-protocol.md) | 型号匹配 | [ErodeNine](https://github.com/silverpoetry/HyperEars/pull/122) |
 | ACCENTUM True Wireless | 整机电量 | 降噪 / 关闭 / 通透 | [参考协议](sennheiser-gaia-protocol.md) | 型号匹配 | [ErodeNine](https://github.com/silverpoetry/HyperEars/pull/122) |
 | ACCENTUM | 整机电量 | 降噪 / 关闭 / 通透 | [参考协议](sennheiser-gaia-protocol.md) | 型号匹配 | [ErodeNine](https://github.com/silverpoetry/HyperEars/pull/122) |
-| 其他 Sennheiser 耳机 | 系统电量 | 无 | [标准回退](sennheiser-gaia-protocol.md) | 标准回退 | [ErodeNine](https://github.com/silverpoetry/HyperEars/pull/122) |
+| 其他 Sennheiser 耳机 | 系统电量 | 无 | [标准回退](sennheiser-gaia-protocol.md) | 标准回退 · 品牌基础适配 | [ErodeNine](https://github.com/silverpoetry/HyperEars/pull/122) |
 
 ## Bose
 
 | 型号 | 电量 | 模式 | 证据 | 适配方式 | 实现 |
 | --- | --- | --- | --- | --- | --- |
-| QuietComfort Headphones | 整机电量 | 降噪 / 通透 / 抗风噪 | [实机验证](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/fd43d3631d5d8c897fba6e21853690d0ef4ebe37) |
-| QuietComfort 35 / 35 II | 整机电量 | 降噪 / 关闭 / 抗风噪 | [公开实现](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| Noise Cancelling Headphones 700 | 整机电量 | 降噪 / 关闭 / 通透 | [公开实现](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| QuietComfort 45 | 整机电量 | 降噪 / 通透 | [公开实现](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| QuietComfort Earbuds | 组件电量 | 降噪 / 通透 | [公开实现](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| QuietComfort Ultra Headphones | 整机电量 | 降噪 / 通透 | [参考协议](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| QuietComfort Ultra Headphones (2nd Gen) | 整机电量 | 降噪 / 通透 | [参考协议](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| QuietComfort Earbuds II | 组件电量 | 降噪 / 通透 | [参考协议](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| QuietComfort Ultra Earbuds | 组件电量 | 降噪 / 通透 | [参考协议](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| QuietComfort Ultra Earbuds (2nd Gen) | 组件电量 | 降噪 / 通透 | [参考协议](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| Hearphones | 整机电量 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| ProFlight | 整机电量 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| Hearphones II | 整机电量 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| SoundSport | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| SoundSport Pulse | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| QuietControl 30 | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| SoundSport Free | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| Sport Earbuds | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| Sport Open Earbuds | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| Ultra Open Earbuds | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| 其他 Bose BMAP 耳机 | 整机或组件 | 降噪 / 关闭 / 通透 / 抗风噪（按型号） | [家族探测](bose-bmap-protocol.md) | 型号细化 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/fd43d3631d5d8c897fba6e21853690d0ef4ebe37) |
+| QuietComfort Headphones | 整机电量 | 降噪 / 通透 / 抗风噪 | [实机验证](bose-bmap-protocol.md) | 型号细化 · BMAP 产品 ID | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/fd43d3631d5d8c897fba6e21853690d0ef4ebe37) |
+| QuietComfort 35 / 35 II | 整机电量 | 降噪 / 关闭 / 抗风噪 | [公开实现](bose-bmap-protocol.md) | 型号细化 · BMAP 产品 ID | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| Noise Cancelling Headphones 700 | 整机电量 | 降噪 / 关闭 / 通透 | [公开实现](bose-bmap-protocol.md) | 型号细化 · BMAP 产品 ID | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| QuietComfort 45 | 整机电量 | 降噪 / 通透 | [公开实现](bose-bmap-protocol.md) | 型号细化 · BMAP 产品 ID | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| QuietComfort Earbuds | 组件电量 | 降噪 / 通透 | [公开实现](bose-bmap-protocol.md) | 型号细化 · BMAP 产品 ID | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| QuietComfort Ultra Headphones | 整机电量 | 降噪 / 通透 | [参考协议](bose-bmap-protocol.md) | 型号细化 · BMAP 产品 ID | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| QuietComfort Ultra Headphones (2nd Gen) | 整机电量 | 降噪 / 通透 | [参考协议](bose-bmap-protocol.md) | 型号细化 · BMAP 产品 ID | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| QuietComfort Earbuds II | 组件电量 | 降噪 / 通透 | [参考协议](bose-bmap-protocol.md) | 型号细化 · BMAP 产品 ID | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| QuietComfort Ultra Earbuds | 组件电量 | 降噪 / 通透 | [参考协议](bose-bmap-protocol.md) | 型号细化 · BMAP 产品 ID | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| QuietComfort Ultra Earbuds (2nd Gen) | 组件电量 | 降噪 / 通透 | [参考协议](bose-bmap-protocol.md) | 型号细化 · BMAP 产品 ID | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| Hearphones | 整机电量 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 · BMAP 能力查询 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| ProFlight | 整机电量 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 · BMAP 能力查询 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| Hearphones II | 整机电量 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 · BMAP 能力查询 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| SoundSport | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 · BMAP 能力查询 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| SoundSport Pulse | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 · BMAP 能力查询 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| QuietControl 30 | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 · BMAP 能力查询 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| SoundSport Free | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 · BMAP 能力查询 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| Sport Earbuds | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 · BMAP 能力查询 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| Sport Open Earbuds | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 · BMAP 能力查询 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| Ultra Open Earbuds | 整机或组件 | 按耳机回报显示 | [家族探测](bose-bmap-protocol.md) | 型号细化 · BMAP 能力查询 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| 其他 Bose BMAP 耳机 | 整机或组件 | 降噪 / 关闭 / 通透 / 抗风噪（按型号） | [家族探测](bose-bmap-protocol.md) | 型号细化 · BMAP 能力查询 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/fd43d3631d5d8c897fba6e21853690d0ef4ebe37) |
 
 ## Edifier / 漫步者
 
@@ -108,15 +108,15 @@
 | ROSE Ceramics X（琉璃 X） | 系统电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](rose-ceramics-x-protocol.md) | 型号匹配 | [xibie111](https://github.com/silverpoetry/HyperEars/pull/39) |
 | ROSE Ceramics Ultra（琉璃 Ultra） | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](compatibility.md) | 型号匹配 | [KJH50](https://github.com/silverpoetry/HyperEars/pull/30) |
 | ROSE BudsFeel MK2 | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [公开实现](compatibility.md) | 型号匹配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| EARFREE / EARFEEL / BudsFeel 产品线 | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [家族探测](compatibility.md) | 自动回退 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| 其他 ROSESELSA / ROSE 耳机 | 系统电量 | 无 | [标准回退](compatibility.md) | 标准回退 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| EARFREE / EARFEEL / BudsFeel 产品线 | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [家族探测](compatibility.md) | 自动回退 · 优先使用品牌基础适配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| 其他 ROSESELSA / ROSE 耳机 | 系统电量 | 无 | [标准回退](compatibility.md) | 标准回退 · 品牌基础适配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
 
 ## NiceHCK / YuanDao
 
 | 型号 | 电量 | 模式 | 证据 | 适配方式 | 实现 |
 | --- | --- | --- | --- | --- | --- |
 | NiceHCK YuanDao OriG in | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [公开实现](compatibility.md) | 型号匹配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| 其他 NiceHCK / YuanDao 耳机 | 系统电量 | 无 | [标准回退](compatibility.md) | 标准回退 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| 其他 NiceHCK / YuanDao 耳机 | 系统电量 | 无 | [标准回退](compatibility.md) | 标准回退 · 品牌基础适配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
 
 ## MOONDROP / 水月雨
 
@@ -127,7 +127,7 @@
 | MIRAGE（初音未来） | 组件电量 | 基础降噪 / 关闭 / 通透 | [实机验证](moondrop-mirage-protocol.md) | 型号匹配 | [Te-River](https://github.com/silverpoetry/HyperEars/pull/75) |
 | ZZZ-ANGELS-OWS（妄想天使） | 左右耳电量 | 无 | [实机验证](moondrop-zzz-angels-protocol.md) | 型号匹配 | [YifePlayte](https://github.com/silverpoetry/HyperEars/pull/92) |
 | PILL | 左右耳电量 | 无 | [实机验证](moondrop-pill-protocol.md) | 型号匹配 | [kiyonoRin](https://github.com/silverpoetry/HyperEars/pull/130) |
-| 其他 MOONDROP / 水月雨耳机 | 系统电量 | 无 | [标准回退](compatibility.md) | 标准回退 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/4f6aadbfe2eab1a7bba73d7896c50a6aba5a26b5) |
+| 其他 MOONDROP / 水月雨耳机 | 系统电量 | 无 | [标准回退](compatibility.md) | 标准回退 · 品牌基础适配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/4f6aadbfe2eab1a7bba73d7896c50a6aba5a26b5) |
 
 ## 荣耀
 
@@ -150,16 +150,16 @@
 
 | 型号 | 电量 | 模式 | 证据 | 适配方式 | 实现 |
 | --- | --- | --- | --- | --- | --- |
-| QCY MeloBuds N20 | 组件电量 | 降噪 / 关闭 / 通透 | [实机验证](qcy-melobuds-n20-protocol.md) | 自动回退 | [zhuozhi233](https://github.com/silverpoetry/HyperEars/pull/168) |
-| Crossky C50S / QYCC50S | 组件电量 | 降噪 / 关闭 / 通透 | [公开实现](qcy-standard-gatt-protocol.md) | 自动回退 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/d78afd028e93533bcce0cc0ae8114038d97c5728) |
-| 其他名称符合 QCY / Crossky 规则的耳机 | 组件电量 | 降噪 / 关闭 / 通透 | [家族探测](qcy-standard-gatt-protocol.md) | 自动回退 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/d78afd028e93533bcce0cc0ae8114038d97c5728) |
+| QCY MeloBuds N20 | 组件电量 | 降噪 / 关闭 / 通透 | [实机验证](qcy-melobuds-n20-protocol.md) | 自动回退 · 标准蓝牙 | [zhuozhi233](https://github.com/silverpoetry/HyperEars/pull/168) |
+| Crossky C50S / QYCC50S | 组件电量 | 降噪 / 关闭 / 通透 | [公开实现](qcy-standard-gatt-protocol.md) | 自动回退 · 标准蓝牙 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/d78afd028e93533bcce0cc0ae8114038d97c5728) |
+| 其他名称符合 QCY / Crossky 规则的耳机 | 组件电量 | 降噪 / 关闭 / 通透 | [家族探测](qcy-standard-gatt-protocol.md) | 自动回退 · 标准蓝牙 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/d78afd028e93533bcce0cc0ae8114038d97c5728) |
 
 ## Dreame / TheAstro
 
 | 型号 | 电量 | 模式 | 证据 | 适配方式 | 实现 |
 | --- | --- | --- | --- | --- | --- |
-| TheAstro OpenPro S2 | 整机电量 | 无（音效四档） | [实机验证](flos2-sport-protocol.md) | 自动回退 | [Conastin](https://github.com/silverpoetry/HyperEars/pull/90) |
-| Dreame Flo S2 | 整机电量 | 无（音效四档） | [家族探测](flos2-sport-protocol.md) | 自动回退 | [Conastin](https://github.com/silverpoetry/HyperEars/pull/90) |
+| TheAstro OpenPro S2 | 整机电量 | 无（音效四档） | [实机验证](flos2-sport-protocol.md) | 自动回退 · 标准蓝牙 | [Conastin](https://github.com/silverpoetry/HyperEars/pull/90) |
+| Dreame Flo S2 | 整机电量 | 无（音效四档） | [家族探测](flos2-sport-protocol.md) | 自动回退 · 标准蓝牙 | [Conastin](https://github.com/silverpoetry/HyperEars/pull/90) |
 
 ## Technics
 
@@ -209,15 +209,15 @@
 | LinkBuds | 组件电量 | 无 | [公开实现](sony-headphones-protocol.md) | 型号匹配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
 | WI-SP600N | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [公开实现](sony-headphones-protocol.md) | 型号匹配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
 | WI-C100 | 整机电量 | 无 | [公开实现](sony-headphones-protocol.md) | 型号匹配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| 其他 Sony 降噪产品线 | 整机或组件 | 降噪 / 关闭 / 通透 | [家族探测](sony-headphones-protocol.md) | 系列探测 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| 其他 Sony 协议耳机 | 整机或组件 | 无 | [家族探测](sony-headphones-protocol.md) | 系列探测 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
-| 其他 Sony 标准耳机 | 系统电量 | 无 | [标准回退](sony-headphones-protocol.md) | 标准回退 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| 其他 Sony 降噪产品线 | 整机或组件 | 降噪 / 关闭 / 通透 | [家族探测](sony-headphones-protocol.md) | 系列探测 · Sony 电量与模式 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| 其他 Sony 协议耳机 | 整机或组件 | 无 | [家族探测](sony-headphones-protocol.md) | 系列探测 · Sony 电量 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| 其他 Sony 标准耳机 | 系统电量 | 无 | [标准回退](sony-headphones-protocol.md) | 标准回退 · 品牌基础适配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
 
 ## 通用蓝牙耳机
 
 | 型号 | 电量 | 模式 | 证据 | 适配方式 | 实现 |
 | --- | --- | --- | --- | --- | --- |
-| 标准 A2DP / HFP 耳机 | 系统电量 | 无 | [标准回退](system-module-architecture.md) | 标准回退 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/134c3f29725dd14332ff65faed9e3ecbc516821d) |
+| 标准 A2DP / HFP 耳机 | 系统电量 | 无 | [标准回退](system-module-architecture.md) | 标准回退 · 通用蓝牙 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/134c3f29725dd14332ff65faed9e3ecbc516821d) |
 
 ## 识别与回退
 
@@ -225,14 +225,14 @@
 | --- | --- |
 | 型号匹配 | 匹配型号后先读取耳机状态。若协议未确认，保留该型号，电量以系统读数为准。 |
 | 系列探测 | 按系列尝试共用协议。耳机确认支持后才显示相应控制，未确认时保留系统电量和音量控制。 |
-| 系列探测 | 未匹配到具体型号时，根据降噪系列标识查询电量和模式。仅显示耳机确认的控制项。 |
-| 系列探测 | 仅识别到 Sony 型号或协议服务时，按耳机类型查询电量，模式控制保持关闭。 |
-| 型号细化 | 先识别 Bose 系列，再用耳机通过 BMAP 返回的产品 ID 确认具体型号，沿用当前连接加载对应的控制。 |
-| 型号细化 | 通过 BMAP 产品 ID 识别型号，再只读查询耳机状态。降噪模式以实际回报为准，未确认时只显示基础功能。 |
-| 自动回退 | 首次连接尝试结束后仍未确认协议时，若已启用标准蓝牙适配器，会自动切换到它，保留系统电量、音量和设备流转。 |
-| 自动回退 | 首次尝试未能确认协议时，优先回退到本品牌的基础适配。若已停用它，则使用已启用的标准蓝牙适配。两者都停用时暂停探测。 |
-| 标准回退 | 仅识别到品牌时使用基础适配，保留系统电量、音量和设备流转。 |
-| 标准回退 | 没有匹配到其他已启用的适配器时，标准蓝牙耳机仍可使用系统电量、音量和设备流转。 |
+| 系列探测 · Sony 电量与模式 | 未匹配到具体型号时，根据降噪系列标识查询电量和模式。仅显示耳机确认的控制项。 |
+| 系列探测 · Sony 电量 | 仅识别到 Sony 型号或协议服务时，按耳机类型查询电量，模式控制保持关闭。 |
+| 型号细化 · BMAP 产品 ID | 先识别 Bose 系列，再用耳机通过 BMAP 返回的产品 ID 确认具体型号，沿用当前连接加载对应的控制。 |
+| 型号细化 · BMAP 能力查询 | 通过 BMAP 产品 ID 识别型号，再只读查询耳机状态。降噪模式以实际回报为准，未确认时只显示基础功能。 |
+| 自动回退 · 标准蓝牙 | 首次连接尝试结束后仍未确认协议时，若已启用标准蓝牙适配器，会自动切换到它，保留系统电量、音量和设备流转。 |
+| 自动回退 · 优先使用品牌基础适配 | 首次尝试未能确认协议时，优先回退到本品牌的基础适配。若已停用它，则使用已启用的标准蓝牙适配。两者都停用时暂停探测。 |
+| 标准回退 · 品牌基础适配 | 仅识别到品牌时使用基础适配，保留系统电量、音量和设备流转。 |
+| 标准回退 · 通用蓝牙 | 没有匹配到其他已启用的适配器时，标准蓝牙耳机仍可使用系统电量、音量和设备流转。 |
 
 ## 社区贡献与设备反馈
 
