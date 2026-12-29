@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.ArrowOutward
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -123,22 +124,31 @@ internal fun DirectoryPage(
     state: LazyListState = rememberLazyListState(),
     bottom: Dp = 28.dp,
     overlay: @Composable () -> Unit = {},
+    loading: Boolean = false,
     content: LazyListScope.(DirectoryStyle) -> Unit,
 ) {
     val design = directoryStyle(style)
     if (style == UiStyle.MIUIX) {
-        MiuixHyperEarsPage(title, back, state, bottom = bottom, spacing = 0.dp, overlay = overlay) {
+        MiuixHyperEarsPage(
+            title, back, state, bottom = bottom, spacing = 0.dp, overlay = overlay, loading = loading,
+        ) {
             content(design)
         }
     } else {
         HyperEarsPage(title, onNavigateBack = back) { padding, behavior ->
+            if (loading) {
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                return@HyperEarsPage
+            }
             LazyColumn(
                 state = state,
                 modifier = Modifier.fillMaxSize().padding(padding).nestedScroll(behavior.nestedScrollConnection),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom),
             ) { content(design) }
         }
-        overlay()
+        if (!loading) overlay()
     }
 }
 

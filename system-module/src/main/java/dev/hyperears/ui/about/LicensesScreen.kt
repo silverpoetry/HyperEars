@@ -144,7 +144,7 @@ internal fun LegalTextScreen(key: String, style: UiStyle, back: () -> Unit) {
         }
     }
     val title = if (notices) stringResource(R.string.third_party_notices) else document.title
-    DirectoryPage(title, style, back) { design ->
+    DirectoryPage(title, style, back, loading = paragraphs.isEmpty()) { design ->
         item(key = "link") {
             design.Panel(modifier = Modifier.padding(bottom = 16.dp)) {
                 design.Link(

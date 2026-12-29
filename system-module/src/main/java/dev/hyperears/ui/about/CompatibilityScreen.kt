@@ -90,7 +90,7 @@ internal fun CompatibilityScreen(style: UiStyle, onDevice: (String) -> Unit, bac
         searched?.let { filter.applyTo(it) }?.map { BrandSection(it, it.entries.chunked(columns)) }
     }
     DirectoryPage(
-        stringResource(R.string.compatibility), style, back, state,
+        stringResource(R.string.compatibility), style, back, state, loading = rows == null,
         overlay = {
             CatalogFilterSheet(
                 style, filtering, filter, catalog.orEmpty(), searched.orEmpty(),

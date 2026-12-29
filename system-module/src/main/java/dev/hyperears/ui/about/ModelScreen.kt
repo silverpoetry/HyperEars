@@ -133,7 +133,7 @@ internal fun ModelScreen(id: String, style: UiStyle, back: () -> Unit) {
             )
         }
     }
-    DirectoryPage(stringResource(R.string.catalog_detail), style, back) { design ->
+    DirectoryPage(stringResource(R.string.catalog_detail), style, back, loading = result == null) { design ->
         val details = result ?: return@DirectoryPage
         val model = details.entry
         if (model == null) {

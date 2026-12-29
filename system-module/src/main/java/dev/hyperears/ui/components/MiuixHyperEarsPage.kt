@@ -1,11 +1,13 @@
 package dev.hyperears.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -23,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hyperears.R
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -57,6 +61,7 @@ internal fun MiuixHyperEarsPage(
     bottom: Dp = 12.dp,
     spacing: Dp = 12.dp,
     overlay: @Composable () -> Unit = {},
+    loading: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     val scroll = MiuixScrollBehavior()
@@ -65,7 +70,7 @@ internal fun MiuixHyperEarsPage(
     val hasBackButton = onNavigateBack != null
     // The title fades the content using the library's surface band. Only a glass back
     // button needs the secondary page's pixels. Main tabs share the pager's capture.
-    val listBackdrop = rememberMiuixBlurBackdrop(hasBackButton && pagerBackdrop != null)
+    val listBackdrop = rememberMiuixBlurBackdrop(hasBackButton && pagerBackdrop != null && !loading)
     val insets = if (hasBackButton) {
         WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
     } else {
@@ -107,6 +112,13 @@ internal fun MiuixHyperEarsPage(
             )
         },
     ) { padding ->
+        // Never consume a saved scroll position or capture a backdrop from a partial list.
+        if (loading) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                InfiniteProgressIndicator(color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            }
+            return@Scaffold
+        }
         CompositionLocalProvider(LocalMiuixBackdrop provides (listBackdrop ?: pagerBackdrop)) {
             LazyColumn(
                 state = state,

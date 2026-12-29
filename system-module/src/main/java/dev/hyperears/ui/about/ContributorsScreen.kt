@@ -95,7 +95,7 @@ internal fun ContributorsScreen(style: UiStyle, back: () -> Unit) {
                 .groupBy { it.githubId }.values.sortedBy { it.first().role != Credit.PROJECT }
         }
     }
-    DirectoryPage(stringResource(R.string.contributors_title), style, back) { design ->
+    DirectoryPage(stringResource(R.string.contributors_title), style, back, loading = people == null) { design ->
         val list = people ?: return@DirectoryPage
         itemsIndexed(list, key = { _, entries -> entries.first().login }) { index, entries ->
             val person = entries.first()
