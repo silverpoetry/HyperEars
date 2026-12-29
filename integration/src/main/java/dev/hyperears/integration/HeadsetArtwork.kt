@@ -86,7 +86,7 @@ enum class HeadsetShape(id: HeadsetArtworkId, form: HeadsetFormFactor = HeadsetF
             register(HOOK, "bose-sport-open-earbuds-403a")
             register(
                 OVER_EAR,
-                "sennheiser-momentum-4", "sennheiser-accentum", "bose-quietcomfort-headphones-4075",
+                "sennheiser-momentum-4", "sennheiser-accentum", "rose-cambrian", "bose-quietcomfort-headphones-4075",
                 "bose-quietcomfort-35-400c", "bose-quietcomfort-35-ii-4020", "bose-nc-headphones-700-4024",
                 "bose-quietcomfort-45-4039", "bose-quietcomfort-ultra-headphones-4066",
                 "bose-quietcomfort-ultra-headphones-2-4082", "bose-proflight-4021", "edifier-w860nb-pro",
