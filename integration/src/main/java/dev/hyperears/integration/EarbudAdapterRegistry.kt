@@ -90,6 +90,7 @@ object EarbudAdapterRegistry {
     private val qcyGroup = GroupMetadata("qcy", "QCY")
     private val flos2Group = GroupMetadata("flos2", "Dreame / TheAstro")
     private val swarmooGroup = GroupMetadata("swarmoo", "SWARMOO / 贝壳王子")
+    private val simgotGroup = GroupMetadata("simgot", "SIMGOT / 兴戈")
     private val technicsGroup = GroupMetadata("technics", "Technics")
     private val sennheiserGroup = GroupMetadata("sennheiser", "Sennheiser")
     private val samsungGroup = GroupMetadata("samsung", "Samsung Galaxy Buds")
@@ -147,6 +148,10 @@ object EarbudAdapterRegistry {
         add(Registration(flos2Group, FloS2SportGattAdapter.definition))
         add(Registration(swarmooGroup, SwarmooMo3ProAdapter.definition))
         add(Registration(swarmooGroup, SwarmooEarbudAdapter.definition))
+        add(Registration(simgotGroup, SimgotEh500Adapter.definition))
+        add(Registration(simgotGroup, SimgotFld200Adapter.definition))
+        add(Registration(simgotGroup, SimgotOnClipOneAdapter.definition))
+        add(Registration(simgotGroup, SimgotEarbudAdapter.definition))
         add(Registration(technicsGroup, TechnicsEarbudAdapter.definition))
         addAll(SamsungBuds2ProAdapter.definitions.map { Registration(samsungGroup, it) })
         addAll(SennheiserAdapterRegistry.definitions.map { Registration(sennheiserGroup, it) })
@@ -155,9 +160,11 @@ object EarbudAdapterRegistry {
         add(Registration(standardGroup, StandardEarbudAdapter.definition))
     }
 
-    /** BMAP models require a product response. They are never offered for a probe. */
+    /** These variants require a product response. They are never offered for a probe. */
     private val catalogRegistrations by lazy {
-        initialRegistrations + BoseBmapModelRegistry.definitions.map { Registration(boseGroup, it) }
+        initialRegistrations +
+            BoseBmapModelRegistry.definitions.map { Registration(boseGroup, it) } +
+            Registration(simgotGroup, SimgotEh500OldAdapter.definition)
     }
 
     val groups: List<EarbudAdapterGroup> by lazy {

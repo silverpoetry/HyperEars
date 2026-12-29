@@ -30,6 +30,17 @@ class ControlAppArbitrationTest {
     }
 
     @Test
+    fun simgotControllerBelongsOnlyToTheExactModelAndParticipatesInYielding() {
+        val adapter = SimgotOnClipOneAdapter()
+        assertEquals(listOf(ControlAppCatalog.simgotControl), adapter.controlApps)
+        assertEquals(ControlAppCatalog.simgotControl, ControlAppCatalog.find("com.simgotcontrol.audio"))
+        assertEquals(ControlAppCatalog.simgotControl,
+            ControlAppCatalog.activeOwner(adapter.controlApps, setOf("com.simgotcontrol.audio")))
+        assertNull(ControlAppCatalog.activeOwner(adapter.controlApps, setOf("com.simgotcontrol.audio.clone")))
+        assertNull(ControlAppCatalog.activeOwner(StandardEarbudAdapter().controlApps, setOf("com.simgotcontrol.audio")))
+    }
+
+    @Test
     fun adaptersDeclareOnlyTheirVendorControllerApplications() {
         assertEquals(
             listOf(ControlAppCatalog.vivoEarphones),

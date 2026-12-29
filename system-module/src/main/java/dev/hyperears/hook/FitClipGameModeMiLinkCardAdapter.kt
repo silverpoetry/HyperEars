@@ -4,8 +4,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import dev.hyperears.integration.EarbudState
-import dev.hyperears.integration.EdifierControlRequest
-import dev.hyperears.integration.EdifierGameModeFeatureState
 import dev.hyperears.integration.EdifierMiLinkPresentationIds
 import dev.hyperears.integration.MiLinkCardPresentationId
 import dev.hyperears.integration.NoiseMode
@@ -13,21 +11,26 @@ import dev.hyperears.localization.cardText
 import java.lang.ref.WeakReference
 
 /**
- * Presents FitClip Ultra game mode through MiLink's complete stock ANC-card slot.
+ * Presents standard and game mode through MiLink's complete stock ANC-card slot.
  *
  * The stock section remains the sole owner of dimensions, spacing, clipping and animations. This
  * adapter temporarily replaces its three mode items with two instances of the same native item
  * class, labelled Standard mode and Game mode. The original title and items are restored on
  * unbind. No height override, host method, obfuscated field, or delayed layout mutation is used.
  */
-internal object FitClipUltraGameModeMiLinkCardAdapter : MiLinkCardAdapter {
-    override val presentationId: MiLinkCardPresentationId =
-        EdifierMiLinkPresentationIds.GAME_MODE
+internal object FitClipUltraGameModeMiLinkCardAdapter : NativeGameModeCardAdapter(
+    EdifierMiLinkPresentationIds.GAME_MODE, EdifierGameModeToggleSpec,
+)
+
+internal open class NativeGameModeCardAdapter(
+    final override val presentationId: MiLinkCardPresentationId,
+    private val spec: MiLinkToggleSpec,
+) : MiLinkCardAdapter {
     override val nativeSurface: MiLinkNativeCardSurface =
         MiLinkNativeCardSurface.ANC_THREE_STATE
 
     override fun nativeSurfaceNoiseMode(state: EarbudState): NoiseMode =
-        if (state.features.get<EdifierGameModeFeatureState>()?.enabled == true) {
+        if (spec.render(state).checked) {
             NoiseMode.ANC
         } else {
             NoiseMode.OFF
@@ -63,7 +66,7 @@ internal object FitClipUltraGameModeMiLinkCardAdapter : MiLinkCardAdapter {
         game.setOnClickListener { binding.onChoiceClicked(gameMode = true) }
         ModuleLog.debug(
             COMPONENT,
-            "bound FitClip native game-mode card layout=${host.generation} " +
+            "bound native game-mode card layout=${host.generation} " +
                 "address=${maskBluetoothAddress(address)}",
         )
         return binding
@@ -72,13 +75,13 @@ internal object FitClipUltraGameModeMiLinkCardAdapter : MiLinkCardAdapter {
     private fun skipped(address: String, reason: String): MiLinkCardBinding? {
         ModuleLog.debug(
             COMPONENT,
-            "skipped FitClip native game-mode card reason=$reason " +
+            "skipped native game-mode card reason=$reason " +
                 "address=${maskBluetoothAddress(address)}",
         )
         return null
     }
 
-    private class Binding(
+    private inner class Binding(
         private val host: NativeAncHost,
         standard: View,
         game: View,
@@ -87,22 +90,22 @@ internal object FitClipUltraGameModeMiLinkCardAdapter : MiLinkCardAdapter {
     ) : MiLinkCardBinding {
         private val standard = WeakReference(standard)
         private val game = WeakReference(game)
-        private var lastRendered: FitClipGameModeCardPolicy.CardState? = null
+        private var lastRendered: MiLinkToggleState? = null
 
         override fun render(state: EarbudState) {
             val standard = standard.get() ?: return
             val game = game.get() ?: return
-            val projected = FitClipGameModeCardPolicy.render(state)
+            val projected = spec.render(state)
             standard.setNativeChoiceEnabled(projected.enabled)
             game.setNativeChoiceEnabled(projected.enabled)
-            standard.setSelectedTree(!projected.gameMode)
-            game.setSelectedTree(projected.gameMode)
+            standard.setSelectedTree(!projected.checked)
+            game.setSelectedTree(projected.checked)
             if (lastRendered != projected) {
                 lastRendered = projected
                 ModuleLog.debug(
                     COMPONENT,
-                    "rendered FitClip native game-mode card enabled=${projected.enabled} " +
-                        "game=${projected.gameMode} " +
+                    "rendered native game-mode card enabled=${projected.enabled} " +
+                        "game=${projected.checked} " +
                         "address=${maskBluetoothAddress(address)}",
                 )
             }
@@ -110,10 +113,10 @@ internal object FitClipUltraGameModeMiLinkCardAdapter : MiLinkCardAdapter {
 
         fun onChoiceClicked(gameMode: Boolean) {
             val current = environment.stateProvider(address)
-            val requested = FitClipGameModeCardPolicy.request(current, gameMode) ?: return
+            val requested = spec.request(current, gameMode) ?: return
             environment.controlSender(
                 address,
-                EdifierControlRequest.SetGameMode(requested),
+                requested,
             )
         }
 
@@ -212,30 +215,11 @@ internal object FitClipUltraGameModeMiLinkCardAdapter : MiLinkCardAdapter {
         for (index in 0 until childCount) getChildAt(index).setSelectedTree(selected)
     }
 
-    private const val COMPONENT = "MiLinkUi"
-    private val GAME_MODE_LABEL: String get() = cardText("game_mode")
-    private val STANDARD_MODE_LABEL: String get() = cardText("standard_mode")
-    private const val ENABLED_ALPHA = 1.0f
-    private const val DISABLED_ALPHA = 0.45f
-}
-
-internal object FitClipGameModeCardPolicy {
-    data class CardState(
-        val gameMode: Boolean,
-        val enabled: Boolean,
-    )
-
-    fun render(state: EarbudState): CardState {
-        val feature = state.features.get<EdifierGameModeFeatureState>()
-        return CardState(
-            gameMode = feature?.enabled == true,
-            enabled = state.sessionActive && state.connected && feature != null,
-        )
-    }
-
-    fun request(state: EarbudState, gameMode: Boolean): Boolean? {
-        val current = render(state)
-        if (!current.enabled || current.gameMode == gameMode) return null
-        return gameMode
+    private companion object {
+        const val COMPONENT = "MiLinkUi"
+        val GAME_MODE_LABEL: String get() = cardText("game_mode")
+        val STANDARD_MODE_LABEL: String get() = cardText("standard_mode")
+        const val ENABLED_ALPHA = 1.0f
+        const val DISABLED_ALPHA = 0.45f
     }
 }

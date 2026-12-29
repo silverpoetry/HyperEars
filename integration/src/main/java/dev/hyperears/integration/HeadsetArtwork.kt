@@ -56,7 +56,7 @@ enum class HeadsetShape(id: HeadsetArtworkId, form: HeadsetFormFactor = HeadsetF
                 "vivo-tws-3e", "oppo-enco-air2-pro", "oppo-enco-free4", "oppo-enco-x3", "oppo-enco-air5",
                 "oneplus-buds-4", "starring-ultra", "dailing-t3", "swarmoo-mo3-pro", "edifier-evo-pro",
                 "edifier-fitbuds-turbo", "roseselsa-earfree-i5", "nicehck-yuandao-orig-in", "moondrop-robin",
-                "moondrop-mirage", "honor-x5spro", "huawei-freebuds-5i", "huawei-freebuds-pro3",
+                "moondrop-mirage", "honor-x5spro", "simgot-fld200", "huawei-freebuds-5i", "huawei-freebuds-pro3",
                 "qcy-melobuds-n20", "samsung-galaxy-buds3-pro", "samsung-galaxy-buds3-fe",
                 "samsung-galaxy-buds4-pro", "furina-endless-budsfeel",
             )
@@ -79,7 +79,7 @@ enum class HeadsetShape(id: HeadsetArtworkId, form: HeadsetFormFactor = HeadsetF
             register(BEAN, "samsung-galaxy-buds-live")
             register(
                 CLIP,
-                "huawei-freeclip", "huawei-freeclip-2", "edifier-fitclip-ultra", "moondrop-pill",
+                "huawei-freeclip", "huawei-freeclip-2", "edifier-fitclip-ultra", "simgot-onclip-one", "moondrop-pill",
                 "moondrop-zzz-angels-ows", "qcy-crossky-c50s", "bose-ultra-open-earbuds-4068",
             )
             register(RING, "sony-linkbuds")
@@ -91,7 +91,7 @@ enum class HeadsetShape(id: HeadsetArtworkId, form: HeadsetFormFactor = HeadsetF
                 "bose-quietcomfort-45-4039", "bose-quietcomfort-ultra-headphones-4066",
                 "bose-quietcomfort-ultra-headphones-2-4082", "bose-proflight-4021", "edifier-w860nb-pro",
                 "sony-wh-1000xm2", "sony-wh-1000xm3", "sony-wh-1000xm4", "sony-wh-1000xm5", "sony-wh-1000xm6",
-                "sony-wh-ch720n", "sony-wh-ult900n",
+                "sony-wh-ch720n", "simgot-eh500", "simgot-eh500-old", "sony-wh-ult900n",
             )
             register(
                 NECKBAND,

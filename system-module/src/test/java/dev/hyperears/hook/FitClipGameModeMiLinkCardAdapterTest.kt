@@ -4,6 +4,9 @@ import dev.hyperears.integration.AdapterRuntimeState
 import dev.hyperears.integration.DeviceLifecycle
 import dev.hyperears.integration.EdifierGameModeFeatureState
 import dev.hyperears.integration.EarbudState
+import dev.hyperears.integration.SimgotControlRequest
+import dev.hyperears.integration.SimgotFld200Adapter
+import dev.hyperears.integration.SimgotGameModeFeatureState
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.integration.PrivateTransportState
 import dev.hyperears.integration.ProtocolHandshakeState
@@ -40,12 +43,12 @@ class FitClipGameModeMiLinkCardAdapterTest {
         val disabled = connectedState(gameMode = false)
 
         assertEquals(
-            FitClipGameModeCardPolicy.CardState(gameMode = true, enabled = true),
-            FitClipGameModeCardPolicy.render(enabled),
+            MiLinkToggleState(checked = true, enabled = true),
+            EdifierGameModeToggleSpec.render(enabled),
         )
         assertEquals(
-            FitClipGameModeCardPolicy.CardState(gameMode = false, enabled = true),
-            FitClipGameModeCardPolicy.render(disabled),
+            MiLinkToggleState(checked = false, enabled = true),
+            EdifierGameModeToggleSpec.render(disabled),
         )
     }
 
@@ -53,8 +56,8 @@ class FitClipGameModeMiLinkCardAdapterTest {
     fun missingProtocolEvidenceNeverCreatesAnActionableControl() {
         val state = connectedState(gameMode = null)
 
-        assertFalse(FitClipGameModeCardPolicy.render(state).enabled)
-        assertNull(FitClipGameModeCardPolicy.request(state, gameMode = true))
+        assertFalse(EdifierGameModeToggleSpec.render(state).enabled)
+        assertNull(FitBudsTurboGameModePolicy.request(state, checked = true))
     }
 
     @Test
@@ -64,9 +67,22 @@ class FitClipGameModeMiLinkCardAdapterTest {
             lifecycle = off.lifecycle.copy(systemProfile = SystemProfileState.DISCONNECTED),
         )
 
-        assertEquals(true, FitClipGameModeCardPolicy.request(off, gameMode = true))
-        assertNull(FitClipGameModeCardPolicy.request(off, gameMode = false))
-        assertNull(FitClipGameModeCardPolicy.request(disconnected, gameMode = true))
+        assertEquals(true, FitBudsTurboGameModePolicy.request(off, checked = true))
+        assertNull(FitBudsTurboGameModePolicy.request(off, checked = false))
+        assertNull(FitBudsTurboGameModePolicy.request(disconnected, checked = true))
+    }
+
+    @Test
+    fun simgotAndEdifierUseTheSameHostWithSeparateEvidenceAndCommands() {
+        val edifier = connectedState(gameMode = false)
+        val simgot = connectedState(gameMode = null).copy(
+            features = AdapterRuntimeState().features.update(SimgotGameModeFeatureState(false)),
+        )
+        assertEquals(SimgotFld200CardAdapter, MiLinkCardAdapterRegistry.resolve(SimgotFld200Adapter.PRESENTATION_ID))
+        assertNull(SimgotGameModeToggleSpec.request(edifier, true))
+        assertNull(EdifierGameModeToggleSpec.request(simgot, true))
+        assertEquals(SimgotControlRequest.SetGameMode(true), SimgotGameModeToggleSpec.request(simgot, true))
+        assertNull(SimgotGameModeToggleSpec.request(simgot, false))
     }
 
     private fun connectedState(gameMode: Boolean?): EarbudState {

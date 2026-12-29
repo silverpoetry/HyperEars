@@ -38,6 +38,16 @@
 | StarRing Ultra | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](starring-ultra-protocol.md) |
 | 其他 StarRing / 籁特易耳耳机 | 系统电量 | 无 | [标准回退](starring-ultra-protocol.md) |
 
+## SIMGOT / 兴戈
+
+| 型号 | 电量 | 模式 | 证据 |
+| --- | --- | --- | --- |
+| OnClip ONE | 组件电量 | 无 | [原版实测](simgot-onclip-one-protocol.md) |
+| EH500 | 整机电量 | 降噪 / 关闭 / 通透 | [原版实测](simgot-eh500-protocol.md) |
+| EH500 (旧版) | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [参考协议](simgot-eh500-protocol.md) |
+| FLD200（空岚） | 组件电量 | 无；支持游戏模式 | [参考协议](simgot-fld200-protocol.md) |
+| 其他 SIMGOT 耳机 | 系统电量 | 无 | [标准回退](simgot-eh500-protocol.md) |
+
 ## 戴灵 / DAILING
 
 | 型号 | 电量 | 模式 | 证据 |
@@ -214,6 +224,7 @@
 | 品牌 | 目录条目 | 搜索词 |
 | --- | --- | --- |
 | OnePlus / 一加 | Buds / Buds Pro 数字代际（经典 OPO） | OnePlus Buds Pro 2、OnePlus Buds Pro 3、OnePlus Buds 3、OnePlus Buds Pro、一加 Buds Pro 2 |
+| SIMGOT / 兴戈 | OnClip ONE | SIMGOT OnClip ONE、SIMGOT OneClip One |
 | Bose | QuietComfort Headphones | QC Headphones、QC 4075 |
 | Bose | QuietComfort 35 / 35 II | QC35、QC35 II、Bose QuietComfort 35、Bose QuietComfort 35 II |
 | Bose | Noise Cancelling Headphones 700 | NC700 |
@@ -238,6 +249,9 @@
 | Sony | ULT WEAR | WH-ULT900N |
 | Sony | LinkBuds S | WF-LS900N |
 | Sony | LinkBuds | WF-L900 |
+| SIMGOT / 兴戈 | EH500 | SIMGOT EH500 |
+| SIMGOT / 兴戈 | EH500 (旧版) | EH500_OLD |
+| SIMGOT / 兴戈 | FLD200（空岚） | SIMGOT FLD200 |
 
 ## 分项复核记录
 
@@ -278,3 +292,8 @@
 | WH-1000XM6 | 环境声查询、通透状态通知与卡片三态显示，写入待复核 | 贡献者实测 | 小米 17 Ultra / HyperOS 4.0.7.0 / 耳机固件 3.x | — | [详情](https://github.com/silverpoetry/HyperEars/pull/183) |
 | WF-1000XM6 | 左右耳与盒电量、三态切换与耳机按键回读 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | QCY MeloBuds N20 | 重连、双耳电量与单耳入盒、三态控制及回读、QCY Audio 跳转与退避恢复 | 维护版实测 | REDMI K80 Pro / HyperOS 4.0.4.0 / QCY Audio 1.2.3 | [5ed61dfe](https://github.com/silverpoetry/HyperEars/commit/5ed61dfe) | [详情](https://github.com/silverpoetry/HyperEars/pull/171#issuecomment-8027013945) |
+| OnClip ONE | 左右耳与充电盒百分比、左右耳充电状态 | 实机记录 | Android 15 HyperOS | — | [详情](simgot-onclip-one-protocol.md) |
+| OnClip ONE | 充电盒充电状态 | 设备不提供（官方 App 对照确认） | Android 15 HyperOS / SIMGOT Control 1.1.4 | — | [详情](simgot-onclip-one-protocol.md) |
+| EH500 | 私有整机 60% 电量、设备信息、降噪/关闭/通透写入与设备回读、原生面板同步、更多设置与退避恢复 | 原版实测（当前版，协议未报告产品 ID） | 小米 25102RKBEC / Android 17 | [8190d85](https://github.com/silverpoetry/HyperEars/commit/8190d85) | [详情](simgot-eh500-protocol.md) |
+| OnClip ONE | 自动识别、三路电量、单耳入盒充电映射、SPP 重连与控制权交接 | 维护版实测，超级岛仅显示一个百分比 | SIMGOT Control | [08f64950](https://github.com/silverpoetry/HyperEars/commit/08f64950) | [详情](simgot-onclip-one-protocol.md) |
+| FLD200（空岚） | 单独查询电量、左右耳 62% 和 70%、盒字段 0 | 厂商应用抓包，维护版待实机核对 | Redmi K70 / Android 17 / SIMGOT Control 1.1.6 | — | [详情](simgot-fld200-protocol.md) |
