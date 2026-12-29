@@ -133,7 +133,7 @@ internal class EarbudConnectionManager(
         })
     }
 
-    private var activeControlAppPackages: Set<String> = emptySet()
+    private var controllerPresence = ControllerPresence()
     private var externalControlEnabled = true
     private var modulePaused = false
     private var policyRevision = 0L
@@ -207,7 +207,7 @@ internal class EarbudConnectionManager(
                     initialAdapter = earbudAdapter,
                     connectionCoordinator = connectionCoordinator,
                     listener = ::onSessionEvent,
-                    initialActiveControlApps = activeControlAppPackages,
+                    initialActiveControlApps = controllerPresence.packagesFor(address),
                     initialExternalControlEnabled = externalControlEnabled,
                 )
                 val runtime = session.snapshot()
@@ -337,14 +337,14 @@ internal class EarbudConnectionManager(
      * The set is maintained by [ControlAppPresenceRegistry]; individual sessions decide whether
      * their adapter declares one of those packages and atomically yield or resume their channel.
      */
-    fun updateControlAppPresence(activePackages: Set<String>) {
+    fun updateControlAppPresence(presence: ControllerPresence) {
         val records = synchronized(lifecycleLock) {
             if (closed) return
-            activeControlAppPackages = activePackages.toSet()
+            controllerPresence = presence
             sessions.values.toList()
         }
         records.forEach { record ->
-            record.session.updateControlAppPresence(activePackages)
+            record.session.updateControlAppPresence(presence.packagesFor(record.session.address))
         }
     }
 

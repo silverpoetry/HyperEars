@@ -62,6 +62,7 @@ object ModuleContract {
     private const val EXTRA_ADAPTER_CONTROL_APP_PACKAGES = "adapter_control_app_packages"
     private const val EXTRA_ADAPTER_CONTROL_APP_NAMES = "adapter_control_app_names"
     private const val EXTRA_CAP_BATTERY = "cap_battery"
+    private const val EXTRA_NOISE_WRITABLE = "noise_writable"
     private const val EXTRA_CAP_NOISE = "cap_noise"
     private const val EXTRA_CAP_WIND = "cap_wind"
     private const val EXTRA_CAP_HANDOFF = "cap_handoff"
@@ -88,6 +89,8 @@ object ModuleContract {
     private const val EXTRA_BRIDGE_OBSERVED_AT = "bridge_observed_at"
     private const val EXTRA_CONTROL_APP_PACKAGE = "control_app_package"
     private const val EXTRA_CONTROL_APP_PROCESS = "control_app_process"
+    private const val EXTRA_CHANNEL_ADDRESSES = "controller_channels"
+    private const val EXTRA_CHANNEL_REVISION = "controller_channel_revision"
     private const val EXTRA_CONTROL_APP_TOKEN = "control_app_token"
 
     val stateConsumerPackages = setOf(
@@ -180,13 +183,20 @@ object ModuleContract {
         packageName: String,
         processName: String,
         token: IBinder,
+        channels: ControllerChannels? = null,
     ): Intent = Intent(ACTION_CONTROL_APP_REGISTER)
         .setPackage(BLUETOOTH_PACKAGE)
         .putExtra(EXTRA_CONTROL_APP_PACKAGE, packageName)
         .putExtra(EXTRA_CONTROL_APP_PROCESS, processName)
         // Intent.getExtras() returns a defensive copy on current Android releases. Build a
         // separate Bundle and merge it through putExtras so the Binder is written to the Intent.
-        .putExtras(Bundle().apply { putBinder(EXTRA_CONTROL_APP_TOKEN, token) })
+        .putExtras(Bundle().apply {
+            putBinder(EXTRA_CONTROL_APP_TOKEN, token)
+            if (channels != null) {
+                putStringArray(EXTRA_CHANNEL_ADDRESSES, channels.addresses.toTypedArray())
+                putLong(EXTRA_CHANNEL_REVISION, channels.revision)
+            }
+        })
 
     /**
      * Broadcast delivery options for a controller-process registration.
@@ -221,10 +231,16 @@ object ModuleContract {
             null
         }
 
+    data class ControllerChannels(val revision: Long, val addresses: Set<String>) {
+        fun supersedes(previous: ControllerChannels?): Boolean =
+            previous == null || revision > previous.revision
+    }
+
     data class ControlAppRegistration(
         val packageName: String,
         val processName: String,
         val token: IBinder,
+        val channels: ControllerChannels? = null,
     )
 
     fun Intent.readControlAppRegistration(): ControlAppRegistration? {
@@ -236,7 +252,15 @@ object ModuleContract {
             ?.takeIf(String::isNotBlank)
             ?: return null
         val token = extras?.getBinder(EXTRA_CONTROL_APP_TOKEN) ?: return null
-        return ControlAppRegistration(packageName, processName, token)
+        val channels = if (hasExtra(EXTRA_CHANNEL_ADDRESSES)) {
+            val addresses = getStringArrayExtra(EXTRA_CHANNEL_ADDRESSES) ?: return null
+            val revision = getLongExtra(EXTRA_CHANNEL_REVISION, -1)
+            if (revision < 0 || addresses.size > 32 ||
+                addresses.any { !android.bluetooth.BluetoothAdapter.checkBluetoothAddress(it) }
+            ) return null
+            ControllerChannels(revision, addresses.toSet())
+        } else null
+        return ControlAppRegistration(packageName, processName, token, channels)
     }
 
     /**
@@ -290,6 +314,7 @@ object ModuleContract {
                 adapter.controlApps.map(ControlAppSpec::displayName).toTypedArray(),
             )
             putExtra(EXTRA_CAP_BATTERY, adapter.capabilities.battery)
+            putExtra(EXTRA_NOISE_WRITABLE, adapter.noiseControlWritable)
             putExtra(EXTRA_CAP_NOISE, adapter.capabilities.noiseControl)
             putExtra(EXTRA_CAP_WIND, adapter.capabilities.windNoiseControl)
             putExtra(EXTRA_CAP_HANDOFF, adapter.capabilities.audioHandoff)
@@ -444,6 +469,7 @@ object ModuleContract {
                 findDevice = getBooleanExtra(EXTRA_CAP_FIND, false),
             ),
             supportedNoiseModes = modes,
+            noiseControlWritable = getBooleanExtra(EXTRA_NOISE_WRITABLE, true),
             presentationId = getStringExtra(EXTRA_ADAPTER_PRESENTATION)
                 ?.takeIf(String::isNotBlank)
                 ?.let(::MiLinkCardPresentationId),

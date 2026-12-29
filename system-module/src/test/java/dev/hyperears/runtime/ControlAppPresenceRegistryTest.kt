@@ -12,7 +12,7 @@ class ControlAppPresenceRegistryTest {
     private val changes = mutableListOf<Set<String>>()
     private val queries = mutableListOf<String>()
     private val registry = ControlAppPresenceRegistry(
-        onChanged = { changes += it },
+        onChanged = { changes += it.packagesFor("AA") },
         isUidOwner = { uid, name -> uid == 123 && name == owner },
         sendQuery = { queries += it },
     )
@@ -50,6 +50,20 @@ class ControlAppPresenceRegistryTest {
         registry.close()
         assertTrue(main.recipients.isEmpty())
         assertTrue(registry.activePackages().isEmpty())
+    }
+
+    @Test
+    fun sameProcessChangingDevicesUpdatesOnlyTheMatchingAddress() {
+        val process = ProcessToken()
+        fun report(revision: Long, address: String) {
+            val channels = dev.hyperears.bridge.ModuleContract.ControllerChannels(revision, setOf(address))
+            assertTrue(registry.register(ControlAppRegistration(owner, owner, process.token, channels), owner, 123))
+        }
+        report(1, "AA")
+        report(2, "BB")
+        report(1, "AA")
+        assertEquals(listOf(setOf(owner), emptySet()), changes)
+        registry.close()
     }
 
     private class ProcessToken {
