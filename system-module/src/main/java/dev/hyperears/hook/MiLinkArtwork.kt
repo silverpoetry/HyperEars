@@ -8,6 +8,7 @@ import android.os.Looper
 import android.view.View
 import android.widget.ImageView
 import androidx.core.graphics.drawable.toDrawable
+import androidx.core.view.OneShotPreDrawListener
 import dev.hyperears.bridge.ModuleRuntimeGate
 import dev.hyperears.integration.ControlOwnership
 import dev.hyperears.integration.EarbudState
@@ -21,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 
 internal fun EarbudState.miLinkAppearance(settings: ModuleSettings): HeadsetAppearance? {
@@ -39,6 +41,7 @@ internal class MiLinkArtwork(
     private val requests = mutableMapOf<String, HeadsetAppearance>()
     private val images = mutableMapOf<String, Bitmap>()
     private val bindings = WeakHashMap<ImageView, Binding>()
+    private val pendingDetails = WeakHashMap<View, WeakReference<OneShotPreDrawListener>>()
     private val viewIds = mutableMapOf<String, Int>()
     private var provider = false
 
@@ -154,15 +157,20 @@ internal class MiLinkArtwork(
         images[key]?.let { binding.show(image, it) }
     }
 
-    // The host reselects an integer drawable on every service refresh. Read the bound device
-    // again after that setter runs, so a recycled detail never inherits a previous device's tint.
+    // The selector returns a resource ID before the host writes it. Restore the current device
+    // artwork after that write but before drawing, even when several updates share one frame.
     private fun hookDetailRefresh(hooks: HookContext, target: MiLinkArtworkTargets.Detail) {
         val (selector, info, deviceId) = target
         hooks.hookAfter(selector) {
             val root = instance as? View ?: return@hookAfter
-            main.post {
-                val address = runCatching { info.invoke(root)?.let { deviceId.get(it) as? String } }.getOrNull()
-                bind(root, address)
+            onMain {
+                pendingDetails.remove(root)?.get()?.removeListener()
+                val listener = OneShotPreDrawListener.add(root) {
+                    pendingDetails.remove(root)
+                    val address = runCatching { info.invoke(root)?.let { deviceId.get(it) as? String } }.getOrNull()
+                    bind(root, address)
+                }
+                pendingDetails[root] = WeakReference(listener)
             }
         }
     }
