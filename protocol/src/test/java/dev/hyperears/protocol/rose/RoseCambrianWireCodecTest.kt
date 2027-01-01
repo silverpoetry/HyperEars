@@ -66,6 +66,17 @@ class RoseCambrianWireCodecTest {
     }
 
     @Test
+    fun decodesGameModeRepliesAndEncodesCapturedWrites() {
+        assertArrayEquals(hex("FF 00 02 0E 01 AA"), RoseCambrianWireCodec.setGameMode(true))
+        assertArrayEquals(hex("FF 00 02 0E 00 AA"), RoseCambrianWireCodec.setGameMode(false))
+        val decoder = RoseCambrianWireCodec.Decoder()
+        assertEquals(
+            listOf(State.GameMode(true), State.GameMode(false)),
+            decoder.offer(hex("DD 00 02 0E 01 AA DD 00 02 0E 00 AA")),
+        )
+    }
+
+    @Test
     fun decodesAllFourCapturedNoiseValues() {
         val decoder = RoseCambrianWireCodec.Decoder()
         assertEquals(

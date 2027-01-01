@@ -68,6 +68,7 @@ fun HyperEarsApp(
     onRefresh: () -> Unit,
     onSetNoiseMode: (address: String, sessionToken: String, mode: NoiseMode) -> Unit,
     onSetTransparencyLevel: (address: String, sessionToken: String, level: RoseCambrianTransparencyLevel) -> Unit,
+    onSetGameMode: (address: String, sessionToken: String, enabled: Boolean) -> Unit,
     onRequestSessionHistory: (address: String, sessionToken: String) -> Unit,
     onDashboardVisibilityChanged: (Boolean) -> Unit,
     settings: StateFlow<ModuleSettings>,
@@ -101,11 +102,11 @@ fun HyperEarsApp(
                             when (uiPreferences.style) {
                                 UiStyle.MIUIX -> MiuixDashboardScreen(
                                     dashboard, onRefresh, onSetNoiseMode, onSetTransparencyLevel,
-                                    onRequestSessionHistory, onFinish, inset,
+                                    onSetGameMode, onRequestSessionHistory, onFinish, inset,
                                 )
                                 UiStyle.MATERIAL3 -> DashboardScreen(
                                     dashboard, onRefresh, onSetNoiseMode, onSetTransparencyLevel,
-                                    onRequestSessionHistory, onFinish, inset,
+                                    onSetGameMode, onRequestSessionHistory, onFinish, inset,
                                 )
                             }
                         }

@@ -18,6 +18,7 @@ class RoseCambrianAdapterTest {
     private val noise = byteArrayOf(0xdd.toByte(), 0, 2, 9, 3, 0xaa.toByte())
     private val battery = byteArrayOf(0xdd.toByte(), 0, 4, 12, 0, 0, 92, 0xaa.toByte())
     private val transparencyStandard = byteArrayOf(0xdd.toByte(), 0, 2, 0x2d, 2, 0xaa.toByte())
+    private val gameModeOn = byteArrayOf(0xdd.toByte(), 0, 2, 0x0e, 1, 0xaa.toByte())
 
     @Test
     fun exactHeadphonePrecedesSharedServiceWithoutClaimingOtherNames() {
@@ -80,6 +81,28 @@ class RoseCambrianAdapterTest {
             assertTrue(write.accepted)
             assertArrayEquals(
                 byteArrayOf(0xff.toByte(), 0, 2, 0x2d, wire.toByte(), 0xaa.toByte()),
+                write.commands.single(),
+            )
+            assertArrayEquals(RoseCambrianWireCodec.queryStatus(), write.readback.single())
+        }
+    }
+
+    @Test
+    fun unlocksGameModeOnlyAfterValidReportAndWritesCapturedFrame() {
+        val adapter = RoseCambrianAdapter()
+        adapter.beginHandshake()
+        adapter.receive(noise + battery)
+        assertNull(adapter.runtimeState().features.get<RoseCambrianGameModeFeatureState>())
+        assertFalse(adapter.executeControl(RoseCambrianSetGameModeRequest(true)).accepted)
+
+        val result = adapter.receive(gameModeOn)
+        assertTrue(result.stateChanged)
+        assertTrue(adapter.runtimeState().features.get<RoseCambrianGameModeFeatureState>()?.enabled == true)
+        for (enabled in listOf(true, false)) {
+            val write = adapter.executeControl(RoseCambrianSetGameModeRequest(enabled))
+            assertTrue(write.accepted)
+            assertArrayEquals(
+                byteArrayOf(0xff.toByte(), 0, 2, 0x0e, if (enabled) 1 else 0, 0xaa.toByte()),
                 write.commands.single(),
             )
             assertArrayEquals(RoseCambrianWireCodec.queryStatus(), write.readback.single())

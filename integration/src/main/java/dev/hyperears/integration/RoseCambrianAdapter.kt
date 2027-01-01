@@ -25,11 +25,18 @@ class RoseCambrianAdapter : RoseEarbudAdapter() {
     override val miLinkCardPresentationId: MiLinkCardPresentationId?
         get() = PRESENTATION_ID.takeIf { effectiveCapabilities().noiseControl }
     override val featureStateContract = StandardDeviceFeatureStateContract.extending { _, state ->
-        state is RoseCambrianTransparencyFeatureState
+        state is RoseCambrianTransparencyFeatureState || state is RoseCambrianGameModeFeatureState
     }
     override val controlRequestContract = StandardControlRequestContract.extending { adapter, request ->
-        request is RoseCambrianControlRequest.SetTransparencyLevel &&
-            adapter.runtimeState().features.get<RoseCambrianTransparencyFeatureState>() != null
+        when (request) {
+            is RoseCambrianControlRequest.SetTransparencyLevel ->
+                adapter.runtimeState().features.get<RoseCambrianTransparencyFeatureState>() != null
+
+            is RoseCambrianSetGameModeRequest ->
+                adapter.runtimeState().features.get<RoseCambrianGameModeFeatureState>() != null
+
+            else -> false
+        }
     }
     override val transports: List<EarbudTransportSpec> = listOf(
         RfcommEndpointSpec.ServiceUuid(
@@ -45,6 +52,7 @@ class RoseCambrianAdapter : RoseEarbudAdapter() {
     override fun onProtocolReset() {
         super.onProtocolReset()
         removeFeatureState(RoseCambrianTransparencyFeatureState.FEATURE_ID)
+        removeFeatureState(RoseCambrianGameModeFeatureState.FEATURE_ID)
     }
 
     companion object {
@@ -77,13 +85,18 @@ private class RoseCambrianSession : ProtocolSession {
             RoseCambrianWireCodec.setTransparencyLevel(request.level.toWireLevel()),
         )
 
+        request is RoseCambrianSetGameModeRequest -> listOf(
+            RoseCambrianWireCodec.setGameMode(request.enabled),
+        )
+
         else -> emptyList()
     }
 
     override fun readback(request: ControlRequest): List<ByteArray> = when {
         request === StandardControlRequest.Refresh -> emptyList()
         request is StandardControlRequest.SetNoiseMode ||
-            request is RoseCambrianControlRequest.SetTransparencyLevel ->
+            request is RoseCambrianControlRequest.SetTransparencyLevel ||
+            request is RoseCambrianSetGameModeRequest ->
             listOf(RoseCambrianWireCodec.queryStatus())
 
         else -> emptyList()
@@ -132,6 +145,14 @@ private class RoseCambrianSession : ProtocolSession {
                                 RoseCambrianTransparencyFeatureState(
                                     state.level.toDomainLevel(),
                                 ),
+                            ),
+                        )
+                    }
+
+                    is RoseCambrianWireCodec.State.GameMode -> {
+                        add(
+                            ProtocolEvent.FeatureStateChanged(
+                                RoseCambrianGameModeFeatureState(state.enabled),
                             ),
                         )
                     }

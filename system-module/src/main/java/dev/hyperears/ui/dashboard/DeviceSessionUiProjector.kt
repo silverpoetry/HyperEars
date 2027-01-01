@@ -15,6 +15,7 @@ import dev.hyperears.integration.NoiseMode
 import dev.hyperears.integration.PrivateTransportState
 import dev.hyperears.integration.ProtocolHandshakeState
 import dev.hyperears.integration.RoseCambrianAdapter
+import dev.hyperears.integration.RoseCambrianGameModeFeatureState
 import dev.hyperears.integration.RoseCambrianTransparencyFeatureState
 import dev.hyperears.integration.RoseCambrianTransparencyLevel
 import dev.hyperears.integration.SystemProfileState
@@ -35,6 +36,7 @@ data class DeviceSessionUiModel(
     val batteries: List<DeviceBatteryUiModel>,
     val noiseControl: NoiseControlUiModel?,
     val transparencyControl: TransparencyControlUiModel?,
+    val gameModeControl: GameModeControlUiModel?,
     val details: List<DashboardInfoField>,
     val miLinkNodes: List<DeviceIntegrationNodeUiModel>,
     val miLinkObservations: List<DeviceObservationUiModel>,
@@ -102,6 +104,12 @@ data class TransparencyControlUiModel(
     val selectable: Boolean get() = enabled && options.size > 1
 }
 
+/** Low-latency game mode projected from the model adapter's confirmed 0x0E report. */
+data class GameModeControlUiModel(
+    val checked: Boolean,
+    val enabled: Boolean,
+)
+
 object DeviceSessionUiProjector {
     fun project(
         session: DeviceSessionSnapshot,
@@ -122,6 +130,7 @@ object DeviceSessionUiProjector {
             batteries = batteries(session),
             noiseControl = noiseControl(session),
             transparencyControl = transparencyControl(session),
+            gameModeControl = gameModeControl(session),
             details = details(session),
             // Dispatching an update is not evidence that MiLink has consumed it.
             miLinkNodes = listOf(
@@ -238,6 +247,19 @@ object DeviceSessionUiProjector {
             enabled = enabled,
             value = value,
         )
+    }
+
+    private fun gameModeControl(session: DeviceSessionSnapshot): GameModeControlUiModel? {
+        val state = session.state
+        val adapter = state.adapter ?: return null
+        if (adapter.id != RoseCambrianAdapter.ID) return null
+        if (state.lifecycle.controlOwnership != ControlOwnership.MODULE) return null
+        val feature = state.features.get<RoseCambrianGameModeFeatureState>() ?: return null
+        val lifecycle = state.lifecycle
+        val enabled = lifecycle.operational && (
+            !adapter.privateProtocolRequired || lifecycle.privateTransportConnected && lifecycle.protocolReady
+        )
+        return GameModeControlUiModel(checked = feature.enabled, enabled = enabled)
     }
 
     private fun batteries(session: DeviceSessionSnapshot): List<DeviceBatteryUiModel> = buildList {

@@ -2,9 +2,15 @@ package dev.hyperears.hook
 
 import dev.hyperears.integration.NiceHckYuanDaoOrigAdapter
 import dev.hyperears.integration.RoseBudsFeelMk2Adapter
+import dev.hyperears.integration.ControlOwnership
+import dev.hyperears.integration.ControlRequest
+import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.RoseCambrianAdapter
+import dev.hyperears.integration.RoseCambrianGameModeFeatureState
+import dev.hyperears.integration.RoseCambrianSetGameModeRequest
 import dev.hyperears.integration.RoseEarfreeI5Adapter
 import dev.hyperears.integration.RoseLuliXAdapter
+import dev.hyperears.localization.cardText
 
 /** Model-owned registrations reusing the same native MiLink wind-noise accessory contract. */
 internal object RoseLuliXMiLinkCardAdapter : WindNoiseToggleMiLinkCardAdapter(
@@ -22,10 +28,34 @@ internal object RoseBudsFeelMk2MiLinkCardAdapter : WindNoiseToggleMiLinkCardAdap
     modelLabel = "ROSE BudsFeel protocol family",
 )
 
-internal object RoseCambrianMiLinkCardAdapter : WindNoiseToggleMiLinkCardAdapter(
+internal object RoseCambrianMiLinkCardAdapter : NativeAncToggleMiLinkCardAdapter(
     presentationId = RoseCambrianAdapter.PRESENTATION_ID,
     modelLabel = "ROSE CAMBRIAN",
+    toggles = listOf(WindNoiseToggleSpec, RoseCambrianGameModeToggleSpec),
 )
+
+internal object RoseCambrianGameModeToggleSpec : MiLinkToggleSpec {
+    override val label: String get() = cardText("game_mode")
+
+    override fun render(state: EarbudState): MiLinkToggleState {
+        val feature = state.features.get<RoseCambrianGameModeFeatureState>()
+        return MiLinkToggleState(
+            checked = feature?.enabled == true,
+            enabled = state.sessionActive && state.privateChannelConnected && state.handshakeAccepted &&
+                state.lifecycle.controlOwnership == ControlOwnership.MODULE && feature != null,
+            available = feature != null,
+        )
+    }
+
+    override fun request(state: EarbudState, checked: Boolean): ControlRequest? =
+        render(state).let { current ->
+            if (current.enabled && current.checked != checked) {
+                RoseCambrianSetGameModeRequest(checked)
+            } else {
+                null
+            }
+        }
+}
 
 internal object NiceHckOrigMiLinkCardAdapter : WindNoiseToggleMiLinkCardAdapter(
     presentationId = NiceHckYuanDaoOrigAdapter.PRESENTATION_ID,

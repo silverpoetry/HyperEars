@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,6 +57,7 @@ fun DashboardScreen(
     onRefresh: () -> Unit,
     onSetNoiseMode: (address: String, sessionToken: String, mode: NoiseMode) -> Unit,
     onSetTransparencyLevel: (address: String, sessionToken: String, level: RoseCambrianTransparencyLevel) -> Unit,
+    onSetGameMode: (address: String, sessionToken: String, enabled: Boolean) -> Unit,
     onRequestSessionHistory: (address: String, sessionToken: String) -> Unit,
     onFinish: (String, HeadsetFinish) -> Unit,
     bottomContentPadding: Dp = 0.dp,
@@ -96,6 +99,9 @@ fun DashboardScreen(
                     onSetNoiseMode = { mode -> onSetNoiseMode(session.address, session.sessionToken, mode) },
                     onSetTransparencyLevel = { level ->
                         onSetTransparencyLevel(session.address, session.sessionToken, level)
+                    },
+                    onSetGameMode = { enabled ->
+                        onSetGameMode(session.address, session.sessionToken, enabled)
                     },
                 )
             }
@@ -151,6 +157,7 @@ private fun DeviceCard(
     onFinish: (HeadsetFinish) -> Unit,
     onSetNoiseMode: (NoiseMode) -> Unit,
     onSetTransparencyLevel: (RoseCambrianTransparencyLevel) -> Unit,
+    onSetGameMode: (Boolean) -> Unit,
 ) {
     val style = materialDashboardStyle()
     var detail by rememberSaveable(session.sessionToken) { mutableStateOf<DashboardDetail?>(null) }
@@ -171,6 +178,9 @@ private fun DeviceCard(
                         control, style, session.sessionToken, onSetTransparencyLevel,
                     )
                 },
+                gameModeContent = { control ->
+                    MaterialGameModeControl(control, style, onSetGameMode)
+                },
             ) { control, inline ->
                 MaterialModeControl(control, inline, style, session.sessionToken, onSetNoiseMode)
             }
@@ -184,6 +194,37 @@ private fun DeviceCard(
                 DashboardDetailContent(selected, session, style, onRequestHistory, onFinish)
             },
             confirmButton = { TextButton(onClick = { detail = null }) { Text(stringResource(R.string.close_dialog)) } },
+        )
+    }
+}
+
+@Composable
+private fun MaterialGameModeControl(
+    control: GameModeControlUiModel,
+    style: DashboardCardStyle,
+    onToggle: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(64.dp).padding(vertical = 4.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.game_mode_control),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                stringResource(R.string.game_mode_control_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = control.checked,
+            onCheckedChange = { updated -> if (control.enabled) onToggle(updated) },
+            enabled = control.enabled,
         )
     }
 }

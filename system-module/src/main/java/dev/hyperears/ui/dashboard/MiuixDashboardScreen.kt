@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +48,7 @@ import dev.hyperears.ui.theme.isHyperEarsDarkTheme
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassMotion
@@ -59,6 +62,7 @@ fun MiuixDashboardScreen(
     onRefresh: () -> Unit,
     onSetNoiseMode: (address: String, sessionToken: String, mode: NoiseMode) -> Unit,
     onSetTransparencyLevel: (address: String, sessionToken: String, level: RoseCambrianTransparencyLevel) -> Unit,
+    onSetGameMode: (address: String, sessionToken: String, enabled: Boolean) -> Unit,
     onRequestSessionHistory: (address: String, sessionToken: String) -> Unit,
     onFinish: (String, HeadsetFinish) -> Unit,
     bottomContentPadding: Dp = 0.dp,
@@ -87,6 +91,9 @@ fun MiuixDashboardScreen(
                 onSetNoiseMode = { mode -> onSetNoiseMode(session.address, session.sessionToken, mode) },
                 onSetTransparencyLevel = { level ->
                     onSetTransparencyLevel(session.address, session.sessionToken, level)
+                },
+                onSetGameMode = { enabled ->
+                    onSetGameMode(session.address, session.sessionToken, enabled)
                 },
             )
         }
@@ -166,6 +173,7 @@ private fun MiuixDeviceCard(
     onFinish: (HeadsetFinish) -> Unit,
     onSetNoiseMode: (NoiseMode) -> Unit,
     onSetTransparencyLevel: (RoseCambrianTransparencyLevel) -> Unit,
+    onSetGameMode: (Boolean) -> Unit,
 ) {
     val style = miuixDashboardStyle()
     var detail by rememberSaveable(session.sessionToken) { mutableStateOf(DashboardDetail.DEVICE) }
@@ -185,6 +193,9 @@ private fun MiuixDeviceCard(
                     MiuixTransparencyControl(
                         control, style, session.sessionToken, onSetTransparencyLevel,
                     )
+                },
+                gameModeContent = { control ->
+                    MiuixGameModeControl(control, style, onSetGameMode)
                 },
             ) { control, inline ->
                 MiuixModeControl(control, inline, style, session.sessionToken, onSetNoiseMode)
@@ -209,6 +220,35 @@ private fun MiuixDeviceCard(
                 Text(stringResource(R.string.close_dialog))
             }
         }
+    }
+}
+
+@Composable
+private fun MiuixGameModeControl(
+    control: GameModeControlUiModel,
+    style: DashboardCardStyle,
+    onToggle: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            BasicText(
+                stringResource(R.string.game_mode_control),
+                style = style.body.copy(color = style.foreground, fontWeight = FontWeight.Medium),
+            )
+            BasicText(
+                stringResource(R.string.game_mode_control_summary),
+                style = style.annotation.copy(color = style.secondary),
+            )
+        }
+        Switch(
+            checked = control.checked,
+            onCheckedChange = { updated -> if (control.enabled) onToggle(updated) },
+            enabled = control.enabled,
+        )
     }
 }
 

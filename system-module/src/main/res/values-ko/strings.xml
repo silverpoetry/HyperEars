@@ -505,4 +505,6 @@
     <string name="transparency_level_voice">음성 투과</string>
     <string name="transparency_level_comfort">편안한 투과</string>
     <string name="switch_transparency_level">투과 수준 전환</string>
+    <string name="game_mode_control">게임 모드</string>
+    <string name="game_mode_control_summary">지연을 줄이고 사운드 응답을 빠르게</string>
 </resources>

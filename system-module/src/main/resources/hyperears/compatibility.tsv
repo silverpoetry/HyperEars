@@ -50,7 +50,7 @@ furina-endless-budsfeel	@roseselsa	Furina Endless Solo of Solitude	-	furina-endl
 rose-luli-x-gatt	@roseselsa	@rose_ceramics_x	-	rose-luli-x-gatt	TWS	VERIFIED	SYSTEM	modes_wind	rose-ceramics-x-protocol.md	DIRECT
 rose-luli-ultra-budsfeel	@roseselsa	@rose_ceramics_ultra	-	rose-luli-ultra-budsfeel	TWS	VERIFIED	COMPONENT	modes_wind	compatibility.md	DIRECT
 rose-budsfeel-mk2	@roseselsa	ROSE BudsFeel MK2	-	rose-budsfeel-mk2	TWS	PUBLIC_IMPLEMENTATION	COMPONENT	modes_wind	compatibility.md	DIRECT
-rose-cambrian	@roseselsa	ROSE CAMBRIAN	寒武纪|CAMBRIAN	rose-cambrian	HEADPHONES	VERIFIED	DEVICE	modes_wind	rose-cambrian-protocol.md	DIRECT
+rose-cambrian	@roseselsa	ROSE CAMBRIAN	寒武纪|CAMBRIAN	rose-cambrian	HEADPHONES	VERIFIED	DEVICE	modes_wind_game	rose-cambrian-protocol.md	DIRECT
 rose-earfree-protocol-family	@roseselsa	@earfree_earfeel_budsfeel_product_lines	-	rose-earfree-protocol-family,rose-budsfeel-protocol-family	TWS	FAMILY_PROBE	COMPONENT	modes_wind	compatibility.md	AUTO_BRAND
 roseselsa-family	@roseselsa	@other_roseselsa_rose_headsets	-	roseselsa-family	MIXED	STANDARD_FALLBACK	SYSTEM	none	compatibility.md	BRAND
 nicehck-yuandao-orig-in	NiceHCK / YuanDao	NiceHCK YuanDao OriG in	原道	nicehck-yuandao-orig-in	TWS	PUBLIC_IMPLEMENTATION	COMPONENT	modes_wind	compatibility.md	DIRECT

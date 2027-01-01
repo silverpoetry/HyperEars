@@ -505,4 +505,6 @@
     <string name="transparency_level_voice">音声強調透過</string>
     <string name="transparency_level_comfort">快適透過</string>
     <string name="switch_transparency_level">外音取り込みレベルを切り替え</string>
+    <string name="game_mode_control">ゲームモード</string>
+    <string name="game_mode_control_summary">遅延を低減し、音声応答を高速化</string>
 </resources>

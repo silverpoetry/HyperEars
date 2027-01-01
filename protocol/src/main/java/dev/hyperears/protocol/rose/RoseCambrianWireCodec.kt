@@ -31,6 +31,7 @@ object RoseCambrianWireCodec {
         data class Battery(val percent: Int) : State
         data class Noise(val mode: NoiseMode) : State
         data class Transparency(val level: TransparencyLevel) : State
+        data class GameMode(val enabled: Boolean) : State
     }
 
     /** Full status query captured from HyperEars and answered by CAMBRIAN. */
@@ -57,6 +58,16 @@ object RoseCambrianWireCodec {
         0x02,
         0x2D,
         level.value.toByte(),
+        TERMINATOR,
+    )
+
+    /** Captured low-latency game mode write: `FF 00 02 0E <enabled> AA`. */
+    fun setGameMode(enabled: Boolean): ByteArray = byteArrayOf(
+        REQUEST_MARKER,
+        0x00,
+        0x02,
+        0x0E,
+        if (enabled) 0x01 else 0x00,
         TERMINATOR,
     )
 
@@ -157,6 +168,16 @@ object RoseCambrianWireCodec {
                     null
                 }
 
+                GAME_MODE_TAG -> if (end - start == 2) {
+                    when (frame[start + 1]) {
+                        0 -> State.GameMode(false)
+                        1 -> State.GameMode(true)
+                        else -> null
+                    }
+                } else {
+                    null
+                }
+
                 else -> null
             }
         }
@@ -171,6 +192,7 @@ object RoseCambrianWireCodec {
             private const val TERMINATOR: Int = 0xAA
             private const val NOISE_TAG: Int = 0x09
             private const val BATTERY_TAG: Int = 0x0C
+            private const val GAME_MODE_TAG: Int = 0x0E
             private const val TRANSPARENCY_TAG: Int = 0x2D
             private const val BATTERY_PERCENT_MASK: Int = 0x7F
         }

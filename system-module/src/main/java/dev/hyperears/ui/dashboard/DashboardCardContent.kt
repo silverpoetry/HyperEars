@@ -96,6 +96,7 @@ internal fun DashboardDeviceContent(
     style: DashboardCardStyle,
     onShowDetail: (DashboardDetail) -> Unit,
     levelContent: @Composable (TransparencyControlUiModel) -> Unit = {},
+    gameModeContent: @Composable (GameModeControlUiModel) -> Unit = {},
     modeContent: @Composable (NoiseControlUiModel, Boolean) -> Unit,
 ) {
     Column {
@@ -116,7 +117,7 @@ internal fun DashboardDeviceContent(
             }
         }
         Spacer(Modifier.height(16.dp))
-        DashboardReadings(session, style, modeContent, levelContent)
+        DashboardReadings(session, style, modeContent, levelContent, gameModeContent)
         Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(style.divider))
         Row(
@@ -265,6 +266,7 @@ private fun DashboardReadings(
     style: DashboardCardStyle,
     modeContent: @Composable (NoiseControlUiModel, Boolean) -> Unit,
     levelContent: @Composable (TransparencyControlUiModel) -> Unit,
+    gameModeContent: @Composable (GameModeControlUiModel) -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -310,6 +312,10 @@ private fun DashboardReadings(
         session.transparencyControl?.let { control ->
             Spacer(Modifier.height(4.dp))
             levelContent(control)
+        }
+        session.gameModeControl?.let { control ->
+            Spacer(Modifier.height(4.dp))
+            gameModeContent(control)
         }
     }
 }

@@ -505,4 +505,6 @@
     <string name="transparency_level_voice">人聲通透</string>
     <string name="transparency_level_comfort">舒適通透</string>
     <string name="switch_transparency_level">切換通透等級</string>
+    <string name="game_mode_control">遊戲模式</string>
+    <string name="game_mode_control_summary">降低延遲，聲音回應更快速</string>
 </resources>
