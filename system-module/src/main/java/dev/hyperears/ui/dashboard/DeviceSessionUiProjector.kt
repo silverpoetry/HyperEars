@@ -14,6 +14,10 @@ import dev.hyperears.integration.HeadsetFormFactor
 import dev.hyperears.integration.NoiseMode
 import dev.hyperears.integration.PrivateTransportState
 import dev.hyperears.integration.ProtocolHandshakeState
+import dev.hyperears.integration.RoseCambrianAdapter
+import dev.hyperears.integration.RoseCambrianGameModeFeatureState
+import dev.hyperears.integration.RoseCambrianTransparencyFeatureState
+import dev.hyperears.integration.RoseCambrianTransparencyLevel
 import dev.hyperears.integration.SystemProfileState
 import dev.hyperears.integration.TransportKind
 import dev.hyperears.localization.localizedText
@@ -31,6 +35,8 @@ data class DeviceSessionUiModel(
     val connection: DeviceConnectionUiModel,
     val batteries: List<DeviceBatteryUiModel>,
     val noiseControl: NoiseControlUiModel?,
+    val transparencyControl: TransparencyControlUiModel?,
+    val gameModeControl: GameModeControlUiModel?,
     val details: List<DashboardInfoField>,
     val miLinkNodes: List<DeviceIntegrationNodeUiModel>,
     val miLinkObservations: List<DeviceObservationUiModel>,
@@ -83,6 +89,27 @@ data class NoiseControlUiModel(
     val selectable: Boolean get() = enabled && supportedModes.size > 1
 }
 
+data class TransparencyLevelOptionUiModel(
+    val level: RoseCambrianTransparencyLevel,
+    val label: String,
+)
+
+/** Transparency effect level projected from the model adapter's confirmed 0x2D report. */
+data class TransparencyControlUiModel(
+    val options: List<TransparencyLevelOptionUiModel>,
+    val selectedLevel: RoseCambrianTransparencyLevel?,
+    val enabled: Boolean,
+    val value: String,
+) {
+    val selectable: Boolean get() = enabled && options.size > 1
+}
+
+/** Low-latency game mode projected from the model adapter's confirmed 0x0E report. */
+data class GameModeControlUiModel(
+    val checked: Boolean,
+    val enabled: Boolean,
+)
+
 object DeviceSessionUiProjector {
     fun project(
         session: DeviceSessionSnapshot,
@@ -102,6 +129,8 @@ object DeviceSessionUiProjector {
             connection = connection(session),
             batteries = batteries(session),
             noiseControl = noiseControl(session),
+            transparencyControl = transparencyControl(session),
+            gameModeControl = gameModeControl(session),
             details = details(session),
             // Dispatching an update is not evidence that MiLink has consumed it.
             miLinkNodes = listOf(
@@ -190,6 +219,49 @@ object DeviceSessionUiProjector {
         )
     }
 
+    private fun transparencyControl(session: DeviceSessionSnapshot): TransparencyControlUiModel? {
+        val state = session.state
+        val adapter = state.adapter ?: return null
+        if (adapter.id != RoseCambrianAdapter.ID) return null
+        if (state.lifecycle.controlOwnership != ControlOwnership.MODULE) return null
+        val feature = state.features.get<RoseCambrianTransparencyFeatureState>() ?: return null
+        val lifecycle = state.lifecycle
+        val enabled = lifecycle.operational && (
+            !adapter.privateProtocolRequired || lifecycle.privateTransportConnected && lifecycle.protocolReady
+        )
+        val options = RoseCambrianTransparencyLevel.entries.map { level ->
+            TransparencyLevelOptionUiModel(level, level.displayName())
+        }
+        val value = when {
+            enabled -> feature.level.displayName()
+            lifecycle.systemProfile == SystemProfileState.DISCONNECTED -> localizedText(R.string.disconnected)
+            lifecycle.privateTransport == PrivateTransportState.RECOVERING -> localizedText(R.string.restoring)
+            lifecycle.privateTransport == PrivateTransportState.DORMANT -> localizedText(R.string.dormant)
+            lifecycle.protocolHandshake == ProtocolHandshakeState.REJECTED -> localizedText(R.string.unavailable)
+            lifecycle.privateTransport != PrivateTransportState.CONNECTED -> localizedText(R.string.connecting)
+            else -> localizedText(R.string.confirming)
+        }
+        return TransparencyControlUiModel(
+            options = options,
+            selectedLevel = feature.level,
+            enabled = enabled,
+            value = value,
+        )
+    }
+
+    private fun gameModeControl(session: DeviceSessionSnapshot): GameModeControlUiModel? {
+        val state = session.state
+        val adapter = state.adapter ?: return null
+        if (adapter.id != RoseCambrianAdapter.ID) return null
+        if (state.lifecycle.controlOwnership != ControlOwnership.MODULE) return null
+        val feature = state.features.get<RoseCambrianGameModeFeatureState>() ?: return null
+        val lifecycle = state.lifecycle
+        val enabled = lifecycle.operational && (
+            !adapter.privateProtocolRequired || lifecycle.privateTransportConnected && lifecycle.protocolReady
+        )
+        return GameModeControlUiModel(checked = feature.enabled, enabled = enabled)
+    }
+
     private fun batteries(session: DeviceSessionSnapshot): List<DeviceBatteryUiModel> = buildList {
         val state = session.state
         val adapter = state.adapter
@@ -249,6 +321,14 @@ object DeviceSessionUiProjector {
         add(DashboardInfoField(localizedText(R.string.session_token), session.sessionToken))
     }
 }
+
+private fun RoseCambrianTransparencyLevel.displayName(): String = localizedText(
+    when (this) {
+        RoseCambrianTransparencyLevel.STANDARD -> R.string.transparency_level_standard
+        RoseCambrianTransparencyLevel.VOICE -> R.string.transparency_level_voice
+        RoseCambrianTransparencyLevel.COMFORT -> R.string.transparency_level_comfort
+    },
+)
 
 private fun BatteryReading.metric(label: String, cached: Boolean = false) = DeviceBatteryUiModel(
     label = label,

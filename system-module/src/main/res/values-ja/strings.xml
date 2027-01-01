@@ -500,4 +500,11 @@
     <string name="source_behavior">動作の比較</string>
     <string name="source_sdk">認証処理の出典</string>
     <string name="source_model">型番の照合</string>
+    <string name="transparency_level">外音取り込みレベル</string>
+    <string name="transparency_level_standard">標準透過</string>
+    <string name="transparency_level_voice">音声強調透過</string>
+    <string name="transparency_level_comfort">快適透過</string>
+    <string name="switch_transparency_level">外音取り込みレベルを切り替え</string>
+    <string name="game_mode_control">ゲームモード</string>
+    <string name="game_mode_control_summary">遅延を低減し、音声応答を高速化</string>
 </resources>

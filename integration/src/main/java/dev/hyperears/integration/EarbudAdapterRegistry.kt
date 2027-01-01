@@ -121,6 +121,7 @@ object EarbudAdapterRegistry {
         add(Registration(roseGroup, RoseLuliXAdapter.definition))
         add(Registration(roseGroup, RoseLuliUltraAdapter.definition))
         add(Registration(roseGroup, RoseEarfreeI5Adapter.definition))
+        add(Registration(roseGroup, RoseCambrianAdapter.definition))
         add(Registration(roseGroup, RoseEarfreeProtocolFamilyAdapter.definition))
         add(Registration(roseGroup, RoseBudsFeelMk2Adapter.definition))
         add(Registration(roseGroup, RoseBudsFeelProtocolFamilyAdapter.definition))

@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hyperears.R
 import dev.hyperears.integration.EarbudAdapterRegistry
 import dev.hyperears.integration.NoiseMode
+import dev.hyperears.integration.RoseCambrianTransparencyLevel
 import dev.hyperears.root.RootAction
 import dev.hyperears.root.RootActionState
 import dev.hyperears.settings.HeadsetFinish
@@ -66,6 +67,8 @@ fun HyperEarsApp(
     runtime: StateFlow<DashboardRuntimeState>,
     onRefresh: () -> Unit,
     onSetNoiseMode: (address: String, sessionToken: String, mode: NoiseMode) -> Unit,
+    onSetTransparencyLevel: (address: String, sessionToken: String, level: RoseCambrianTransparencyLevel) -> Unit,
+    onSetGameMode: (address: String, sessionToken: String, enabled: Boolean) -> Unit,
     onRequestSessionHistory: (address: String, sessionToken: String) -> Unit,
     onDashboardVisibilityChanged: (Boolean) -> Unit,
     settings: StateFlow<ModuleSettings>,
@@ -98,10 +101,12 @@ fun HyperEarsApp(
                             }
                             when (uiPreferences.style) {
                                 UiStyle.MIUIX -> MiuixDashboardScreen(
-                                    dashboard, onRefresh, onSetNoiseMode, onRequestSessionHistory, onFinish, inset,
+                                    dashboard, onRefresh, onSetNoiseMode, onSetTransparencyLevel,
+                                    onSetGameMode, onRequestSessionHistory, onFinish, inset,
                                 )
                                 UiStyle.MATERIAL3 -> DashboardScreen(
-                                    dashboard, onRefresh, onSetNoiseMode, onRequestSessionHistory, onFinish, inset,
+                                    dashboard, onRefresh, onSetNoiseMode, onSetTransparencyLevel,
+                                    onSetGameMode, onRequestSessionHistory, onFinish, inset,
                                 )
                             }
                         }

@@ -95,6 +95,8 @@ internal fun DashboardDeviceContent(
     session: DeviceSessionUiModel,
     style: DashboardCardStyle,
     onShowDetail: (DashboardDetail) -> Unit,
+    levelContent: @Composable (TransparencyControlUiModel) -> Unit = {},
+    gameModeContent: @Composable (GameModeControlUiModel) -> Unit = {},
     modeContent: @Composable (NoiseControlUiModel, Boolean) -> Unit,
 ) {
     Column {
@@ -115,7 +117,7 @@ internal fun DashboardDeviceContent(
             }
         }
         Spacer(Modifier.height(16.dp))
-        DashboardReadings(session, style, modeContent)
+        DashboardReadings(session, style, modeContent, levelContent, gameModeContent)
         Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(style.divider))
         Row(
@@ -263,6 +265,8 @@ private fun DashboardReadings(
     session: DeviceSessionUiModel,
     style: DashboardCardStyle,
     modeContent: @Composable (NoiseControlUiModel, Boolean) -> Unit,
+    levelContent: @Composable (TransparencyControlUiModel) -> Unit,
+    gameModeContent: @Composable (GameModeControlUiModel) -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -304,6 +308,14 @@ private fun DashboardReadings(
                 Spacer(Modifier.height(4.dp))
                 modeContent(control, false)
             }
+        }
+        session.transparencyControl?.let { control ->
+            Spacer(Modifier.height(4.dp))
+            levelContent(control)
+        }
+        session.gameModeControl?.let { control ->
+            Spacer(Modifier.height(4.dp))
+            gameModeContent(control)
         }
     }
 }
@@ -409,6 +421,54 @@ internal fun DashboardModeValue(
     }
 }
 
+
+/** Renderer-neutral value row for the model-confirmed transparency effect level. */
+@Composable
+internal fun DashboardTransparencyValue(
+    control: TransparencyControlUiModel,
+    style: DashboardCardStyle,
+    onClick: () -> Unit,
+) {
+    val modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        .clickable(
+            enabled = control.selectable,
+            role = Role.Button,
+            onClickLabel = stringResource(R.string.switch_transparency_level),
+            onClick = onClick,
+        )
+    val color = if (control.enabled) style.accent else style.secondary
+    Row(
+        modifier = modifier.padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(
+            stringResource(R.string.transparency_level),
+            style = style.body.copy(color = style.secondary),
+            modifier = Modifier.weight(1f),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Crossfade(
+                targetState = control.value,
+                animationSpec = InterfaceMotion.effects(style.uiStyle),
+                label = "transparency level",
+            ) { value ->
+                BasicText(
+                    value,
+                    style = style.body.copy(color = color, fontWeight = FontWeight.Medium),
+                )
+            }
+            if (control.selectable) {
+                Image(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(color),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun StatusDot(color: Color) {

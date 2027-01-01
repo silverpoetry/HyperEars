@@ -29,6 +29,12 @@ import dev.hyperears.diagnostics.DiagnosticLogExporter
 import dev.hyperears.integration.ControlOwnership
 import dev.hyperears.integration.EarbudState
 import dev.hyperears.integration.NoiseMode
+import dev.hyperears.integration.RoseCambrianAdapter
+import dev.hyperears.integration.RoseCambrianGameModeFeatureState
+import dev.hyperears.integration.RoseCambrianSetGameModeRequest
+import dev.hyperears.integration.RoseCambrianControlRequest
+import dev.hyperears.integration.RoseCambrianTransparencyFeatureState
+import dev.hyperears.integration.RoseCambrianTransparencyLevel
 import dev.hyperears.integration.StandardControlRequest
 import dev.hyperears.localization.localizedText
 import dev.hyperears.root.RootAction
@@ -210,6 +216,8 @@ class MainActivity : ComponentActivity() {
                                 sessionCollection.value.sessions.values.forEach(::sendRefreshControl)
                             },
                             onSetNoiseMode = ::sendNoiseModeControl,
+                            onSetTransparencyLevel = ::sendTransparencyLevelControl,
+                            onSetGameMode = ::sendGameModeControl,
                             onDashboardVisibilityChanged = ::onDashboardVisibilityChanged,
                             settings = settings,
                             autoCheckUpdates = autoCheckUpdates,
@@ -299,6 +307,62 @@ class MainActivity : ComponentActivity() {
         sendBroadcast(
             ModuleContract.control(
                 StandardControlRequest.SetNoiseMode(mode),
+                address,
+                sessionToken,
+            ).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+        )
+    }
+
+    private fun sendTransparencyLevelControl(
+        address: String,
+        sessionToken: String,
+        level: RoseCambrianTransparencyLevel,
+    ) {
+        val session = sessionCollection.value.sessions.values.firstOrNull { snapshot ->
+            snapshot.sessionToken == sessionToken &&
+                snapshot.state.address.equals(address, ignoreCase = true)
+        } ?: return
+        val state = session.state
+        val adapter = state.adapter ?: return
+        if (
+            !state.connected ||
+            state.lifecycle.controlOwnership != ControlOwnership.MODULE ||
+            adapter.id != RoseCambrianAdapter.ID ||
+            state.features.get<RoseCambrianTransparencyFeatureState>() == null
+        ) {
+            return
+        }
+        sendBroadcast(
+            ModuleContract.control(
+                RoseCambrianControlRequest.SetTransparencyLevel(level),
+                address,
+                sessionToken,
+            ).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+        )
+    }
+
+    private fun sendGameModeControl(
+        address: String,
+        sessionToken: String,
+        enabled: Boolean,
+    ) {
+        val session = sessionCollection.value.sessions.values.firstOrNull { snapshot ->
+            snapshot.sessionToken == sessionToken &&
+                snapshot.state.address.equals(address, ignoreCase = true)
+        } ?: return
+        val state = session.state
+        val adapter = state.adapter ?: return
+        if (
+            !state.connected ||
+            state.lifecycle.controlOwnership != ControlOwnership.MODULE ||
+            adapter.id != RoseCambrianAdapter.ID ||
+            state.features.get<RoseCambrianGameModeFeatureState>() == null
+        ) {
+            return
+        }
+        sendBroadcast(
+            ModuleContract.control(
+                RoseCambrianSetGameModeRequest(enabled),
                 address,
                 sessionToken,
             ).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),

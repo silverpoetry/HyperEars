@@ -72,6 +72,7 @@ internal object MiLinkCardAdapterRegistry {
         RoseLuliXMiLinkCardAdapter,
         RoseEarfreeI5MiLinkCardAdapter,
         RoseBudsFeelMk2MiLinkCardAdapter,
+        RoseCambrianMiLinkCardAdapter,
         NiceHckOrigMiLinkCardAdapter,
         BoseQuietComfortMiLinkCardAdapter,
         BoseAnrMiLinkCardAdapter,

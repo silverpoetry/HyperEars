@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import dev.hyperears.R
 import dev.hyperears.settings.HeadsetFinish
 import dev.hyperears.integration.NoiseMode
+import dev.hyperears.integration.RoseCambrianTransparencyLevel
 import dev.hyperears.ui.components.HyperEarsPage
 import dev.hyperears.ui.components.motionItem
 import dev.hyperears.ui.theme.UiStyle
@@ -53,6 +56,8 @@ fun DashboardScreen(
     uiState: DashboardUiState,
     onRefresh: () -> Unit,
     onSetNoiseMode: (address: String, sessionToken: String, mode: NoiseMode) -> Unit,
+    onSetTransparencyLevel: (address: String, sessionToken: String, level: RoseCambrianTransparencyLevel) -> Unit,
+    onSetGameMode: (address: String, sessionToken: String, enabled: Boolean) -> Unit,
     onRequestSessionHistory: (address: String, sessionToken: String) -> Unit,
     onFinish: (String, HeadsetFinish) -> Unit,
     bottomContentPadding: Dp = 0.dp,
@@ -92,6 +97,12 @@ fun DashboardScreen(
                     onRequestHistory = { onRequestSessionHistory(session.address, session.sessionToken) },
                     onFinish = { onFinish(session.address, it) },
                     onSetNoiseMode = { mode -> onSetNoiseMode(session.address, session.sessionToken, mode) },
+                    onSetTransparencyLevel = { level ->
+                        onSetTransparencyLevel(session.address, session.sessionToken, level)
+                    },
+                    onSetGameMode = { enabled ->
+                        onSetGameMode(session.address, session.sessionToken, enabled)
+                    },
                 )
             }
         }
@@ -145,6 +156,8 @@ private fun DeviceCard(
     onRequestHistory: () -> Unit,
     onFinish: (HeadsetFinish) -> Unit,
     onSetNoiseMode: (NoiseMode) -> Unit,
+    onSetTransparencyLevel: (RoseCambrianTransparencyLevel) -> Unit,
+    onSetGameMode: (Boolean) -> Unit,
 ) {
     val style = materialDashboardStyle()
     var detail by rememberSaveable(session.sessionToken) { mutableStateOf<DashboardDetail?>(null) }
@@ -160,6 +173,14 @@ private fun DeviceCard(
             DashboardDeviceContent(
                 session, style,
                 onShowDetail = { detail = it },
+                levelContent = { control ->
+                    MaterialTransparencyControl(
+                        control, style, session.sessionToken, onSetTransparencyLevel,
+                    )
+                },
+                gameModeContent = { control ->
+                    MaterialGameModeControl(control, style, onSetGameMode)
+                },
             ) { control, inline ->
                 MaterialModeControl(control, inline, style, session.sessionToken, onSetNoiseMode)
             }
@@ -174,6 +195,66 @@ private fun DeviceCard(
             },
             confirmButton = { TextButton(onClick = { detail = null }) { Text(stringResource(R.string.close_dialog)) } },
         )
+    }
+}
+
+@Composable
+private fun MaterialGameModeControl(
+    control: GameModeControlUiModel,
+    style: DashboardCardStyle,
+    onToggle: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(64.dp).padding(vertical = 4.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.game_mode_control),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                stringResource(R.string.game_mode_control_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = control.checked,
+            onCheckedChange = { updated -> if (control.enabled) onToggle(updated) },
+            enabled = control.enabled,
+        )
+    }
+}
+
+@Composable
+private fun MaterialTransparencyControl(
+    control: TransparencyControlUiModel,
+    style: DashboardCardStyle,
+    sessionToken: String,
+    onSelect: (RoseCambrianTransparencyLevel) -> Unit,
+) {
+    var expanded by rememberSaveable(sessionToken, control.selectable) { mutableStateOf(false) }
+    Box {
+        DashboardTransparencyValue(control, style) { expanded = true }
+        DropdownMenu(expanded = expanded && control.selectable, onDismissRequest = { expanded = false }) {
+            control.options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    onClick = {
+                        expanded = false
+                        if (option.level != control.selectedLevel) onSelect(option.level)
+                    },
+                    trailingIcon = if (option.level == control.selectedLevel) {
+                        { Icon(Icons.Default.Check, contentDescription = stringResource(R.string.current_mode)) }
+                    } else {
+                        null
+                    },
+                )
+            }
+        }
     }
 }
 

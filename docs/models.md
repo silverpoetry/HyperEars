@@ -108,6 +108,7 @@
 | ROSE Ceramics X（琉璃 X） | 系统电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](rose-ceramics-x-protocol.md) | 型号匹配 | [xibie111](https://github.com/silverpoetry/HyperEars/pull/39) |
 | ROSE Ceramics Ultra（琉璃 Ultra） | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [实机验证](compatibility.md) | 型号匹配 | [KJH50](https://github.com/silverpoetry/HyperEars/pull/30) |
 | ROSE BudsFeel MK2 | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [公开实现](compatibility.md) | 型号匹配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
+| ROSE CAMBRIAN | 整机电量 | 降噪 / 关闭 / 通透 / 抗风噪；支持游戏模式 | [实机验证](rose-cambrian-protocol.md) | 型号匹配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/3bf2eb240d56b574a594288d548f5ab9d6c2871c) |
 | EARFREE / EARFEEL / BudsFeel 产品线 | 组件电量 | 降噪 / 关闭 / 通透 / 抗风噪 | [家族探测](compatibility.md) | 自动回退 · 优先使用品牌基础适配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
 | 其他 ROSESELSA / ROSE 耳机 | 系统电量 | 无 | [标准回退](compatibility.md) | 标准回退 · 品牌基础适配 | [HyperEars](https://github.com/silverpoetry/HyperEars/commit/550154a632d316ad30551d5961074f60a20b2166) |
 
@@ -311,6 +312,7 @@
 | Bose | Sport Open Earbuds | Bose Sport Open Earbuds |
 | Bose | Ultra Open Earbuds | Bose Ultra Open Earbuds |
 | Edifier / 漫步者 | W820 / W830 / W860 系列 | W820NB、W830NB、W860NB |
+| ROSESELSA / 弱水时砂 | ROSE CAMBRIAN | 寒武纪 |
 | NiceHCK / YuanDao | NiceHCK YuanDao OriG in | 原道 |
 | QCY | QCY MeloBuds N20 | QCY HT20 |
 | Dreame / TheAstro | Dreame Flo S2 | FloS2 |
@@ -370,3 +372,4 @@
 | WH-1000XM6 | 环境声查询、通透状态通知与卡片三态显示，写入待复核 | 贡献者实测 | 小米 17 Ultra / HyperOS 4.0.7.0 / 耳机固件 3.x | — | [详情](https://github.com/silverpoetry/HyperEars/pull/183) |
 | WF-1000XM6 | 左右耳与盒电量、三态切换与耳机按键回读 | 维护版实测 | 小米 25098PN5AC / Android 17 | — | [详情](https://github.com/silverpoetry/HyperEars/pull/55#issuecomment-5471531921) |
 | QCY MeloBuds N20 | 重连、双耳电量与单耳入盒、三态控制及回读、QCY Audio 跳转与退避恢复 | 维护版实测 | REDMI K80 Pro / HyperOS 4.0.4.0 / QCY Audio 1.2.3 | [5ed61dfe](https://github.com/silverpoetry/HyperEars/commit/5ed61dfe) | [详情](https://github.com/silverpoetry/HyperEars/pull/171#issuecomment-8027013945) |
+| ROSE CAMBRIAN | 整机电量、降噪/关闭/通透/风噪切换与回读、通透等级三种子选项、游戏模式开关 | 厂商 App 抓包与实机验证 | Xiaomi 23127PN0CC / Android 17 / HyperOS 4.0 | — | [详情](rose-cambrian-protocol.md) |
