@@ -20,9 +20,17 @@ object RoseCambrianWireCodec {
         WIND(0x04),
     }
 
+    /** Values observed from ROSELINK writes on field 0x2D. */
+    enum class TransparencyLevel(val value: Int) {
+        COMFORT(0x01),
+        STANDARD(0x02),
+        VOICE(0x03),
+    }
+
     sealed interface State {
         data class Battery(val percent: Int) : State
         data class Noise(val mode: NoiseMode) : State
+        data class Transparency(val level: TransparencyLevel) : State
     }
 
     /** Full status query captured from HyperEars and answered by CAMBRIAN. */
@@ -39,6 +47,16 @@ object RoseCambrianWireCodec {
         0x02,
         0x09,
         mode.value.toByte(),
+        TERMINATOR,
+    )
+
+    /** Captured transparency level write: `FF 00 02 2D <level> AA`. */
+    fun setTransparencyLevel(level: TransparencyLevel): ByteArray = byteArrayOf(
+        REQUEST_MARKER,
+        0x00,
+        0x02,
+        0x2D,
+        level.value.toByte(),
         TERMINATOR,
     )
 
@@ -125,6 +143,13 @@ object RoseCambrianWireCodec {
                     null
                 }
 
+                TRANSPARENCY_TAG -> if (end - start == 2) {
+                    TransparencyLevel.entries.firstOrNull { it.value == frame[start + 1] }
+                        ?.let(State::Transparency)
+                } else {
+                    null
+                }
+
                 BATTERY_TAG -> if (end - start == 4) {
                     val percent = frame[start + 3] and BATTERY_PERCENT_MASK
                     if (percent in 0..100) State.Battery(percent) else null
@@ -146,6 +171,7 @@ object RoseCambrianWireCodec {
             private const val TERMINATOR: Int = 0xAA
             private const val NOISE_TAG: Int = 0x09
             private const val BATTERY_TAG: Int = 0x0C
+            private const val TRANSPARENCY_TAG: Int = 0x2D
             private const val BATTERY_PERCENT_MASK: Int = 0x7F
         }
     }

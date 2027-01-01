@@ -505,4 +505,9 @@
     <string name="source_behavior">Behavior comparison</string>
     <string name="source_sdk">Authentication code source</string>
     <string name="source_model">Model identification reference</string>
+    <string name="transparency_level">Transparency level</string>
+    <string name="transparency_level_standard">Standard transparency</string>
+    <string name="transparency_level_voice">Voice transparency</string>
+    <string name="transparency_level_comfort">Comfort transparency</string>
+    <string name="switch_transparency_level">Switch transparency level</string>
 </resources>

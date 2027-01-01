@@ -500,4 +500,9 @@
     <string name="source_behavior">操作行為比對</string>
     <string name="source_sdk">驗證演算法來源</string>
     <string name="source_model">型號資料核對</string>
+    <string name="transparency_level">通透等級</string>
+    <string name="transparency_level_standard">標準通透</string>
+    <string name="transparency_level_voice">人聲通透</string>
+    <string name="transparency_level_comfort">舒適通透</string>
+    <string name="switch_transparency_level">切換通透等級</string>
 </resources>

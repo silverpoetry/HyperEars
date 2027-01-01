@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import dev.hyperears.R
 import dev.hyperears.settings.HeadsetFinish
 import dev.hyperears.integration.NoiseMode
+import dev.hyperears.integration.RoseCambrianTransparencyLevel
 import dev.hyperears.ui.components.InterfaceMotion
 import dev.hyperears.ui.components.MiuixDialog
 import dev.hyperears.ui.components.MiuixHyperEarsPage
@@ -57,6 +58,7 @@ fun MiuixDashboardScreen(
     uiState: DashboardUiState,
     onRefresh: () -> Unit,
     onSetNoiseMode: (address: String, sessionToken: String, mode: NoiseMode) -> Unit,
+    onSetTransparencyLevel: (address: String, sessionToken: String, level: RoseCambrianTransparencyLevel) -> Unit,
     onRequestSessionHistory: (address: String, sessionToken: String) -> Unit,
     onFinish: (String, HeadsetFinish) -> Unit,
     bottomContentPadding: Dp = 0.dp,
@@ -83,6 +85,9 @@ fun MiuixDashboardScreen(
                 onRequestHistory = { onRequestSessionHistory(session.address, session.sessionToken) },
                 onFinish = { onFinish(session.address, it) },
                 onSetNoiseMode = { mode -> onSetNoiseMode(session.address, session.sessionToken, mode) },
+                onSetTransparencyLevel = { level ->
+                    onSetTransparencyLevel(session.address, session.sessionToken, level)
+                },
             )
         }
     }
@@ -160,6 +165,7 @@ private fun MiuixDeviceCard(
     onRequestHistory: () -> Unit,
     onFinish: (HeadsetFinish) -> Unit,
     onSetNoiseMode: (NoiseMode) -> Unit,
+    onSetTransparencyLevel: (RoseCambrianTransparencyLevel) -> Unit,
 ) {
     val style = miuixDashboardStyle()
     var detail by rememberSaveable(session.sessionToken) { mutableStateOf(DashboardDetail.DEVICE) }
@@ -174,6 +180,11 @@ private fun MiuixDeviceCard(
                 onShowDetail = {
                     detail = it
                     showDetail = true
+                },
+                levelContent = { control ->
+                    MiuixTransparencyControl(
+                        control, style, session.sessionToken, onSetTransparencyLevel,
+                    )
                 },
             ) { control, inline ->
                 MiuixModeControl(control, inline, style, session.sessionToken, onSetNoiseMode)
@@ -196,6 +207,35 @@ private fun MiuixDeviceCard(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
                 Text(stringResource(R.string.close_dialog))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiuixTransparencyControl(
+    control: TransparencyControlUiModel,
+    style: DashboardCardStyle,
+    sessionToken: String,
+    onSelect: (RoseCambrianTransparencyLevel) -> Unit,
+) {
+    var showLevels by rememberSaveable(sessionToken, control.selectable) { mutableStateOf(false) }
+    DashboardTransparencyValue(control, style) { showLevels = true }
+    MiuixDialog(
+        show = showLevels && control.selectable,
+        title = stringResource(R.string.transparency_level),
+        onDismissRequest = { showLevels = false },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            control.options.forEach { option ->
+                RadioButtonPreference(
+                    title = option.label,
+                    selected = option.level == control.selectedLevel,
+                    onClick = {
+                        showLevels = false
+                        if (option.level != control.selectedLevel) onSelect(option.level)
+                    },
+                )
             }
         }
     }

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import dev.hyperears.R
 import dev.hyperears.settings.HeadsetFinish
 import dev.hyperears.integration.NoiseMode
+import dev.hyperears.integration.RoseCambrianTransparencyLevel
 import dev.hyperears.ui.components.HyperEarsPage
 import dev.hyperears.ui.components.motionItem
 import dev.hyperears.ui.theme.UiStyle
@@ -53,6 +54,7 @@ fun DashboardScreen(
     uiState: DashboardUiState,
     onRefresh: () -> Unit,
     onSetNoiseMode: (address: String, sessionToken: String, mode: NoiseMode) -> Unit,
+    onSetTransparencyLevel: (address: String, sessionToken: String, level: RoseCambrianTransparencyLevel) -> Unit,
     onRequestSessionHistory: (address: String, sessionToken: String) -> Unit,
     onFinish: (String, HeadsetFinish) -> Unit,
     bottomContentPadding: Dp = 0.dp,
@@ -92,6 +94,9 @@ fun DashboardScreen(
                     onRequestHistory = { onRequestSessionHistory(session.address, session.sessionToken) },
                     onFinish = { onFinish(session.address, it) },
                     onSetNoiseMode = { mode -> onSetNoiseMode(session.address, session.sessionToken, mode) },
+                    onSetTransparencyLevel = { level ->
+                        onSetTransparencyLevel(session.address, session.sessionToken, level)
+                    },
                 )
             }
         }
@@ -145,6 +150,7 @@ private fun DeviceCard(
     onRequestHistory: () -> Unit,
     onFinish: (HeadsetFinish) -> Unit,
     onSetNoiseMode: (NoiseMode) -> Unit,
+    onSetTransparencyLevel: (RoseCambrianTransparencyLevel) -> Unit,
 ) {
     val style = materialDashboardStyle()
     var detail by rememberSaveable(session.sessionToken) { mutableStateOf<DashboardDetail?>(null) }
@@ -160,6 +166,11 @@ private fun DeviceCard(
             DashboardDeviceContent(
                 session, style,
                 onShowDetail = { detail = it },
+                levelContent = { control ->
+                    MaterialTransparencyControl(
+                        control, style, session.sessionToken, onSetTransparencyLevel,
+                    )
+                },
             ) { control, inline ->
                 MaterialModeControl(control, inline, style, session.sessionToken, onSetNoiseMode)
             }
@@ -174,6 +185,35 @@ private fun DeviceCard(
             },
             confirmButton = { TextButton(onClick = { detail = null }) { Text(stringResource(R.string.close_dialog)) } },
         )
+    }
+}
+
+@Composable
+private fun MaterialTransparencyControl(
+    control: TransparencyControlUiModel,
+    style: DashboardCardStyle,
+    sessionToken: String,
+    onSelect: (RoseCambrianTransparencyLevel) -> Unit,
+) {
+    var expanded by rememberSaveable(sessionToken, control.selectable) { mutableStateOf(false) }
+    Box {
+        DashboardTransparencyValue(control, style) { expanded = true }
+        DropdownMenu(expanded = expanded && control.selectable, onDismissRequest = { expanded = false }) {
+            control.options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    onClick = {
+                        expanded = false
+                        if (option.level != control.selectedLevel) onSelect(option.level)
+                    },
+                    trailingIcon = if (option.level == control.selectedLevel) {
+                        { Icon(Icons.Default.Check, contentDescription = stringResource(R.string.current_mode)) }
+                    } else {
+                        null
+                    },
+                )
+            }
+        }
     }
 }
 

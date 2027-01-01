@@ -500,4 +500,9 @@
     <string name="source_behavior">동작 비교</string>
     <string name="source_sdk">인증 코드 출처</string>
     <string name="source_model">모델 정보 대조</string>
+    <string name="transparency_level">투과 수준</string>
+    <string name="transparency_level_standard">표준 투과</string>
+    <string name="transparency_level_voice">음성 투과</string>
+    <string name="transparency_level_comfort">편안한 투과</string>
+    <string name="switch_transparency_level">투과 수준 전환</string>
 </resources>

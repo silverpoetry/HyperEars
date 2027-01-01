@@ -24,6 +24,13 @@ class RoseCambrianAdapter : RoseEarbudAdapter() {
     override val supportedNoiseModes: Set<NoiseMode> = emptySet()
     override val miLinkCardPresentationId: MiLinkCardPresentationId?
         get() = PRESENTATION_ID.takeIf { effectiveCapabilities().noiseControl }
+    override val featureStateContract = StandardDeviceFeatureStateContract.extending { _, state ->
+        state is RoseCambrianTransparencyFeatureState
+    }
+    override val controlRequestContract = StandardControlRequestContract.extending { adapter, request ->
+        request is RoseCambrianControlRequest.SetTransparencyLevel &&
+            adapter.runtimeState().features.get<RoseCambrianTransparencyFeatureState>() != null
+    }
     override val transports: List<EarbudTransportSpec> = listOf(
         RfcommEndpointSpec.ServiceUuid(
             uuid = RoseBudsFeelProtocolFamilyAdapter.DATA_CHANNEL_UUID,
@@ -34,6 +41,11 @@ class RoseCambrianAdapter : RoseEarbudAdapter() {
     override fun matches(identity: EarbudIdentity): Boolean = definition.matches(identity)
 
     override fun createProtocolSession(): ProtocolSession = RoseCambrianSession()
+
+    override fun onProtocolReset() {
+        super.onProtocolReset()
+        removeFeatureState(RoseCambrianTransparencyFeatureState.FEATURE_ID)
+    }
 
     companion object {
         const val ID = "rose-cambrian"
@@ -61,12 +73,19 @@ private class RoseCambrianSession : ProtocolSession {
             RoseCambrianWireCodec.setNoiseMode(request.mode.toWireMode()),
         )
 
+        request is RoseCambrianControlRequest.SetTransparencyLevel -> listOf(
+            RoseCambrianWireCodec.setTransparencyLevel(request.level.toWireLevel()),
+        )
+
         else -> emptyList()
     }
 
     override fun readback(request: ControlRequest): List<ByteArray> = when {
         request === StandardControlRequest.Refresh -> emptyList()
-        request is StandardControlRequest.SetNoiseMode -> listOf(RoseCambrianWireCodec.queryStatus())
+        request is StandardControlRequest.SetNoiseMode ||
+            request is RoseCambrianControlRequest.SetTransparencyLevel ->
+            listOf(RoseCambrianWireCodec.queryStatus())
+
         else -> emptyList()
     }
 
@@ -106,6 +125,16 @@ private class RoseCambrianSession : ProtocolSession {
                             ),
                         )
                     }
+
+                    is RoseCambrianWireCodec.State.Transparency -> {
+                        add(
+                            ProtocolEvent.FeatureStateChanged(
+                                RoseCambrianTransparencyFeatureState(
+                                    state.level.toDomainLevel(),
+                                ),
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -115,6 +144,20 @@ private class RoseCambrianSession : ProtocolSession {
         decoder.reset()
         handshakePublished = false
     }
+
+    private fun RoseCambrianTransparencyLevel.toWireLevel(): RoseCambrianWireCodec.TransparencyLevel =
+        when (this) {
+            RoseCambrianTransparencyLevel.STANDARD -> RoseCambrianWireCodec.TransparencyLevel.STANDARD
+            RoseCambrianTransparencyLevel.VOICE -> RoseCambrianWireCodec.TransparencyLevel.VOICE
+            RoseCambrianTransparencyLevel.COMFORT -> RoseCambrianWireCodec.TransparencyLevel.COMFORT
+        }
+
+    private fun RoseCambrianWireCodec.TransparencyLevel.toDomainLevel(): RoseCambrianTransparencyLevel =
+        when (this) {
+            RoseCambrianWireCodec.TransparencyLevel.STANDARD -> RoseCambrianTransparencyLevel.STANDARD
+            RoseCambrianWireCodec.TransparencyLevel.VOICE -> RoseCambrianTransparencyLevel.VOICE
+            RoseCambrianWireCodec.TransparencyLevel.COMFORT -> RoseCambrianTransparencyLevel.COMFORT
+        }
 
     private fun NoiseMode.toWireMode(): RoseCambrianWireCodec.NoiseMode = when (this) {
         NoiseMode.ANC -> RoseCambrianWireCodec.NoiseMode.ANC

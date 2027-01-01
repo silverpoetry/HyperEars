@@ -17,6 +17,7 @@ class RoseCambrianAdapterTest {
     )
     private val noise = byteArrayOf(0xdd.toByte(), 0, 2, 9, 3, 0xaa.toByte())
     private val battery = byteArrayOf(0xdd.toByte(), 0, 4, 12, 0, 0, 92, 0xaa.toByte())
+    private val transparencyStandard = byteArrayOf(0xdd.toByte(), 0, 2, 0x2d, 2, 0xaa.toByte())
 
     @Test
     fun exactHeadphonePrecedesSharedServiceWithoutClaimingOtherNames() {
@@ -52,6 +53,37 @@ class RoseCambrianAdapterTest {
         assertEquals(92, adapter.runtimeState().features.get<BatteryFeatureState>()?.battery?.overall?.percent)
         assertEquals(NoiseMode.TRANSPARENCY, adapter.runtimeState().features.get<NoiseModeFeatureState>()?.mode)
         assertNotNull(adapter.snapshot().presentationId)
+    }
+
+    @Test
+    fun unlocksTransparencyLevelOnlyAfterValidReportAndWritesCapturedFrame() {
+        val adapter = RoseCambrianAdapter()
+        adapter.beginHandshake()
+        adapter.receive(noise + battery)
+        assertNull(adapter.runtimeState().features.get<RoseCambrianTransparencyFeatureState>())
+        assertFalse(adapter.executeControl(
+            RoseCambrianControlRequest.SetTransparencyLevel(RoseCambrianTransparencyLevel.VOICE),
+        ).accepted)
+
+        val result = adapter.receive(transparencyStandard)
+        assertTrue(result.stateChanged)
+        assertEquals(
+            RoseCambrianTransparencyLevel.STANDARD,
+            adapter.runtimeState().features.get<RoseCambrianTransparencyFeatureState>()?.level,
+        )
+        for ((level, wire) in listOf(
+            RoseCambrianTransparencyLevel.STANDARD to 2,
+            RoseCambrianTransparencyLevel.VOICE to 3,
+            RoseCambrianTransparencyLevel.COMFORT to 1,
+        )) {
+            val write = adapter.executeControl(RoseCambrianControlRequest.SetTransparencyLevel(level))
+            assertTrue(write.accepted)
+            assertArrayEquals(
+                byteArrayOf(0xff.toByte(), 0, 2, 0x2d, wire.toByte(), 0xaa.toByte()),
+                write.commands.single(),
+            )
+            assertArrayEquals(RoseCambrianWireCodec.queryStatus(), write.readback.single())
+        }
     }
 
     @Test

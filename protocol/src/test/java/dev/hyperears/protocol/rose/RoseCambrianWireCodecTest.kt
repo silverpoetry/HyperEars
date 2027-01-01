@@ -45,6 +45,27 @@ class RoseCambrianWireCodecTest {
     }
 
     @Test
+    fun decodesTransparencyLevelsAndEncodesCapturedWrites() {
+        assertArrayEquals(
+            hex("FF 00 02 2D 01 AA"),
+            RoseCambrianWireCodec.setTransparencyLevel(RoseCambrianWireCodec.TransparencyLevel.COMFORT),
+        )
+        assertArrayEquals(
+            hex("FF 00 02 2D 03 AA"),
+            RoseCambrianWireCodec.setTransparencyLevel(RoseCambrianWireCodec.TransparencyLevel.VOICE),
+        )
+        val decoder = RoseCambrianWireCodec.Decoder()
+        assertEquals(
+            listOf(
+                State.Transparency(RoseCambrianWireCodec.TransparencyLevel.STANDARD),
+                State.Transparency(RoseCambrianWireCodec.TransparencyLevel.VOICE),
+                State.Transparency(RoseCambrianWireCodec.TransparencyLevel.COMFORT),
+            ),
+            decoder.offer(hex("DD 00 02 2D 02 AA DD 00 02 2D 03 AA DD 00 02 2D 01 AA")),
+        )
+    }
+
+    @Test
     fun decodesAllFourCapturedNoiseValues() {
         val decoder = RoseCambrianWireCodec.Decoder()
         assertEquals(
