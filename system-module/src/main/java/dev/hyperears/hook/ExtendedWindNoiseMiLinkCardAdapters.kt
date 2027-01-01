@@ -2,6 +2,7 @@ package dev.hyperears.hook
 
 import dev.hyperears.integration.NiceHckYuanDaoOrigAdapter
 import dev.hyperears.integration.RoseBudsFeelMk2Adapter
+import dev.hyperears.integration.RoseCambrianAdapter
 import dev.hyperears.integration.RoseEarfreeI5Adapter
 import dev.hyperears.integration.RoseLuliXAdapter
 
@@ -19,6 +20,11 @@ internal object RoseEarfreeI5MiLinkCardAdapter : WindNoiseToggleMiLinkCardAdapte
 internal object RoseBudsFeelMk2MiLinkCardAdapter : WindNoiseToggleMiLinkCardAdapter(
     presentationId = RoseBudsFeelMk2Adapter.PRESENTATION_ID,
     modelLabel = "ROSE BudsFeel protocol family",
+)
+
+internal object RoseCambrianMiLinkCardAdapter : WindNoiseToggleMiLinkCardAdapter(
+    presentationId = RoseCambrianAdapter.PRESENTATION_ID,
+    modelLabel = "ROSE CAMBRIAN",
 )
 
 internal object NiceHckOrigMiLinkCardAdapter : WindNoiseToggleMiLinkCardAdapter(
