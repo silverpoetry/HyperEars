@@ -27,6 +27,14 @@ internal data class MiLinkToggleState(
 /** Model policy supplies state and requests; the shared host owns views and their lifecycle. */
 internal interface MiLinkToggleSpec {
     val label: String
+
+    /**
+     * Whether a user gesture must visually snap back until the device reports the new state.
+     * Adapters that publish an optimistic written state can keep the gesture result on screen
+     * and let the normal state render reconcile it.
+     */
+    val restoreUntilReported: Boolean get() = true
+
     fun render(state: EarbudState): MiLinkToggleState
     fun request(state: EarbudState, checked: Boolean): ControlRequest?
 }
@@ -78,7 +86,12 @@ internal open class NativeAncToggleMiLinkCardAdapter(
         )
         wrapper.addView(title)
         // Multiple options occupy the existing title row rather than overlapping its caption.
-        if (toggles.size > 1) title.visibility = View.INVISIBLE
+        // Keep the title transparent as well as invisible: the MiLink host may reset the
+        // visibility of its own title view during later state renders.
+        if (toggles.size > 1) {
+            title.visibility = View.INVISIBLE
+            title.alpha = 0f
+        }
 
         val accessory = LinearLayout(root.context).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -205,6 +218,7 @@ internal open class NativeAncToggleMiLinkCardAdapter(
             val ancCard = ancCard.get() ?: return
             val accessory = accessory.get() ?: return
 
+            if (replacesTitle) title.alpha = 0f
             wrapper.visibility = ancCard.visibility
             accessory.visibility =
                 if (ancCard.isVisible && (replacesTitle || title.isVisible)) View.VISIBLE else View.GONE
@@ -223,6 +237,7 @@ internal open class NativeAncToggleMiLinkCardAdapter(
             originalLayoutParams.width = originalWidth
             title.layoutParams = originalLayoutParams
             title.visibility = originalTitleVisibility
+            title.alpha = 1f
             parent.addView(title, originalIndex.coerceAtMost(parent.childCount))
         }
     }
@@ -276,7 +291,7 @@ internal open class NativeAncToggleMiLinkCardAdapter(
         val entries = toggles.mapIndexed { index, spec ->
             val group = LinearLayout(accessory.context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
+                gravity = if (fillWidth) Gravity.CENTER else Gravity.CENTER_VERTICAL
                 if (index > 0) setPadding(context.dp(LABEL_END_PADDING_DP), 0, 0, 0)
             }
             val label = TextView(accessory.context).apply {
@@ -294,10 +309,12 @@ internal open class NativeAncToggleMiLinkCardAdapter(
                 contentDescription = spec.label
                 isSaveEnabled = false
             }
+            // Keep each label next to its own switch even when several options share the row.
+            // Stretching the label with weight pushed the switch to the far edge of its half.
             group.addView(label, LinearLayout.LayoutParams(
-                if (fillWidth) 0 else ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                if (fillWidth) 1f else 0f,
+                0f,
             ))
             group.addView(toggle)
             accessory.addView(group, LinearLayout.LayoutParams(
@@ -357,18 +374,25 @@ internal open class NativeAncToggleMiLinkCardAdapter(
             if (rendering) return
             val current = environment.stateProvider(address)
             val currentToggleState = spec.render(current)
-
-            // A UI gesture is only a request. Restore the authoritative value until the device
-            // reports the new mode through the normal protocol state pipeline.
-            rendering = true
-            try {
-                button.isChecked = currentToggleState.checked
-            } finally {
-                rendering = false
+            val request = if (currentToggleState.available && currentToggleState.enabled) {
+                spec.request(current, checked)
+            } else {
+                null
             }
 
-            if (!currentToggleState.available || !currentToggleState.enabled) return
-            val request = spec.request(current, checked) ?: return
+            // A UI gesture is only a request. Unless the adapter publishes the written state
+            // optimistically, restore the authoritative value until the device reports the new
+            // mode through the normal protocol state pipeline.
+            if (request == null || spec.restoreUntilReported) {
+                rendering = true
+                try {
+                    button.isChecked = currentToggleState.checked
+                } finally {
+                    rendering = false
+                }
+            }
+
+            if (request == null) return
             environment.controlSender(
                 address,
                 request,

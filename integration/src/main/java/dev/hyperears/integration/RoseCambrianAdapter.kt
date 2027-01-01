@@ -55,6 +55,30 @@ class RoseCambrianAdapter : RoseEarbudAdapter() {
         removeFeatureState(RoseCambrianGameModeFeatureState.FEATURE_ID)
     }
 
+    /**
+     * CAMBRIAN confirms writes slowly (about one to three seconds before the status reply lands).
+     * Publish the requested state once the write succeeds, then let the authoritative readback
+     * replace it so the system switch does not bounce back while the headset settles.
+     */
+    override fun controlPolicy(request: ControlRequest): ControlExecutionPolicy = when (request) {
+        is StandardControlRequest.SetNoiseMode -> ControlExecutionPolicy(
+            confirmation = ControlConfirmationPolicy.PUBLISH_AFTER_WRITE_THEN_REFRESH,
+            stateAfterWrite = NoiseModeFeatureState(request.mode),
+        )
+
+        is RoseCambrianControlRequest.SetTransparencyLevel -> ControlExecutionPolicy(
+            confirmation = ControlConfirmationPolicy.PUBLISH_AFTER_WRITE_THEN_REFRESH,
+            stateAfterWrite = RoseCambrianTransparencyFeatureState(request.level),
+        )
+
+        is RoseCambrianSetGameModeRequest -> ControlExecutionPolicy(
+            confirmation = ControlConfirmationPolicy.PUBLISH_AFTER_WRITE_THEN_REFRESH,
+            stateAfterWrite = RoseCambrianGameModeFeatureState(request.enabled),
+        )
+
+        else -> super.controlPolicy(request)
+    }
+
     companion object {
         const val ID = "rose-cambrian"
         val PRESENTATION_ID = MiLinkCardPresentationId("rose-cambrian")
